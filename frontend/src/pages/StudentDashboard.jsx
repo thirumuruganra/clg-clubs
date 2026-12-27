@@ -119,6 +119,7 @@ const StudentDashboard = () => {
   }, [user, loading, navigate, fetchEvents, fetchActivities]);
 
   const handleRSVP = async (eventId, isRegistered) => {
+    if (isRegistered && !window.confirm('Unregister from this event?')) return;
     setActionError('');
     setPendingRsvpId(eventId);
     try {
@@ -188,7 +189,7 @@ const StudentDashboard = () => {
               <Reveal className="dashboard-hero p-5 sm:p-7" distance={18}>
                 <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
                   <div className="min-w-0">
-                    <span className="kicker-label">Student Dashboard</span>
+                    <span className="kicker-label text-white">Student Dashboard</span>
                     <h1 className="wrap-break-word type-page-title mt-4 text-white sm:text-4xl">Welcome back, {name}!</h1>
                     <p className="type-lead mt-3 text-white/84">Track campus buzz, pick your next event, and keep your momentum visible.</p>
                   </div>

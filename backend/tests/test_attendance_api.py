@@ -1,5 +1,5 @@
 import unittest
-from datetime import datetime
+from datetime import datetime, timedelta
 from unittest.mock import AsyncMock, patch
 from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
@@ -13,6 +13,7 @@ from app.main import app
 from app.models.event_worker import EventWorker
 from app.models.rsvp import RSVP
 from app.routers.auth import FRONTEND_DEFAULT_ORIGIN, _resolve_safe_frontend_redirect
+from app.utils.common import current_ist_datetime
 
 
 class AttendanceApiTests(ApiTestCase):
@@ -35,6 +36,25 @@ class AttendanceApiTests(ApiTestCase):
 
     def _team(self):
         return {row.user_id: row.role for row in self.db.query(EventWorker).filter_by(event_id=self.event.id)}
+
+    # Registering
+
+    def test_unregister_never_erases_attendance_or_payment(self):
+        now = current_ist_datetime()
+        finished = self._add_event(start_time=now - timedelta(hours=3), end_time=now - timedelta(hours=1))
+        for event, values, status in (
+            (self.event, {}, 200),
+            (self.event, {"attended": True}, 409),
+            (self.event, {"is_paid": True}, 409),
+            (finished, {}, 409),
+        ):
+            student = self._add_user()
+            self._add_rsvp(student, event, **values)
+            response = self._send("DELETE", student, f"/api/rsvp/events/{event.id}/rsvp", None)
+            left = self.db.query(RSVP).filter_by(user_id=student.id).count()
+            self.assertEqual((response.status_code, left), (status, 0 if status == 200 else 1), values)
+
+        self.assertEqual(self._post(self._add_user(), f"/api/rsvp/events/{finished.id}/rsvp", None).status_code, 409)
 
     # Scanning
 
@@ -125,6 +145,12 @@ class AttendanceApiTests(ApiTestCase):
         landed = log_in(f"{uuid4().hex}2212345@ssn.edu.in", query["next"][0])
 
         self.assertEqual(landed, FRONTEND_DEFAULT_ORIGIN + scanned)
+
+    def test_cancelled_google_login_goes_back_to_the_login_page(self):
+        client = TestClient(app, follow_redirects=False)
+        with self.assertLogs("app.routers.auth", "ERROR"):
+            response = client.get("/api/auth/callback?error=access_denied")
+        self.assertEqual(response.headers["location"], f"{FRONTEND_DEFAULT_ORIGIN}/login?error=login_failed")
 
     def test_login_never_redirects_to_another_site(self):
         origin = FRONTEND_DEFAULT_ORIGIN

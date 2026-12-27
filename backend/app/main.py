@@ -1,5 +1,5 @@
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
@@ -85,6 +85,8 @@ class RequestGateMiddleware:
 
     # /e/ is the only route outside /api that opens a database session.
     PATHS = ("/api/", "/e/")
+    # Bodies are held in memory, before anyone checks the login. The largest real one is a 2 MB image.
+    MAX_BODY_BYTES = 5 * 1024 * 1024
 
     def __init__(self, app) -> None:
         self.app = app
@@ -96,9 +98,22 @@ class RequestGateMiddleware:
             return
 
         # Read the body before taking a slot, so a slow phone or upload can't hold one.
-        messages = [await receive()]
-        while messages[-1].get("more_body"):
-            messages.append(await receive())
+        messages = []
+        body_bytes = 0
+        more_body = True
+        while more_body:
+            message = await receive()
+            more_body = message.get("more_body", False)
+            body_bytes += len(message.get("body", b""))
+            if body_bytes <= self.MAX_BODY_BYTES:
+                messages.append(message)
+            else:
+                # Read the rest without keeping it: a browser only shows the answer after sending everything.
+                messages.clear()
+        if body_bytes > self.MAX_BODY_BYTES:
+            response = JSONResponse({"detail": "File is too large"}, status_code=413)
+            await response(scope, receive, send)
+            return
         messages.reverse()
 
         async def replay():
@@ -135,7 +150,8 @@ app.add_middleware(RequestGateMiddleware)
 app.add_middleware(
     InMemoryRateLimitMiddleware,
     rules=[
-        RateLimitRule(path_prefix="/api/auth/callback", limit=300, window_seconds=60, methods=frozenset({"GET"})),
+        # Counted by IP, because nobody is logged in yet: a whole campus can share one address.
+        RateLimitRule(path_prefix="/api/auth/callback", limit=3000, window_seconds=60, methods=frozenset({"GET"})),
         RateLimitRule(path_prefix="/api/users/", limit=120, window_seconds=60, methods=frozenset({"GET", "PUT", "PATCH"})),
         RateLimitRule(path_prefix="/api/follow/users/", limit=80, window_seconds=60, methods=frozenset({"GET"})),
         RateLimitRule(path_prefix="/api/rsvp/events/", limit=100, window_seconds=60, methods=frozenset({"GET", "DELETE"})),
@@ -284,8 +300,9 @@ def frontend_spa_fallback(full_path: str, request: Request):
         raise HTTPException(status_code=404, detail="Not Found")
 
     if frontend_index_file.exists():
-        requested_path = frontend_dist_dir / full_path
-        if full_path and requested_path.is_file():
+        # full_path can hold "..", or start with "/" and replace the folder. Never serve a file outside it.
+        requested_path = Path(os.path.normpath(frontend_dist_dir / full_path))
+        if requested_path.is_relative_to(frontend_dist_dir) and requested_path.is_file():
             return FileResponse(requested_path)
         return frontend_html_response(request)
 

@@ -68,8 +68,21 @@ class CrowdTests(unittest.TestCase):
 
     def test_crowd_logging_in_behind_one_ip_is_not_rate_limited(self):
         with self.assertLogs("app.routers.auth", "ERROR"):
-            statuses = asyncio.run(_send_all([("GET", "/api/auth/callback?error=denied", {})] * CROWD))
-        self.assertEqual(statuses, {400: CROWD})
+            statuses = asyncio.run(_send_all([("GET", "/api/auth/callback?error=denied", {})] * 400))
+        self.assertEqual(statuses, {302: 400})
+
+    def test_huge_body_is_refused_without_being_kept(self):
+        sent = 0
+
+        async def body():
+            nonlocal sent
+            for _ in range(20):
+                sent += 1
+                yield b"x" * 1024 * 1024
+
+        statuses = asyncio.run(_send_all([("POST", "/api/events/", {"content": body()})]))
+        # It is read to the end, because a browser only shows the answer after sending everything.
+        self.assertEqual((statuses, sent), ({413: 1}, 20))
 
     def test_one_user_is_still_limited(self):
         token = _new_token()

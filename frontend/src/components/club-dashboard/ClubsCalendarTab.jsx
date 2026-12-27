@@ -134,11 +134,12 @@ const ClubsCalendarTab = ({
 
   return (
     <div className="flex flex-col h-full bg-white dark:bg-surface-panel">
-      <div className="flex items-center justify-between border-b border-border-subtle bg-surface-panel px-4 py-4 lg:px-8">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle bg-surface-panel px-4 py-4 md:flex-nowrap lg:px-8">
         <h1 className="truncate text-balance text-xl font-semibold text-text-primary">{monthName}</h1>
 
-        <div className="ml-3 flex min-w-0 flex-1 items-center justify-end gap-3">
-          <div className="w-full max-w-xl">
+        {/* On phones the search goes on its own row, below the month buttons. */}
+        <div className="contents min-w-0 flex-1 items-center justify-end gap-3 md:flex">
+          <div className="order-last w-full md:order-none md:max-w-xl">
             <SearchBar
               value={searchQuery}
               onChange={setSearchQuery}
@@ -148,7 +149,7 @@ const ClubsCalendarTab = ({
             />
           </div>
 
-          <div className="hidden items-center gap-2 md:flex">
+          <div className="flex items-center gap-2">
             <IconButton ariaLabel="Previous month" variant="soft" size="sm" onClick={prevMonth}>
               <span className="material-symbols-outlined text-subheading" aria-hidden="true">chevron_left</span>
             </IconButton>

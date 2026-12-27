@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Request, HTTPException
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 from app.database import get_db
@@ -175,6 +175,15 @@ async def _start_google_oauth_redirect(request: Request, include_calendar_scope:
     )
 
 
+def _login_page_redirect(request: Request, error: str) -> RedirectResponse:
+    """Back to the login page with a message. Keeps the destination, so trying again still gets there."""
+    login_params = {"error": error}
+    next_redirect = request.session.pop("post_auth_redirect", None)
+    if next_redirect:
+        login_params["next"] = next_redirect
+    return RedirectResponse(url=f"{FRONTEND_DEFAULT_ORIGIN}/login?{urlencode(login_params)}", status_code=302)
+
+
 @router.get('/login')
 async def login(request: Request):
     """Initiates the Google OAuth2 flow."""
@@ -209,7 +218,8 @@ async def auth_callback(request: Request, db: Session = Depends(get_db)):
     except Exception:
         logger.exception("OAuth callback failed while exchanging authorization code")
         log_security_event("auth.oauth.exchange_failed", client_ip=request.client.host if request.client else "unknown")
-        raise HTTPException(status_code=400, detail="Authentication failed")
+        # Also the way back for someone who pressed Cancel at Google.
+        return _login_page_redirect(request, "login_failed")
 
     user_info = token.get('userinfo')
     if not user_info:
@@ -217,25 +227,17 @@ async def auth_callback(request: Request, db: Session = Depends(get_db)):
 
     if not user_info:
         log_security_event("auth.oauth.userinfo_missing", client_ip=request.client.host if request.client else "unknown")
-        raise HTTPException(status_code=400, detail="Could not retrieve user info")
+        return _login_page_redirect(request, "login_failed")
 
     email = user_info.get('email')
     if not email:
-        raise HTTPException(status_code=400, detail="Google account must provide an email address.")
+        return _login_page_redirect(request, "login_failed")
     email = email.strip().lower()
 
     # Block non-SSN accounts unless they are explicitly listed test club emails.
     if not email.endswith("@ssn.edu.in") and not _is_dev_allowlisted_email(email):
         log_security_event("auth.oauth.email_rejected", email=email)
-        # Keep the destination, so retrying with the right account still gets there.
-        login_params = {"error": "ssn_email_required"}
-        next_redirect = request.session.pop("post_auth_redirect", None)
-        if next_redirect:
-            login_params["next"] = next_redirect
-        return RedirectResponse(
-            url=f"{FRONTEND_DEFAULT_ORIGIN}/login?{urlencode(login_params)}",
-            status_code=302,
-        )
+        return _login_page_redirect(request, "ssn_email_required")
 
     name = user_info.get('name')
     picture = user_info.get('picture')

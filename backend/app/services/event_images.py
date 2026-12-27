@@ -12,6 +12,7 @@ from app.core.storage import (
 )
 from app.models.event import Event
 from app.services.image_assets import ALLOWED_IMAGE_MIME_TYPES, slugify_segment, upload_image, validate_image_bytes
+from app.utils.common import current_ist_datetime
 
 
 logger = logging.getLogger(__name__)
@@ -40,7 +41,7 @@ def _event_poster_age_key(event: Event) -> tuple[datetime, datetime, datetime, s
 
 
 def cleanup_event_poster_overflow(db: Session, club_id: UUID) -> None:
-    """Keep only the club's newest MAX_POSTERS_PER_CLUB posters."""
+    """Bring the club down to MAX_POSTERS_PER_CLUB posters, deleting only those of finished events, oldest first."""
     poster_events = (
         db.query(Event)
         .filter(Event.club_id == club_id, Event.poster_storage_path.isnot(None))
@@ -48,7 +49,11 @@ def cleanup_event_poster_overflow(db: Session, club_id: UUID) -> None:
     )
     poster_events.sort(key=_event_poster_age_key)
 
-    for event in poster_events[:-MAX_POSTERS_PER_CLUB]:
+    now = current_ist_datetime()
+    finished_events = [event for event in poster_events if event.end_time < now]
+    overflow = max(0, len(poster_events) - MAX_POSTERS_PER_CLUB)
+
+    for event in finished_events[:overflow]:
         try:
             clear_event_image(event, "poster")
         except (RuntimeError, httpx.HTTPError):
