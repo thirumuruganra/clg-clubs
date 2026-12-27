@@ -52,8 +52,6 @@ class StudentHistoryApiTests(ApiTestCase):
 
     def test_joined_clubs_follow_membership_and_renames(self):
         student = self._add_user()
-        student.joined_clubs = '["Never A Member"]'
-        self.db.flush()
         joined = lambda: self._get(student, "/api/auth/me")["joined_clubs"]
         members = f"/api/clubs/{self.club.id}/members"
 
@@ -62,8 +60,21 @@ class StudentHistoryApiTests(ApiTestCase):
         self.assertEqual(joined(), ["Test Club"])
         self._send("PUT", self.admin, f"/api/clubs/{self.club.id}", {"name": "New Name"})
         self.assertEqual(joined(), ["New Name"])
+        self.assertEqual(self._get(student, f"/api/users/{student.id}")["joined_clubs"], ["New Name"])
         self._send("DELETE", self.admin, f"{members}/{student.id}", None)
         self.assertEqual(joined(), [])
+
+    def test_joined_clubs_are_sorted_without_repeats(self):
+        clubs = [Club(id=uuid4(), name=name, category="TECH", admin_id=self.admin.id) for name in ("zebra", " Robotics ", "robotics", "Alpha")]
+        self.db.add_all(clubs)
+        self.db.flush()
+        student = self._add_user()
+        self.db.add_all([ClubMember(club_id=club.id, user_id=student.id) for club in clubs])
+        self.db.flush()
+
+        joined = self._get(student, "/api/auth/me")["joined_clubs"]
+
+        self.assertEqual([name.lower() for name in joined], ["alpha", "robotics", "zebra"])
 
     # Clubs a user manages
 

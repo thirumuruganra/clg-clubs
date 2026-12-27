@@ -74,7 +74,7 @@ The backend is a FastAPI application organized around routers, models, and servi
 - `app/database.py` creates the SQLAlchemy engine and session factory for PostgreSQL.
 - `app/routers/` groups API endpoints by domain.
 - `app/models/` defines SQLAlchemy entities.
-- `app/services/` contains business logic for storage, payload shaping, authorization helpers, and membership synchronization.
+- `app/services/` contains business logic for storage, payload shaping, and authorization helpers.
 - `app/services/event_queries.py` is a shared query builder (`event_rows_query()`, plus search/filter/sort helpers) used by every event/club/follow listing endpoint. It carries the club join and RSVP counts as correlated scalar subqueries so listings run in 1-3 queries regardless of row count, instead of one extra query per row.
 - `app/core/` contains security, storage, audit, and rate-limiting infrastructure.
 
@@ -109,7 +109,7 @@ At startup `create_all()` creates missing tables. It never adds columns or index
 
 - Student profile read and update.
 - Interest selection.
-- Joined club projection updates.
+- Joined clubs, read live from club memberships.
 - Student directory endpoints for club member assignment.
 
 ### `clubs`
@@ -150,7 +150,7 @@ At startup `create_all()` creates missing tables. It never adds columns or index
 
 Core entities:
 
-- `User`: identity, role, profile details, joined clubs, interests, granted Google scopes.
+- `User`: identity, role, profile details, interests, granted Google scopes.
 - `Club`: club metadata, admin ownership, logo, category, Instagram handle, motto, department, student and faculty coordinators (one name per line).
 - `ClubPhoto`: a club page photo, deleted with its club.
 - `Event`: event details, poster metadata, payment metadata, attendance QR state. Start and end times are stored as IST without a timezone, so compare them with `current_ist_datetime()` from `app/utils/common.py`, not UTC.

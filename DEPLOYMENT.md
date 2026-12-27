@@ -89,7 +89,7 @@ If your deployment branch is different, push that branch to Heroku `main`.
 
 ## Database migrations
 
-The app has no migration framework and no boot-time schema migrations — `Base.metadata.create_all()` only creates tables that don't already exist, so it never retrofits a new column or index onto an existing database. Any change to `backend/app/models/*.py` that adds an index (or otherwise needs to reach a database that already has the table) ships as a one-off SQL file under `backend/migrations/`, applied by hand, in this order relative to the code deploy:
+The app has no migration framework and no boot-time schema migrations — `Base.metadata.create_all()` only creates tables that don't already exist, so it never retrofits a new column or index onto an existing database. Any change to `backend/app/models/*.py` that adds an index (or otherwise needs to reach a database that already has the table) ships as a one-off SQL file under `backend/migrations/`, applied by hand, in this order relative to the code deploy (dropping a column is the exception, see 003):
 
 ```bash
 # Back up first — see the migration file's own header for the full sequence
@@ -110,6 +110,17 @@ heroku pg:psql -a your-app-name -f backend/migrations/002_club_pages.sql
 ```
 
 The last line must say `COMMIT`. `ROLLBACK` means nothing changed (usually the 5 second lock timeout), so run it again. It is safe to run twice and while the old version is live, which ignores the new columns. Any other existing database, such as your local one, needs it too.
+
+### 003: drop unused columns (run after deploying)
+
+`003_drop_unused_columns.sql` drops what the new code no longer uses, so it goes the other way round: deploy first, check that the new version is live, then run it. The old version reads and writes these columns on every login and logged-in request, so dropping them too early breaks it. The new version works with or without them.
+
+```bash
+heroku pg:backups:capture -a your-app-name
+heroku pg:psql -a your-app-name -f backend/migrations/003_drop_unused_columns.sql
+```
+
+The last line must say `COMMIT`, and it is safe to run twice. The data in the dropped columns is gone afterwards; the file's header says what that is. Rolling back to the older code later needs the columns back first, with the `ALTER TABLE` line in that header.
 
 ## 6. What Heroku Builds
 

@@ -16,7 +16,6 @@ from app.services.club_admin_access import require_club_admin_access, require_cl
 from app.services.club_logos import MAX_LOGO_BYTES, replace_club_logo
 from app.services.club_photos import add_club_photo, remove_club_photo
 from app.services.event_queries import event_rows_query
-from app.services.membership_sync import sync_user_joined_clubs_projection
 from app.services.payloads import event_payload, student_payload
 from app.utils.common import current_ist_datetime, normalize_text
 from uuid import UUID
@@ -207,8 +206,6 @@ def add_club_member(
 
     membership = ClubMember(club_id=club_id, user_id=payload.user_id)
     db.add(membership)
-    sync_user_joined_clubs_projection(db, student)
-
     db.commit()
     db.refresh(membership)
 
@@ -236,7 +233,6 @@ def remove_club_member(
     if not membership:
         raise HTTPException(status_code=404, detail="Student is not a member of this club")
 
-    student = db.query(User).filter(User.id == user_id).first()
     db.delete(membership)
 
     club_event_ids = db.query(Event.id).filter(Event.club_id == club_id).subquery()
@@ -244,9 +240,6 @@ def remove_club_member(
         EventWorker.user_id == user_id,
         EventWorker.event_id.in_(club_event_ids),
     ).delete(synchronize_session=False)
-
-    if student:
-        sync_user_joined_clubs_projection(db, student)
 
     db.commit()
     return None
