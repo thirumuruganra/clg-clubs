@@ -18,6 +18,11 @@ def _get_storage_config() -> tuple[str, str, str]:
     return supabase_url, service_key, bucket
 
 
+def _is_safe_object_path(path: str) -> bool:
+    # httpx collapses "..", so such a path could reach another bucket with the service key.
+    return not any(part in ("", ".", "..") for part in path.split("/"))
+
+
 def build_public_storage_url(object_path: str) -> str:
     supabase_url, _, bucket = _get_storage_config()
     normalized_path = object_path.lstrip("/")
@@ -35,6 +40,8 @@ def upload_storage_object(
 ) -> str:
     supabase_url, service_key, bucket = _get_storage_config()
     normalized_path = object_path.lstrip("/")
+    if not _is_safe_object_path(normalized_path):
+        raise RuntimeError("Unsafe storage object path")
     encoded_path = quote(normalized_path, safe="/")
     endpoint = f"{supabase_url}/storage/v1/object/{bucket}/{encoded_path}"
 
@@ -79,7 +86,7 @@ def extract_storage_object_path_from_public_url(public_url: str) -> str | None:
 
     encoded_path = normalized_url[len(prefix):]
     decoded_path = unquote(encoded_path).lstrip("/")
-    return decoded_path or None
+    return decoded_path if _is_safe_object_path(decoded_path) else None
 
 
 def delete_storage_object(object_path: str) -> bool:
@@ -87,6 +94,8 @@ def delete_storage_object(object_path: str) -> bool:
     normalized_path = object_path.lstrip("/")
     if not normalized_path:
         return False
+    if not _is_safe_object_path(normalized_path):
+        raise RuntimeError("Unsafe storage object path")
 
     encoded_path = quote(normalized_path, safe="/")
     endpoint = f"{supabase_url}/storage/v1/object/{bucket}/{encoded_path}"

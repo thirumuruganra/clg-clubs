@@ -16,7 +16,7 @@ PUBLIC_ROUTES = {
     ("GET", "/api/auth/login"),
     ("GET", "/api/auth/login/calendar"),
     ("GET", "/api/auth/callback"),
-    ("GET", "/api/auth/logout"),
+    ("POST", "/api/auth/logout"),
     ("GET", "/api/clubs/"),
     ("GET", "/api/clubs/{club_id}"),
     ("GET", "/api/clubs/{club_id}/events"),

@@ -56,7 +56,12 @@ export function AuthProvider({ children }) {
   }, [fetchUser]);
 
   const logout = useCallback(() => {
-    window.location.href = '/api/auth/logout';
+    void fetch('/api/auth/logout', { method: 'POST' })
+      .catch(() => {})
+      .finally(() => {
+        writeCachedUser(null);
+        window.location.href = '/';
+      });
   }, []);
 
   const value = useMemo(

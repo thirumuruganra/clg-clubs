@@ -82,6 +82,11 @@ class StudentSearchApiTests(ApiTestCase):
         self.assertEqual(self._names(exclude_club_id=self.club.id), ["Outsider"])
         self.assertEqual(self._names(), ["Member", "Outsider"])
 
+    def test_another_clubs_members_cannot_be_probed(self):
+        other_admin = self._add_user("CLUB_ADMIN")
+        url = f"/api/users/students?exclude_club_id={self.club.id}"
+        self.assertEqual(self._send("GET", other_admin, url, None).status_code, 403)
+
     def test_only_people_who_manage_a_club_can_search(self):
         delegate = self._add_user(member=True)
         self.db.query(ClubMember).filter(ClubMember.user_id == delegate.id).update({"is_delegated_admin": True})

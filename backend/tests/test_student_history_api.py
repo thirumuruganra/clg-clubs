@@ -78,7 +78,7 @@ class StudentHistoryApiTests(ApiTestCase):
         self.assertEqual(joined(), [])
 
     def test_joined_clubs_are_sorted_without_repeats(self):
-        clubs = [Club(id=uuid4(), name=name, category="TECH", admin_id=self.admin.id) for name in ("zebra", " Robotics ", "robotics", "Alpha")]
+        clubs = [Club(id=uuid4(), name=name, category="TECH", admin_id=self._add_user("CLUB_ADMIN").id) for name in ("zebra", " Robotics ", "robotics", "Alpha")]
         self.db.add_all(clubs)
         self.db.flush()
         student = self._add_user()
@@ -92,7 +92,7 @@ class StudentHistoryApiTests(ApiTestCase):
     # Clubs a user manages
 
     def test_managed_clubs_have_a_fixed_order(self):
-        owned = [Club(id=uuid4(), name=name, category="TECH", admin_id=self.admin.id) for name in ("Zebra", "Alpha")]
+        owned = [Club(id=uuid4(), name=name, category="TECH", admin_id=self._add_user("CLUB_ADMIN").id) for name in ("Zebra", "Alpha")]
         self.db.add_all(owned)
         self.db.flush()
         delegate = self._add_user()
@@ -100,7 +100,7 @@ class StudentHistoryApiTests(ApiTestCase):
         self.db.flush()
 
         managed = lambda user: [club["name"] for club in self._get(user, "/api/auth/me")["managed_clubs"]]
-        self.assertEqual(managed(self.admin), ["Alpha", "Test Club", "Zebra"])
+        self.assertEqual(managed(self.admin), ["Test Club"])
         self.assertEqual(managed(delegate), ["Alpha", "Zebra"])
 
     # Active members

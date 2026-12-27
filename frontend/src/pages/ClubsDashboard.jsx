@@ -4,6 +4,7 @@ import { useAuth } from '../auth-context';
 import { getCached, setCached } from '../lib/pageCache';
 import { eventMatchesSearch, getClubIconUrl, getClubInitial, getErrorMessage } from '../lib/utils';
 import { calculateYear, YEAR_RANK } from '../lib/academicYear';
+import { escapeCsvFormula, matchPayments, normalizeCompact, normalizeValue } from '../lib/csvPayments';
 import { getEventFormError, parseApiDateTime, saveEventImages, toEventBody } from '../lib/eventForm';
 import { useImagePicker } from '../lib/useImagePicker';
 import ClubDashboardSidebar from '../components/club-dashboard/ClubDashboardSidebar';
@@ -80,50 +81,6 @@ const formatAttendanceMarkedAt = (rawValue) => {
   });
 };
 
-const normalizeValue = (value) => (value ? String(value).trim().toLowerCase() : '');
-
-const normalizeAlphaNum = (value) =>
-  normalizeValue(value)
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim()
-    .replace(/\s+/g, ' ');
-
-const normalizeCompact = (value) => normalizeAlphaNum(value).replace(/\s+/g, '');
-
-const normalizeNameKey = (value) => {
-  const parts = normalizeAlphaNum(value).split(' ').filter(Boolean);
-  return parts.sort().join(' ');
-};
-
-const nameParts = (value) => normalizeAlphaNum(value).split(' ').filter(Boolean);
-
-const normalizeDepartment = (value) => {
-  const compact = normalizeCompact(value);
-  if (!compact) return '';
-
-  if (compact.includes('computer') && compact.includes('science')) return 'cse';
-  if (compact.includes('cse')) return 'cse';
-  if (compact.includes('ece')) return 'ece';
-  if (compact.includes('mech')) return 'mech';
-  if (compact.includes('civil')) return 'civil';
-  if (compact.includes('it')) return 'it';
-
-  return compact;
-};
-
-const normalizeYearLabel = (value) => {
-  const raw = normalizeValue(value);
-  if (!raw) return '';
-
-  if (/\b(v|5|5th|fifth)\b/.test(raw)) return 'V';
-  if (/\b(iv|4|4th|fourth)\b/.test(raw)) return 'IV';
-  if (/\b(iii|3|3rd|third)\b/.test(raw)) return 'III';
-  if (/\b(ii|2|2nd|second)\b/.test(raw)) return 'II';
-  if (/\b(i|1|1st|first)\b/.test(raw)) return 'I';
-
-  return '';
-};
-
 const DashboardTabFallback = ({ className = '' }) => (
   <div className={`flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 ${className}`.trim()}>
     <div className="mx-auto flex max-w-5xl flex-col gap-4">
@@ -183,85 +140,12 @@ const parseCsvRows = (text) => {
   return rows;
 };
 
-const buildTokenSet = (row) => {
-  const tokens = new Set();
-
-  row.forEach((value) => {
-    const normalized = normalizeAlphaNum(value);
-    if (!normalized) return;
-
-    normalized.split(' ').forEach((token) => {
-      if (token) tokens.add(token);
-    });
-
-    tokens.add(normalizeCompact(value));
-  });
-
-  tokens.delete('');
-  return tokens;
-};
-
 const getHeaderIndex = (normalizedHeaders, headerAliases) => {
   for (const alias of headerAliases) {
     const idx = normalizedHeaders.indexOf(alias);
     if (idx !== -1) return idx;
   }
   return -1;
-};
-
-const evaluatePaymentMatch = (user, payment, calculatedYear) => {
-  const userEmail = normalizeValue(user.email);
-  const userRegister = normalizeCompact(user.register_number);
-  const userNameKey = normalizeNameKey(user.name);
-  const userNameParts = nameParts(user.name);
-  const userDepartment = normalizeDepartment(user.department);
-  const userYear = normalizeYearLabel(calculatedYear);
-
-  const paymentEmail = payment.email;
-  const paymentNameKey = payment.nameKey;
-  const paymentNameParts = payment.nameParts;
-
-  const emailMatch = Boolean(userEmail && paymentEmail && userEmail === paymentEmail);
-  const registerMatch = Boolean(userRegister && payment.tokens.has(userRegister));
-  const nameKeyMatch = Boolean(userNameKey && paymentNameKey && userNameKey === paymentNameKey);
-
-  let overlapCount = 0;
-  if (userNameParts.length && paymentNameParts.length) {
-    const paymentPartSet = new Set(paymentNameParts);
-    overlapCount = userNameParts.filter((part) => paymentPartSet.has(part)).length;
-  }
-
-  const nameOverlapMatch = overlapCount >= 2;
-  const departmentMatch = Boolean(userDepartment && payment.department && userDepartment === payment.department);
-  const yearMatch = Boolean(userYear && payment.year && userYear === payment.year);
-
-  const departmentConflict = Boolean(userDepartment && payment.department && userDepartment !== payment.department);
-  const yearConflict = Boolean(userYear && payment.year && userYear !== payment.year);
-
-  const primaryMatch = emailMatch || registerMatch || nameKeyMatch || (nameOverlapMatch && (departmentMatch || yearMatch));
-  if (!primaryMatch) {
-    return { isMatch: false, score: 0, detailConflicts: [] };
-  }
-
-  let score = 0;
-  if (emailMatch) score += 220;
-  if (registerMatch) score += 200;
-  if (nameKeyMatch) score += 160;
-  if (nameOverlapMatch) score += 100;
-  if (departmentMatch) score += 25;
-  if (yearMatch) score += 20;
-  if (departmentConflict) score -= 15;
-  if (yearConflict) score -= 10;
-
-  const detailConflicts = [];
-  if (departmentConflict) detailConflicts.push('department');
-  if (yearConflict) detailConflicts.push('year');
-
-  return {
-    isMatch: true,
-    score,
-    detailConflicts,
-  };
 };
 
 const ClubsDashboard = () => {
@@ -939,6 +823,9 @@ const ClubsDashboard = () => {
     }
   };
 
+  // Each opening makes a new code, so a code shown while closed would not work.
+  const visibleCheckinUrl = qrModal.event?.attendance_qr_open ? qrModal.checkinUrl : '';
+
   const copyQrLink = async () => {
     if (!qrModal.checkinUrl) return;
     try {
@@ -1075,7 +962,6 @@ const ClubsDashboard = () => {
       const paymentStatusIdx = getHeaderIndex(normalizedHeaders, ['paymentstatus', 'status']);
       const studentNameIdx = getHeaderIndex(normalizedHeaders, ['nameofthestudent', 'studentname', 'name']);
       const emailIdx = getHeaderIndex(normalizedHeaders, ['email', 'studentemail']);
-      const phoneIdx = getHeaderIndex(normalizedHeaders, ['phone', 'mobilenumber']);
       const yearIdx = getHeaderIndex(normalizedHeaders, ['yearofthestudent', 'year']);
       const departmentIdx = getHeaderIndex(normalizedHeaders, ['departmentofstudent', 'department', 'dept']);
 
@@ -1101,21 +987,12 @@ const ClubsDashboard = () => {
 
         capturedRows += 1;
 
-        const paymentName = studentNameIdx === -1 ? '' : row[studentNameIdx];
-        const paymentEmail = emailIdx === -1 ? '' : row[emailIdx];
-        const paymentPhone = phoneIdx === -1 ? '' : row[phoneIdx];
-        const paymentYear = yearIdx === -1 ? '' : row[yearIdx];
-        const paymentDepartment = departmentIdx === -1 ? '' : row[departmentIdx];
-
         payments.push({
-          name: paymentName,
-          nameKey: normalizeNameKey(paymentName),
-          nameParts: nameParts(paymentName),
-          email: normalizeValue(paymentEmail),
-          phone: normalizeCompact(paymentPhone),
-          year: normalizeYearLabel(paymentYear),
-          department: normalizeDepartment(paymentDepartment),
-          tokens: buildTokenSet(row),
+          name: studentNameIdx === -1 ? '' : row[studentNameIdx],
+          email: emailIdx === -1 ? '' : row[emailIdx],
+          year: yearIdx === -1 ? '' : row[yearIdx],
+          department: departmentIdx === -1 ? '' : row[departmentIdx],
+          row,
         });
       }
 
@@ -1127,53 +1004,27 @@ const ClubsDashboard = () => {
         return;
       }
 
-      const usedPaymentIndexes = new Set();
-      const idsToUpdate = [];
-      let detailMismatchCount = 0;
-      
-      setRsvpModal((prev) => {
-        const newRsvps = prev.rsvps.map((rsvp) => {
-          if (rsvp.is_paid) return rsvp;
+      const eventId = rsvpModal.event.id;
+      const { ids: idsToUpdate, manualCheck, detailMismatchCount } = matchPayments(rsvpModal.rsvps, payments);
+      const hiddenCount = manualCheck.length - 5;
+      const manualNote = manualCheck.length
+        ? ` ${manualCheck.length} rows need a manual check: ${manualCheck.slice(0, 5).join(', ')}${hiddenCount > 0 ? `, and ${hiddenCount} more` : ''}.`
+        : '';
 
-          const userData = rsvp.user || {};
-          const currentYear = calculateYear(userData.batch, userData.degree, userData.register_number);
-
-          let bestPaymentIndex = -1;
-          let bestMatch = null;
-
-          payments.forEach((payment, paymentIndex) => {
-            if (usedPaymentIndexes.has(paymentIndex)) return;
-
-            const match = evaluatePaymentMatch(userData, payment, currentYear);
-            if (!match.isMatch) return;
-
-            if (!bestMatch || match.score > bestMatch.score) {
-              bestMatch = match;
-              bestPaymentIndex = paymentIndex;
-            }
-          });
-
-          if (bestPaymentIndex !== -1 && bestMatch) {
-            usedPaymentIndexes.add(bestPaymentIndex);
-            idsToUpdate.push(rsvp.id);
-            if (bestMatch.detailConflicts.length > 0) detailMismatchCount += 1;
-            return { ...rsvp, is_paid: true };
-          }
-
-          return rsvp;
-        });
-        
-        return { ...prev, rsvps: newRsvps };
-      });
-      
       if (idsToUpdate.length > 0) {
-        const updateRes = await fetch(`/api/rsvp/events/${rsvpModal.event.id}/bulk-payment`, {
+        const updateRes = await fetch(`/api/rsvp/events/${eventId}/bulk-payment`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ rsvp_ids: idsToUpdate, is_paid: true })
         });
 
         if (!updateRes.ok) throw new Error('Bulk payment update failed');
+
+        const paidIds = new Set(idsToUpdate);
+        setRsvpModal((prev) => ({
+          ...prev,
+          rsvps: prev.rsvps.map((r) => (paidIds.has(r.id) ? { ...r, is_paid: true } : r)),
+        }));
 
         const summary = [`Marked ${idsToUpdate.length} students as paid from CSV.`];
         summary.push(`Captured/success rows checked: ${capturedRows}.`);
@@ -1182,11 +1033,11 @@ const ClubsDashboard = () => {
           summary.push(`Review suggested: ${detailMismatchCount} matched records had year/department differences.`);
         }
 
-        setPaymentFeedback({ type: 'success', text: summary.join(' ') });
+        setPaymentFeedback({ type: 'success', text: summary.join(' ') + manualNote });
       } else {
         setPaymentFeedback({
           type: 'error',
-          text: `No new student matches found from ${capturedRows} captured/success rows. Try including email or clearer student details in payment records.`,
+          text: `No new student matches found from ${capturedRows} captured/success rows. Try including email or clearer student details in payment records.${manualNote}`,
         });
       }
     } catch (err) {
@@ -1225,7 +1076,7 @@ const ClubsDashboard = () => {
 
     const csvContent = [
       headers.join(','),
-      ...rows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+      ...rows.map(row => row.map(cell => `"${escapeCsvFormula(cell).replace(/"/g, '""')}"`).join(','))
     ].join('\n');
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -1524,23 +1375,23 @@ const ClubsDashboard = () => {
               <div className="rounded-xl border border-border-subtle dark:border-border-strong p-4 flex items-center justify-center min-h-72 bg-white dark:bg-[#1a2632]">
                 {qrModal.loading ? (
                   <Skeleton className="size-20 rounded-full" />
-                ) : qrModal.checkinUrl ? (
+                ) : visibleCheckinUrl ? (
                   <Suspense fallback={<Skeleton className="size-60 rounded-3xl" />}>
-                    <AttendanceQrCode value={qrModal.checkinUrl} size={240} bgColor="#ffffff" fgColor="#111418" includeMargin />
+                    <AttendanceQrCode value={visibleCheckinUrl} size={240} bgColor="#ffffff" fgColor="#111418" includeMargin />
                   </Suspense>
                 ) : (
                   <EmptyState
                     icon="qr_code_2"
-                    title="QR pending"
-                    description="Open attendance QR to generate and share check-in access."
+                    title="QR hidden"
+                    description="Open attendance to show the QR code. Each opening makes a new code."
                   />
                 )}
               </div>
 
-              {qrModal.checkinUrl && (
+              {visibleCheckinUrl && (
                 <div className="rounded-xl border border-border-subtle dark:border-border-strong bg-surface-muted dark:bg-[#111a22] p-3">
                   <p className="mb-2 text-xs text-text-secondary dark:text-text-dark-secondary">Attendance link</p>
-                  <p className="text-xs font-mono break-all text-slate-700 dark:text-slate-200">{qrModal.checkinUrl}</p>
+                  <p className="text-xs font-mono break-all text-slate-700 dark:text-slate-200">{visibleCheckinUrl}</p>
                 </div>
               )}
 
@@ -1563,15 +1414,17 @@ const ClubsDashboard = () => {
                   <span className="material-symbols-outlined text-[18px]">stop</span>
                   Close QR
                 </Button>
-                <Button
-                  onClick={copyQrLink}
-                  disabled={qrModal.loading || !qrModal.checkinUrl}
-                  variant="secondary"
-                  className="text-primary"
-                >
-                  <span className="material-symbols-outlined text-[18px]">content_copy</span>
-                  Copy Link
-                </Button>
+                {visibleCheckinUrl && (
+                  <Button
+                    onClick={copyQrLink}
+                    disabled={qrModal.loading}
+                    variant="secondary"
+                    className="text-primary"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">content_copy</span>
+                    Copy Link
+                  </Button>
+                )}
               </div>
             </div>
           </div>
@@ -1840,7 +1693,7 @@ const ClubsDashboard = () => {
                   {rsvpModal.tab === 'payment' && rsvpModal.event?.is_paid && (
                     <div className="flex items-center justify-between gap-3 pb-2">
                       <div className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-sm text-text-secondary dark:text-text-dark-secondary">
-                        Upload payment CSV to auto-match captured or success rows by name, email, register no, year, and department.
+                        Upload payment CSV to auto-match captured or success rows by email or register no.
                       </div>
                       <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl bg-surface-muted px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-surface-muted/80 focus-within:outline-none focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2">
                         <span className="material-symbols-outlined text-[18px]">upload_file</span>

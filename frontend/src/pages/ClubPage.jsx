@@ -67,7 +67,7 @@ const ClubPage = () => {
     setFollowPending(true);
     setFollowError('');
     try {
-      const res = await fetch(`/api/follow/clubs/${clubId}/follow`, { method: follow ? 'POST' : 'DELETE' });
+      const res = await fetch(`/api/follow/clubs/${club.id}/follow`, { method: follow ? 'POST' : 'DELETE' });
       if (!res.ok) throw new Error(`Status ${res.status}`);
       recordFollow(club.id, follow);
       setClubResult((previous) => ({ ...previous, data: applyFollow(previous.data, follow) }));

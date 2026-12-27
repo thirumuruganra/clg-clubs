@@ -55,6 +55,8 @@ class ProfileTests(ApiTestCase):
     def test_bad_values_are_rejected(self):
         for changes in (
             {"interests": ["AI", "ai", "Music"]},
+            {"interests": ["x" * 51, "Music", "Film"]},
+            {"interests": [str(number) for number in range(51)]},
             {"section": "D"},
             {"register_number": "123"},
             {"department": "x" * 101},
@@ -95,7 +97,7 @@ class ProfileTests(ApiTestCase):
             client = TestClient(app, base_url="https://testserver", follow_redirects=False)
             with patch("app.routers.auth.oauth.google") as google:
                 google.authorize_redirect = AsyncMock(return_value=RedirectResponse("https://accounts.example"))
-                google.authorize_access_token = AsyncMock(return_value={"userinfo": {"email": user.email}})
+                google.authorize_access_token = AsyncMock(return_value={"userinfo": {"email": user.email, "email_verified": True, "sub": user.id.hex}})
                 client.get("/api/auth/login", params={"next": "http://[x"})
                 return client.get("/api/auth/callback").headers["location"].removeprefix(FRONTEND_DEFAULT_ORIGIN)
 
@@ -133,6 +135,23 @@ class ClubAndEventTests(ApiTestCase):
             with self.subTest(changes):
                 self.assertEqual(self._create_event(**changes).status_code, 422)
                 self.assertEqual(self._update_event(**changes).status_code, 422)
+
+    def test_long_text_is_rejected(self):
+        for length, status in ((2000, 200), (2001, 422)):
+            self.assertEqual(self._create_event(description="x" * length).status_code, status)
+            self.assertEqual(self._update_event(description="x" * length).status_code, status)
+
+        for path in ("/api/events/all", "/api/events/feed"):
+            for length, status in ((100, 200), (101, 422)):
+                response = self._send("GET", self.admin, f"{path}?search={'x' * length}", None)
+                self.assertEqual(response.status_code, status, path)
+
+    def test_search_wildcards_match_only_themselves(self):
+        self._add_event(title="Zz100% fun")
+        self._add_event(title="Zz100 fun")
+        for term, expected in (("zz100%25", ["Zz100% fun"]), ("zz_00", [])):
+            found = self._send("GET", self.admin, f"/api/events/all?search={term}", None).json()
+            self.assertEqual([event["title"] for event in found], expected, term)
 
     def test_event_must_end_after_it_starts(self):
         for end_time in ("2030-01-01T10:00:00", "2030-01-01T09:00:00"):

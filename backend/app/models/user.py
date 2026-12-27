@@ -10,6 +10,7 @@ class User(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     email = Column(String(255), unique=True, index=True, nullable=False)
+    google_sub = Column(String(255), unique=True, nullable=True)  # Google's account id; an email can be reissued
     name = Column(String(255))
     role = Column(String(50))            # "STUDENT" or "CLUB_ADMIN"
     google_scopes = Column(Text, default="[]")  # JSON list of scopes granted by Google OAuth

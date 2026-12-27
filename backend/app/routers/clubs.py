@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy import false, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 from app.database import get_db
 from app.models.club import Club
@@ -279,6 +280,8 @@ def create_club(club: ClubCreate, db: Session = Depends(get_db), current_user: U
 
     requested_logo_url = (club.logo_url or "").strip()
     default_logo_url = (current_user.picture or "").strip()
+    if requested_logo_url not in ("", default_logo_url):
+        raise HTTPException(status_code=422, detail="Upload the logo instead of sending an image address")
 
     db_club = Club(
         name=club.name,
@@ -288,7 +291,12 @@ def create_club(club: ClubCreate, db: Session = Depends(get_db), current_user: U
         admin_id=current_user.id,
     )
     db.add(db_club)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # Another request created this admin's club after the check above.
+        db.rollback()
+        raise HTTPException(status_code=400, detail="This admin already manages a club")
     db.refresh(db_club)
 
     return _club_payload(db_club, follower_count=0, is_following=False)
@@ -303,16 +311,20 @@ def update_club(club_id: UUID, club_update: ClubUpdate, db: Session = Depends(ge
     if club.admin_id != current_user.id:
         raise HTTPException(status_code=403, detail="You can only update your own club")
 
+    sent = club_update.model_fields_set
+    logo_url = (club_update.logo_url or "").strip()
+    fallback_logo_url = (current_user.picture or "").strip()
+    # Only an upload sets a new address: the next upload deletes the file the old one names.
+    if logo_url not in ("", (club.logo_url or "").strip(), fallback_logo_url):
+        raise HTTPException(status_code=422, detail="Upload the logo instead of sending an image address")
+
     if club_update.name is not None:
         club.name = club_update.name
     if club_update.category is not None:
         club.category = club_update.category
     # Sent but empty clears the field; not sent leaves it alone.
-    sent = club_update.model_fields_set
     if "logo_url" in sent:
-        normalized_logo_url = (club_update.logo_url or "").strip()
-        fallback_logo_url = (current_user.picture or "").strip()
-        club.logo_url = normalized_logo_url or fallback_logo_url or None
+        club.logo_url = logo_url or fallback_logo_url or None
     for field in ("instagram_handle", "motto", "department", "student_coordinators", "faculty_coordinators"):
         if field in sent:
             setattr(club, field, getattr(club_update, field) or None)

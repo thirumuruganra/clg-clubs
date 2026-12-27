@@ -122,6 +122,26 @@ heroku pg:psql -a your-app-name -f backend/migrations/003_drop_unused_columns.sq
 
 The last line must say `COMMIT`, and it is safe to run twice. The data in the dropped columns is gone afterwards; the file's header says what that is. Rolling back to the older code later needs the columns back first, with the `ALTER TABLE` line in that header.
 
+### 004: Google account id (run before merging)
+
+`004_google_sub.sql` adds `users.google_sub`, which every query that loads a user in the new code reads. Without it login and every logged-in request fail, so run it on production **before** merging:
+
+```bash
+heroku pg:backups:capture -a your-app-name
+heroku pg:psql -a your-app-name -f backend/migrations/004_google_sub.sql
+```
+
+The last line must say `COMMIT`. `ROLLBACK` means nothing changed, so run it again. It is safe to run twice and while the old version is live. Any other existing database needs it too. The file's header says how to let a mailbox whose Google account was recreated log in again.
+
+### 005: one club per admin (run before or after deploying)
+
+`005_one_club_per_admin.sql` adds a unique constraint on `clubs.admin_id`. It is safe to run before or after deploying. It fails and changes nothing if one admin already owns two clubs; the file's header has the query that lists them.
+
+```bash
+heroku pg:backups:capture -a your-app-name
+heroku pg:psql -a your-app-name -f backend/migrations/005_one_club_per_admin.sql
+```
+
 ## 6. What Heroku Builds
 
 During deployment, Heroku runs the root `heroku-postbuild` script:

@@ -8,7 +8,7 @@ from app.schemas import UserUpdate
 from app.core.audit import log_security_event
 from app.core.security import get_current_user
 from app.services.authz_rules import require_self_access
-from app.services.club_admin_access import manages_any_club
+from app.services.club_admin_access import manages_any_club, require_club_admin_access
 import json
 import re
 from typing import List
@@ -112,6 +112,8 @@ def list_registered_students(
     ).filter(User.role == "STUDENT")
 
     if exclude_club_id is not None:
+        # Who is missing from the results shows who is in the club.
+        require_club_admin_access(exclude_club_id, current_user, db)
         query = query.filter(User.id.not_in(select(ClubMember.user_id).where(ClubMember.club_id == exclude_club_id)))
     if normalized_department:
         query = query.filter(func.lower(func.trim(User.department)) == normalized_department)
