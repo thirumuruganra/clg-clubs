@@ -81,7 +81,7 @@ const StudentDashboardActivityTracker = ({ loadingActivities, activities, onBrow
 
                 <div className="hidden overflow-x-auto rounded-xl border border-border-subtle bg-surface-panel shadow-soft-sm dark:border-border-strong dark:bg-surface-elevated md:block">
                   <table className="w-full min-w-160 text-left text-sm text-text-primary dark:text-white">
-                    <thead className="bg-surface-muted text-xs uppercase tracking-label text-text-secondary dark:bg-border-strong dark:text-text-dark-secondary">
+                    <thead className="bg-surface-muted text-xs uppercase tracking-label text-text-secondary dark:text-text-dark-secondary">
                       <tr>
                         <th className="whitespace-nowrap px-4 py-3 md:px-6">Event Name</th>
                         <th className="whitespace-nowrap px-4 py-3 md:px-6">Club Name</th>

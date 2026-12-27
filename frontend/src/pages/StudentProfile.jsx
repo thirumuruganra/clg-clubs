@@ -380,7 +380,7 @@ const StudentProfile = () => {
             <ActionToast message={saveError} tone="error" />
 
             <div className="border border-dashed border-border-subtle dark:border-border-strong rounded-xl p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6">
-              <div className="w-24 h-24 rounded-full border-2 border-dashed border-text-secondary/30 flex items-center justify-center shrink-0 bg-surface-muted dark:bg-border-strong overflow-hidden">
+              <div className="w-24 h-24 rounded-full border-2 border-dashed border-text-secondary/30 flex items-center justify-center shrink-0 bg-surface-muted overflow-hidden">
                 {hasValidPicture ? (
                   <img
                     src={user.picture}

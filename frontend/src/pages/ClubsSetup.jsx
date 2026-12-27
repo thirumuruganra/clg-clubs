@@ -136,7 +136,7 @@ const ClubsSetup = () => {
           {/* Instagram Handle */}
           <div>
             <Label htmlFor="club-setup-instagram" className="mb-2 block">Instagram Handle</Label>
-            <div className="flex h-12 items-center px-4 rounded-xl bg-surface-muted dark:bg-border-strong">
+            <div className="flex h-12 items-center px-4 rounded-xl bg-surface-muted">
               <span className="text-text-secondary text-base mr-1">@</span>
               <Input
                 id="club-setup-instagram"

@@ -26,7 +26,7 @@ const StudentDashboardDiscoverItem = ({ event, onMoreInfo }) => {
         <div>
           <div className="flex items-start justify-between gap-2">
             <span className="mb-1 text-xs font-bold uppercase tracking-label text-primary">{event.club_name || 'Club'}</span>
-            <span className="shrink-0 whitespace-nowrap rounded bg-surface-muted px-2 py-0.5 text-xs font-semibold text-text-secondary dark:bg-border-strong dark:text-text-dark-secondary">{month} {day}</span>
+            <span className="shrink-0 whitespace-nowrap rounded bg-surface-muted px-2 py-0.5 text-xs font-semibold text-text-secondary dark:text-text-dark-secondary">{month} {day}</span>
           </div>
           <h3 className="line-clamp-2 text-xl font-bold text-text-primary dark:text-white">{event.title}</h3>
           {event.location && (

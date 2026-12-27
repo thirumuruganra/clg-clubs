@@ -1643,7 +1643,7 @@ const ClubsDashboard = () => {
               </div>
 
               <div className="flex w-full flex-wrap items-center gap-2 md:flex-nowrap lg:w-auto lg:justify-end">
-                <div className="flex w-full rounded-xl bg-surface-muted p-1 dark:bg-border-strong md:w-auto">
+                <div className="flex w-full rounded-xl bg-surface-muted p-1 md:w-auto">
                   {rsvpModal.availableTabs.includes('team') && (
                     <Button
                       onClick={() => setRsvpModal((previous) => ({ ...previous, tab: 'team' }))}
@@ -1743,7 +1743,7 @@ const ClubsDashboard = () => {
                           volunteerCandidateResults.length > 0 ? (
                             <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
                               {volunteerCandidateResults.slice(0, 8).map((student) => (
-                                <div key={student.id} className="flex items-center justify-between rounded-lg bg-surface-muted dark:bg-border-strong gap-2 px-4 py-2">
+                                <div key={student.id} className="flex items-center justify-between rounded-lg bg-surface-muted gap-2 px-4 py-2">
                                   <div className="min-w-0">
                                     <p className="truncate text-sm font-medium">{student.name || student.email}</p>
                                     <p className="truncate text-xs text-text-secondary dark:text-text-dark-secondary">{student.register_number || student.email}</p>

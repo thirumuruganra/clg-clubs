@@ -216,7 +216,7 @@ const ClubMembersTab = ({
                   value={memberSearch}
                   onChange={setMemberSearch}
                   placeholder="Search by name, email, register no"
-                  className="rounded-xl bg-surface-muted dark:bg-border-strong"
+                  className="rounded-xl bg-surface-muted"
                   inputClassName="px-2"
                   iconClassName="bg-transparent p-0"
                 />

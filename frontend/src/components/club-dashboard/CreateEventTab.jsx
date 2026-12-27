@@ -143,7 +143,7 @@ const CreateEventTab = ({
               <div className="space-y-4 rounded-lg border border-border-subtle bg-surface-canvas/70 p-4 dark:border-border-strong dark:bg-surface-canvas/35">
                 <div>
                   <Label className="mb-1 block" htmlFor="create-event-fees">Registration Fees</Label>
-                  <div className="flex h-12 items-center gap-2 rounded-lg bg-surface-muted px-4 dark:bg-border-strong">
+                  <div className="flex h-12 items-center gap-2 rounded-lg bg-surface-muted px-4">
                     <span className="material-symbols-outlined icon-sm text-text-secondary">payments</span>
                     <Input id="create-event-fees" type="text" value={newEvent.registration_fees || ''} onChange={(event) => setNewEvent((previous) => ({ ...previous, registration_fees: event.target.value }))}
                       placeholder="e.g. ₹500"
@@ -153,7 +153,7 @@ const CreateEventTab = ({
                 </div>
                 <div>
                   <Label className="mb-1 block" htmlFor="create-event-payment-link">Payment Link (Optional)</Label>
-                  <div className="flex h-12 items-center gap-2 rounded-lg bg-surface-muted px-4 dark:bg-border-strong">
+                  <div className="flex h-12 items-center gap-2 rounded-lg bg-surface-muted px-4">
                     <span className="material-symbols-outlined icon-sm text-text-secondary">link</span>
                     <Input id="create-event-payment-link" type="url" value={newEvent.payment_link || ''} onChange={(event) => setNewEvent((previous) => ({ ...previous, payment_link: event.target.value }))}
                       placeholder="e.g. https://rzp.io/l/..."

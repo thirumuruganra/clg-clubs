@@ -24,7 +24,7 @@ export function ClubLogoDropzone({
   const avatar = previewSrc ? (
     <img src={previewSrc} alt="Club logo preview" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
   ) : (
-    <span className="material-symbols-outlined icon-lg text-text-secondary/50">photo_camera</span>
+    <span className="material-symbols-outlined icon-lg text-text-secondary">photo_camera</span>
   );
 
   return (
@@ -42,13 +42,13 @@ export function ClubLogoDropzone({
         <button
           type="button"
           onClick={onPreviewClick}
-          className="w-24 h-24 rounded-full border-2 border-dashed border-text-secondary/30 flex items-center justify-center shrink-0 bg-surface-muted dark:bg-border-strong overflow-hidden cursor-pointer hover:scale-[1.02] transition-transform"
+          className="w-24 h-24 rounded-full border-2 border-dashed border-text-secondary/30 flex items-center justify-center shrink-0 bg-surface-muted overflow-hidden cursor-pointer hover:scale-[1.02] transition-transform"
           aria-label="Choose club logo"
         >
           {avatar}
         </button>
       ) : (
-        <div className="w-24 h-24 rounded-full border-2 border-dashed border-text-secondary/30 flex items-center justify-center shrink-0 bg-surface-muted dark:bg-border-strong overflow-hidden">
+        <div className="w-24 h-24 rounded-full border-2 border-dashed border-text-secondary/30 flex items-center justify-center shrink-0 bg-surface-muted overflow-hidden">
           {avatar}
         </div>
       )}

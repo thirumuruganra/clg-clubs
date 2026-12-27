@@ -53,7 +53,7 @@ const Login = () => {
           </Button>
 
           <div className="mt-8 w-full border-t border-slate-200 pt-6 dark:border-slate-700">
-            <p className="type-label text-slate-400 dark:text-slate-500">
+            <p className="type-label text-text-secondary">
               Institutional Access Only
             </p>
           </div>

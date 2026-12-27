@@ -101,7 +101,7 @@ export function EventDetailPanel({
             {event.keywords.split(',').map((keyword, index) => (
               <span
                 key={`${keyword}-${index}`}
-                className="rounded-lg border border-border-subtle bg-gray-100 px-2 py-1 text-xs font-medium text-text-secondary dark:border-[#34485c] dark:bg-border-strong"
+                className="rounded-lg border border-border-subtle bg-gray-100 px-2 py-1 text-xs font-medium text-text-secondary dark:border-[#34485c] dark:bg-surface-muted"
               >
                 {keyword.trim()}
               </span>
