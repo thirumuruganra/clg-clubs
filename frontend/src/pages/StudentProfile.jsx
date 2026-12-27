@@ -553,12 +553,7 @@ const StudentProfile = () => {
                 {followedClubs.map(club => (
                   <span
                     key={club.id}
-                    className="inline-flex h-8 items-center gap-1 pl-3 rounded-full text-sm font-semibold border transition-colors"
-                    style={{
-                      backgroundColor: 'rgba(19, 127, 236, 0.12)',
-                      color: '#137fec',
-                      borderColor: 'rgba(19, 127, 236, 0.25)',
-                    }}
+                    className="inline-flex h-8 items-center gap-1 pl-3 rounded-full text-sm font-semibold border border-primary/25 bg-primary/12 text-primary transition-colors"
                   >
                     <span>{club.name}</span>
                     <button
@@ -710,12 +705,7 @@ const StudentProfile = () => {
                 {formData.interests.map((interest) => (
                   <span
                     key={interest}
-                    className="inline-flex h-8 items-center gap-1 pl-3 rounded-full text-sm font-semibold border"
-                    style={{
-                      backgroundColor: 'rgba(19, 127, 236, 0.12)',
-                      color: '#137fec',
-                      borderColor: 'rgba(19, 127, 236, 0.25)',
-                    }}
+                    className="inline-flex h-8 items-center gap-1 pl-3 rounded-full text-sm font-semibold border border-primary/25 bg-primary/12 text-primary"
                   >
                     <span>{interest}</span>
                     <button

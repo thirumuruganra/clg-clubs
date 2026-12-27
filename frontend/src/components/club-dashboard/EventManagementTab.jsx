@@ -32,7 +32,7 @@ const EventDateBadgeAvatar = ({ startTime }) => {
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden rounded-md border border-primary/30 bg-[#081321]">
-      <span className="flex h-4 items-center justify-center border-b border-primary/35 bg-primary/20 type-label tracking-normal text-primary">{month}</span>
+      <span className="flex h-4 items-center justify-center border-b border-primary/35 bg-primary/20 type-label tracking-normal text-white">{month}</span>
       <span className="flex flex-1 items-center justify-center text-base font-bold leading-none text-white">{day}</span>
     </div>
   );
