@@ -52,6 +52,7 @@ The frontend is a React 19 SPA built with Vite.
 - `frontend/src/pages/` contains the route-level screens for students and club admins.
 - `frontend/src/components/` contains reusable UI and feature-specific components, including shared pieces pulled out of page-level duplication: `components/event/event-payment-info.jsx` and `event-detail-panel.jsx` (event modal body), `components/ui/roster-table.jsx` (member/follower list), and `components/ui/file-dropzone.jsx` / `club-logo-dropzone.jsx` with `lib/useImagePicker.js` (choose, drag-drop, check and preview an image).
 - `frontend/src/lib/utils.js` holds small cross-page helpers (`getPersonInitial`, `eventMatchesSearch`, `formatEventMonthDay`).
+- `frontend/src/lib/eventForm.js` holds what the create form (`CreateEventTab.jsx`) and the edit dialog (`EditEventModal.jsx`) share: validation, the request body, and the poster and payment QR requests.
 
 ### Frontend Route Groups
 

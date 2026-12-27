@@ -3,8 +3,10 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth-context';
 import { eventMatchesSearch, getClubIconUrl, getClubInitial, getErrorMessage } from '../lib/utils';
 import { calculateYear, YEAR_RANK } from '../lib/academicYear';
+import { getEventFormError, parseApiDateTime, saveEventImages, toEventBody } from '../lib/eventForm';
 import { useImagePicker } from '../lib/useImagePicker';
 import ClubDashboardSidebar from '../components/club-dashboard/ClubDashboardSidebar';
+import EditEventModal from '../components/club-dashboard/EditEventModal';
 import AppShell from '../components/layout/AppShell';
 import {
   AlertDialog,
@@ -18,31 +20,21 @@ import {
 } from '../components/ui/alert-dialog';
 import { Button } from '../components/ui/button';
 import { EmptyState } from '../components/ui/empty-state';
-import { EventPosterFallback } from '../components/ui/event-poster-fallback';
-import { FieldMessage } from '../components/ui/field-message';
 import { Dropdown } from '../components/ui/dropdown';
 import { IconButton } from '../components/ui/icon-button';
-import { Input } from '../components/ui/input';
-import { Label } from '../components/ui/label';
 import { Skeleton } from '../components/ui/skeleton';
 import { StatusBadge } from '../components/ui/status-badge';
-import { Textarea } from '../components/ui/textarea';
 import { Toast } from '../components/ui/toast';
 import { SearchBar } from '../components/ui/search-bar';
-import { FileDropzone } from '../components/ui/file-dropzone';
 
 const ClubsCalendarTab = lazy(() => import('../components/club-dashboard/ClubsCalendarTab'));
 const FollowersTab = lazy(() => import('../components/club-dashboard/FollowersTab'));
 const ClubMembersTab = lazy(() => import('../components/club-dashboard/ClubMembersTab'));
 const CreateEventTab = lazy(() => import('../components/club-dashboard/CreateEventTab'));
 const EventManagementTab = lazy(() => import('../components/club-dashboard/EventManagementTab'));
-const LazyDatePicker = lazy(() => import('../components/club-dashboard/LazyDatePicker'));
 const AttendanceQrCode = lazy(() => import('../components/club-dashboard/AttendanceQrCode'));
 
 const API = '';
-const DESCRIPTION_WORD_LIMIT = 100;
-const POSTER_MAX_SIZE_MB = 2;
-const POSTER_MAX_SIZE_BYTES = POSTER_MAX_SIZE_MB * 1024 * 1024;
 const EMPTY_EVENT_FORM = {
   title: '',
   description: '',
@@ -74,47 +66,6 @@ const STUDENT_DEPARTMENT_OPTIONS = [
 ];
 
 const STUDENT_YEAR_OPTIONS = ['I', 'II', 'III', 'IV', 'V', 'Alumni'];
-
-const countWords = (value = '') => {
-  const trimmed = value.trim();
-  return trimmed ? trimmed.split(/\s+/).length : 0;
-};
-
-const isDescriptionTooLong = (value = '') => countWords(value) > DESCRIPTION_WORD_LIMIT;
-
-const pad = (value) => String(value).padStart(2, '0');
-
-const formatLocalDateTimeForApi = (dateValue) => {
-  if (!(dateValue instanceof Date) || Number.isNaN(dateValue.getTime())) return null;
-
-  const year = dateValue.getFullYear();
-  const month = pad(dateValue.getMonth() + 1);
-  const day = pad(dateValue.getDate());
-  const hours = pad(dateValue.getHours());
-  const minutes = pad(dateValue.getMinutes());
-  const seconds = pad(dateValue.getSeconds());
-  return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`;
-};
-
-const parseApiDateTime = (rawValue) => {
-  if (!rawValue) return null;
-
-  const normalized = String(rawValue).replace('Z', '').split('.')[0];
-  const match = normalized.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/);
-  if (match) {
-    const year = Number(match[1]);
-    const month = Number(match[2]) - 1;
-    const day = Number(match[3]);
-    const hours = Number(match[4]);
-    const minutes = Number(match[5]);
-    const seconds = Number(match[6] || 0);
-    const localDate = new Date(year, month, day, hours, minutes, seconds);
-    return Number.isNaN(localDate.getTime()) ? null : localDate;
-  }
-
-  const fallback = new Date(rawValue);
-  return Number.isNaN(fallback.getTime()) ? null : fallback;
-};
 
 const formatAttendanceMarkedAt = (rawValue) => {
   const parsed = parseApiDateTime(rawValue);
@@ -343,7 +294,6 @@ const ClubsDashboard = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [createError, setCreateError] = useState('');
-  const [editError, setEditError] = useState('');
   const [tableError, setTableError] = useState('');
   const [rsvpError, setRsvpError] = useState('');
   const [paymentFeedback, setPaymentFeedback] = useState(null);
@@ -355,81 +305,7 @@ const ClubsDashboard = () => {
   const newPoster = useImagePicker({ label: 'Poster', onError: setCreateError });
   const newPaymentQr = useImagePicker({ label: 'Payment QR', onError: setCreateError });
   const [creating, setCreating] = useState(false);
-  const [creatingPoster, setCreatingPoster] = useState(false);
-  const [creatingPaymentQr, setCreatingPaymentQr] = useState(false);
-
-  // Edit Modal
   const [editEvent, setEditEvent] = useState(null);
-  const editPoster = useImagePicker({ label: 'Poster', onError: setEditError });
-  const editPaymentQr = useImagePicker({ label: 'Payment QR', onError: setEditError });
-  const [editing, setEditing] = useState(false);
-  const [editingPoster, setEditingPoster] = useState(false);
-  const [editingPaymentQr, setEditingPaymentQr] = useState(false);
-
-  const compressPosterFile = async (posterFile) => {
-    const { default: imageCompression } = await import('browser-image-compression');
-    const compressed = await imageCompression(posterFile, {
-      maxSizeMB: POSTER_MAX_SIZE_MB,
-      maxWidthOrHeight: 1920,
-      useWebWorker: true,
-      initialQuality: 0.8,
-      fileType: posterFile.type,
-    });
-
-    if (compressed.size > POSTER_MAX_SIZE_BYTES) {
-      throw new Error(`Compressed poster must be ${POSTER_MAX_SIZE_MB} MB or smaller.`);
-    }
-
-    return compressed;
-  };
-
-  const uploadPosterForEvent = async (eventId, posterFile) => {
-    const compressedPoster = await compressPosterFile(posterFile);
-    const formData = new FormData();
-    formData.append('file', compressedPoster, compressedPoster.name || posterFile.name || 'event-poster');
-
-    const response = await fetch(`${API}/api/events/${eventId}/poster`, {
-      method: 'POST',
-      body: formData,
-    });
-
-    if (!response.ok) {
-      const payload = await response.json().catch(() => ({}));
-      throw new Error(payload.detail || 'Poster upload failed.');
-    }
-
-    return response.json();
-  };
-
-  const uploadPaymentQrForEvent = async (eventId, paymentQrFile) => {
-    const formData = new FormData();
-    formData.append('file', paymentQrFile, paymentQrFile.name || 'payment-qr');
-
-    const response = await fetch(`${API}/api/events/${eventId}/payment-qr`, {
-      method: 'POST',
-      body: formData,
-    });
-
-    if (!response.ok) {
-      const payload = await response.json().catch(() => ({}));
-      throw new Error(payload.detail || 'Payment QR upload failed.');
-    }
-
-    return response.json();
-  };
-
-  const deletePaymentQrForEvent = async (eventId) => {
-    const response = await fetch(`${API}/api/events/${eventId}/payment-qr`, {
-      method: 'DELETE',
-    });
-
-    if (!response.ok) {
-      const payload = await response.json().catch(() => ({}));
-      throw new Error(payload.detail || 'Payment QR removal failed.');
-    }
-
-    return response.json();
-  };
 
   const resetCreateEventForm = () => {
     setNewEvent(EMPTY_EVENT_FORM);
@@ -699,29 +575,13 @@ const ClubsDashboard = () => {
   const handleCreateEvent = async (e) => {
     e.preventDefault();
     if (!club) return;
-    setCreateError('');
-    if (!newEvent.start_time || !newEvent.end_time) {
-      setCreateError('Please choose both start and end date/time.');
-      return;
-    }
-    if (newEvent.end_time <= newEvent.start_time) {
-      setCreateError('End time must be after start time.');
-      return;
-    }
-    if (isDescriptionTooLong(newEvent.description)) {
-      setCreateError(`Description must be ${DESCRIPTION_WORD_LIMIT} words or fewer.`);
-      return;
-    }
+    const formError = getEventFormError(newEvent);
+    setCreateError(formError);
+    if (formError) return;
 
     setCreating(true);
     try {
-      const body = {
-        ...newEvent,
-        club_id: club.id,
-        image_url: null,
-        start_time: formatLocalDateTimeForApi(newEvent.start_time),
-        end_time: formatLocalDateTimeForApi(newEvent.end_time),
-      };
+      const body = { ...toEventBody(newEvent), club_id: club.id, image_url: null };
 
       const res = await fetch(`${API}/api/events/`, {
         method: 'POST',
@@ -730,29 +590,10 @@ const ClubsDashboard = () => {
       });
       if (res.ok) {
         const createdEvent = await res.json();
-        const assetUploadErrors = [];
-
-        if (newPoster.file) {
-          setCreatingPoster(true);
-          try {
-            await uploadPosterForEvent(createdEvent.id, newPoster.file);
-          } catch (err) {
-            assetUploadErrors.push(`poster: ${err?.message || 'Poster upload failed.'}`);
-          } finally {
-            setCreatingPoster(false);
-          }
-        }
-
-        if (newPaymentQr.file) {
-          setCreatingPaymentQr(true);
-          try {
-            await uploadPaymentQrForEvent(createdEvent.id, newPaymentQr.file);
-          } catch (err) {
-            assetUploadErrors.push(`payment QR: ${err?.message || 'Payment QR upload failed.'}`);
-          } finally {
-            setCreatingPaymentQr(false);
-          }
-        }
+        const assetUploadErrors = await saveEventImages(createdEvent.id, {
+          posterFile: newPoster.file,
+          paymentQrFile: newPaymentQr.file,
+        });
 
         resetCreateEventForm();
         setCreateError('');
@@ -789,105 +630,12 @@ const ClubsDashboard = () => {
     }
   };
 
-  const openEditModal = (event) => {
-    editPoster.reset();
-    editPaymentQr.reset();
-    setEditEvent({
-      id: event.id,
-      title: event.title || '',
-      description: event.description || '',
-      location: event.location || '',
-      start_time: parseApiDateTime(event.start_time),
-      end_time: parseApiDateTime(event.end_time),
-      tag: event.tag || 'TECH',
-      image_url: event.image_url,
-      keywords: event.keywords || '',
-      payment_link: event.payment_link || '',
-      payment_qr_url: event.payment_qr_url || '',
-      is_paid: event.is_paid || false,
-      registration_fees: event.registration_fees || '',
-      collect_feedback: event.collect_feedback || false,
-    });
-  };
-
-  const handleUpdateEvent = async (e) => {
-    e.preventDefault();
-    if (!editEvent) return;
-    setEditError('');
-    if (!editEvent.start_time || !editEvent.end_time) {
-      setEditError('Please choose both start and end date/time.');
-      return;
+  const handleEventUpdated = (assetUploadErrors) => {
+    setEditEvent(null);
+    if (assetUploadErrors.length) {
+      setTableError(`Event updated, but asset upload failed: ${assetUploadErrors.join(' ')}`);
     }
-    if (editEvent.end_time <= editEvent.start_time) {
-      setEditError('End time must be after start time.');
-      return;
-    }
-    if (isDescriptionTooLong(editEvent.description)) {
-      setEditError(`Description must be ${DESCRIPTION_WORD_LIMIT} words or fewer.`);
-      return;
-    }
-
-    setEditing(true);
-    try {
-      const body = {
-        ...editEvent,
-        start_time: formatLocalDateTimeForApi(editEvent.start_time),
-        end_time: formatLocalDateTimeForApi(editEvent.end_time),
-      };
-      delete body.id;
-      delete body.payment_qr_url;
-      // Only "Remove existing poster" sets ''. Otherwise leave the poster alone: it may have changed since this list loaded.
-      if (body.image_url !== '') delete body.image_url;
-
-      const res = await fetch(`${API}/api/events/${editEvent.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      if (res.ok) {
-        const assetUploadErrors = [];
-
-        if (editPoster.file) {
-          setEditingPoster(true);
-          try {
-            await uploadPosterForEvent(editEvent.id, editPoster.file);
-          } catch (err) {
-            assetUploadErrors.push(`poster: ${err?.message || 'Poster upload failed.'}`);
-          } finally {
-            setEditingPoster(false);
-          }
-        }
-
-        if (editPaymentQr.file) {
-          setEditingPaymentQr(true);
-          try {
-            await uploadPaymentQrForEvent(editEvent.id, editPaymentQr.file);
-          } catch (err) {
-            assetUploadErrors.push(`payment QR: ${err?.message || 'Payment QR upload failed.'}`);
-          } finally {
-            setEditingPaymentQr(false);
-          }
-        } else if (!editEvent.payment_qr_url) {
-          try {
-            await deletePaymentQrForEvent(editEvent.id);
-          } catch (err) {
-            assetUploadErrors.push(`payment QR: ${err?.message || 'Payment QR removal failed.'}`);
-          }
-        }
-
-        closeEditModal();
-        if (assetUploadErrors.length) {
-          setTableError(`Event updated, but asset upload failed: ${assetUploadErrors.join(' ')}`);
-        }
-        void fetchData();
-      } else {
-        const data = await res.json();
-        setEditError(getErrorMessage(data, 'Failed to update event.'));
-      }
-    } catch {
-      setEditError('Error updating event.');
-    }
-    finally { setEditing(false); }
+    void fetchData();
   };
 
   const [rsvpModal, setRsvpModal] = useState({
@@ -1033,44 +781,6 @@ const ClubsDashboard = () => {
 
   const openOdSheet = (eventObj) => {
     void openRsvpModal(eventObj, 'attendance', 'od-only');
-  };
-
-  const closeEditModal = () => {
-    setEditError('');
-    setEditEvent(null);
-    editPoster.reset();
-    editPaymentQr.reset();
-  };
-
-  const isTextAreaTarget = (event) => {
-    const tagName = String(event?.target?.tagName || '').toLowerCase();
-    return tagName === 'textarea';
-  };
-
-  const handleCreateFormKeyDown = (event) => {
-    if (event.key !== 'Enter' || event.shiftKey) return;
-
-    const tagName = String(event?.target?.tagName || '').toLowerCase();
-    if (tagName === 'textarea' || tagName === 'button') return;
-
-    event.preventDefault();
-    event.currentTarget.requestSubmit();
-  };
-
-  const handleEditFormKeyDown = (event) => {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      closeEditModal();
-      return;
-    }
-
-    if (event.key !== 'Enter' || event.shiftKey || isTextAreaTarget(event)) return;
-
-    const tagName = String(event?.target?.tagName || '').toLowerCase();
-    if (tagName === 'button') return;
-
-    event.preventDefault();
-    event.currentTarget.requestSubmit();
   };
 
   const handleAddEventWorker = async (userId, role) => {
@@ -1682,7 +1392,7 @@ const ClubsDashboard = () => {
                 club={club}
                 searchQuery={searchQuery}
                 setSearchQuery={setSearchQuery}
-                onOpenEditModal={openEditModal}
+                onOpenEditModal={setEditEvent}
                 onOpenCreateModal={(date) => {
                   setNewEvent({ ...EMPTY_EVENT_FORM, start_time: date, end_time: new Date(date.getTime() + 60 * 60 * 1000) });
                   newPoster.reset();
@@ -1739,13 +1449,7 @@ const ClubsDashboard = () => {
               newEvent={newEvent}
               setNewEvent={setNewEvent}
               handleCreateEvent={handleCreateEvent}
-              handleCreateFormKeyDown={handleCreateFormKeyDown}
               creating={creating}
-              creatingPoster={creatingPoster}
-              creatingPaymentQr={creatingPaymentQr}
-              DESCRIPTION_WORD_LIMIT={DESCRIPTION_WORD_LIMIT}
-              countWords={countWords}
-              isDescriptionTooLong={isDescriptionTooLong}
               setActiveTab={setActiveTab}
               poster={newPoster}
               paymentQr={newPaymentQr}
@@ -1768,203 +1472,19 @@ const ClubsDashboard = () => {
               openOdSheet={openOdSheet}
               openQrModal={openQrModal}
               openFeedbackModal={openFeedbackModal}
-              openEditModal={openEditModal}
+              openEditModal={setEditEvent}
               setDeleteTarget={setDeleteTarget}
             />
           </Suspense>
         )}
 
-      {/* Edit Event Modal */}
       {editEvent && (
-        <div className="fixed inset-y-0 left-0 right-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 safe-area-y lg:left-64" onClick={closeEditModal}>
-          <div className="bg-white dark:bg-[#1a2632] rounded-2xl shadow-2xl w-full max-w-lg border border-border-subtle dark:border-border-strong overflow-y-auto modal-panel" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between p-6 border-b border-border-subtle dark:border-border-strong">
-              <h2 className="text-xl font-bold">Edit Event</h2>
-              <IconButton ariaLabel="Close edit event dialog" onClick={closeEditModal} size="sm">
-                <span className="material-symbols-outlined text-[20px]">close</span>
-              </IconButton>
-            </div>
-            <form onSubmit={handleUpdateEvent} onKeyDown={handleEditFormKeyDown} className="p-6 space-y-4">
-              {editError ? <Toast tone="error" title="Could not save event" description={editError} /> : null}
-              <div>
-                <Label className="mb-1 block text-xs text-text-secondary dark:text-text-dark-secondary" htmlFor="edit_event_title" required>Event Title</Label>
-                <Input id="edit_event_title" type="text" required value={editEvent.title} onChange={e => setEditEvent(p => ({ ...p, title: e.target.value }))} className="border-none" />
-              </div>
-              <div>
-                <Label className="mb-1 block text-xs text-text-secondary dark:text-text-dark-secondary" htmlFor="edit_event_description">Short Description (max 100 words)</Label>
-                <Textarea
-                  id="edit_event_description"
-                  value={editEvent.description}
-                  onChange={e => setEditEvent(p => ({ ...p, description: e.target.value }))}
-                  rows={3}
-                  className="border-none"
-                />
-                <FieldMessage tone={isDescriptionTooLong(editEvent.description) ? 'error' : 'neutral'} className="mt-1">
-                  {countWords(editEvent.description)}/{DESCRIPTION_WORD_LIMIT} words
-                </FieldMessage>
-              </div>
-              <div>
-                <Label className="mb-1 block text-xs text-text-secondary dark:text-text-dark-secondary" htmlFor="edit_event_keywords">Keywords (comma separated)</Label>
-                <Input id="edit_event_keywords" type="text" value={editEvent.keywords} onChange={e => setEditEvent(p => ({ ...p, keywords: e.target.value }))}
-                  placeholder="e.g. workshop, python, machine learning"
-                  className="border-none" />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <Label className="mb-1 block text-xs text-text-secondary dark:text-text-dark-secondary">Start Time</Label>
-                  <Suspense fallback={<Skeleton className="h-11 w-full rounded-xl" />}>
-                    <LazyDatePicker
-                      selected={editEvent.start_time}
-                      onChange={(date) => setEditEvent((p) => ({ ...p, start_time: date }))}
-                      showTimeInput
-                      dateFormat="dd MMM yyyy, h:mm aa"
-                      placeholderText="Select start date and time"
-                      className="modern-datetime-input w-full"
-                      calendarClassName="modern-datepicker-calendar"
-                      popperClassName="modern-datepicker-popper"
-                      popperPlacement="bottom-start"
-                      required
-                    />
-                  </Suspense>
-                </div>
-                <div>
-                  <Label className="mb-1 block text-xs text-text-secondary dark:text-text-dark-secondary">End Time</Label>
-                  <Suspense fallback={<Skeleton className="h-11 w-full rounded-xl" />}>
-                    <LazyDatePicker
-                      selected={editEvent.end_time}
-                      onChange={(date) => setEditEvent((p) => ({ ...p, end_time: date }))}
-                      showTimeInput
-                      dateFormat="dd MMM yyyy, h:mm aa"
-                      placeholderText="Select end date and time"
-                      minDate={editEvent.start_time || undefined}
-                      className="modern-datetime-input w-full"
-                      calendarClassName="modern-datepicker-calendar"
-                      popperClassName="modern-datepicker-popper"
-                      popperPlacement="bottom-start"
-                      required
-                    />
-                  </Suspense>
-                </div>
-              </div>
-              <div>
-                <Label className="mb-1 block text-xs text-text-secondary dark:text-text-dark-secondary" htmlFor="edit_event_location">Location</Label>
-                <Input id="edit_event_location" type="text" value={editEvent.location} onChange={e => setEditEvent(p => ({ ...p, location: e.target.value }))} className="border-none" />
-              </div>
-              <div className="flex items-center gap-2 mb-2">
-                <input type="checkbox" id="edit_is_paid" checked={editEvent.is_paid || false} onChange={e => setEditEvent(p => ({ ...p, is_paid: e.target.checked }))} className="size-4 rounded-full border border-border-subtle bg-surface-muted text-primary focus:ring-2 focus:ring-primary cursor-pointer" />
-                <Label htmlFor="edit_is_paid" className="text-sm">Is this a paid event?</Label>
-              </div>
-
-              {editEvent.is_paid && (
-                <div className="space-y-4">
-                  <div>
-                    <Label className="mb-1 block text-xs text-text-secondary dark:text-text-dark-secondary" htmlFor="edit_event_registration_fees">Registration Fees</Label>
-                    <Input id="edit_event_registration_fees" type="text" value={editEvent.registration_fees || ""} onChange={e => setEditEvent(p => ({ ...p, registration_fees: e.target.value }))}
-                      placeholder="e.g. ₹500"
-                      className="border-none" />
-                  </div>
-                  <div>
-                    <Label className="mb-1 block text-xs text-text-secondary dark:text-text-dark-secondary" htmlFor="edit_event_payment_link">Payment Link (Optional)</Label>
-                    <Input id="edit_event_payment_link" type="url" value={editEvent.payment_link || ""} onChange={e => setEditEvent(p => ({ ...p, payment_link: e.target.value }))}
-                      placeholder="e.g. https://rzp.io/l/..."
-                      className="border-none" />
-                  </div>
-                  <div>
-                    <Label className="mb-1 block text-xs text-text-secondary dark:text-text-dark-secondary">Payment QR (Optional)</Label>
-                    <FileDropzone
-                      {...editPaymentQr.dropzoneProps}
-                      buttonLabel="Choose Payment QR"
-                      buttonIcon="qr_code_2"
-                      hint="or drag and drop a QR image here"
-                      emptyLabel={editEvent.payment_qr_url ? 'Using existing payment QR' : 'No payment QR selected'}
-                    />
-                    {editPaymentQr.preview ? (
-                      <div className="mt-3 w-full max-w-40 overflow-hidden rounded-lg border border-border-subtle bg-white dark:border-border-strong dark:bg-[#0f1720]">
-                        <img src={editPaymentQr.preview} alt="Updated payment QR preview" className="h-full w-full object-contain" />
-                      </div>
-                    ) : editEvent.payment_qr_url ? (
-                      <div className="mt-3 w-full max-w-40 overflow-hidden rounded-lg border border-border-subtle bg-white dark:border-border-strong dark:bg-[#0f1720]">
-                        <img src={editEvent.payment_qr_url} alt="Current payment QR" className="h-full w-full object-contain" />
-                      </div>
-                    ) : null}
-                    {editEvent.payment_qr_url && !editPaymentQr.file ? (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setEditEvent((previous) => ({ ...previous, payment_qr_url: '' }))}
-                        className="mt-2 h-8 px-0 text-xs font-semibold text-danger hover:bg-transparent hover:text-danger/80"
-                      >
-                        Remove existing payment QR
-                      </Button>
-                    ) : null}
-                  </div>
-                </div>
-              )}
-              <div className="flex items-center gap-2 mb-2">
-                <input type="checkbox" id="edit_collect_feedback" checked={editEvent.collect_feedback || false} onChange={e => setEditEvent(p => ({ ...p, collect_feedback: e.target.checked }))} className="size-4 rounded-full border border-border-subtle bg-surface-muted text-primary focus:ring-2 focus:ring-primary cursor-pointer" />
-                <Label htmlFor="edit_collect_feedback" className="text-sm">Collect feedback from attendees</Label>
-              </div>
-              <div>
-                <Label className="mb-2 block text-xs text-text-secondary dark:text-text-dark-secondary">Category</Label>
-                <div className="flex gap-3">
-                  {[{ label: 'Tech', value: 'TECH', icon: 'computer' }, { label: 'Non-Tech', value: 'NON_TECH', icon: 'palette' }].map(tag => (
-                    <button key={tag.value} type="button" onClick={() => setEditEvent(p => ({ ...p, tag: tag.value }))}
-                      className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium border transition-all ${
-                        editEvent.tag === tag.value
-                          ? 'border-primary bg-primary/10 text-primary'
-                            : 'border-border-subtle dark:border-border-strong text-text-secondary dark:text-text-dark-secondary hover:border-text-secondary'
-                      }`}>
-                      <span className="material-symbols-outlined text-[18px]">{tag.icon}</span>
-                      {tag.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <Label className="mb-1 block text-xs text-text-secondary dark:text-text-dark-secondary">Replace Event Poster (optional)</Label>
-                <FileDropzone
-                  {...editPoster.dropzoneProps}
-                  buttonLabel="Choose Poster"
-                  emptyLabel="No new file selected"
-                />
-                {editPoster.preview ? (
-                  <div className="mt-3 w-full max-w-52 aspect-4/5 rounded-lg border border-border-subtle dark:border-border-strong overflow-hidden bg-[#0f1720]">
-                    <img src={editPoster.preview} alt="Updated poster preview" className="h-full w-full object-cover" />
-                  </div>
-                ) : editEvent.image_url ? (
-                  <div className="mt-3 w-full max-w-52 aspect-4/5 rounded-lg border border-border-subtle dark:border-border-strong overflow-hidden bg-[#0f1720]">
-                    <img src={editEvent.image_url} alt="Current poster" className="h-full w-full object-cover" />
-                  </div>
-                ) : (
-                  <div className="mt-3 w-full max-w-52 aspect-4/5 rounded-lg border border-border-subtle dark:border-border-strong overflow-hidden bg-[#0f1720]">
-                    <EventPosterFallback title={editEvent.title} size="compact" />
-                  </div>
-                )}
-                {editEvent.image_url && !editPoster.file && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setEditEvent((previous) => ({ ...previous, image_url: '' }))}
-                    className="mt-2 h-8 px-0 text-xs font-semibold text-danger hover:bg-transparent hover:text-danger/80"
-                  >
-                    Remove existing poster
-                  </Button>
-                )}
-              </div>
-              <div className="flex gap-3 pt-2">
-                <Button type="button" variant="secondary" className="flex-1" onClick={closeEditModal}>
-                  Cancel
-                </Button>
-                <Button type="submit" className="flex-1" disabled={editing || editingPoster || editingPaymentQr}>
-                  {editing ? 'Saving...' : editingPoster || editingPaymentQr ? 'Uploading assets...' : 'Save Changes'}
-                  {!(editing || editingPoster || editingPaymentQr) && <span className="material-symbols-outlined text-[18px]">check</span>}
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <EditEventModal
+          key={editEvent.id}
+          event={editEvent}
+          onClose={() => setEditEvent(null)}
+          onSaved={handleEventUpdated}
+        />
       )}
 
       {qrModal.open && (

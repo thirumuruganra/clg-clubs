@@ -1,25 +1,20 @@
 import React from 'react';
 import DatePicker from './LazyDatePicker';
 import { Button } from '../ui/button';
-import { FieldMessage } from '../ui/field-message';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Textarea } from '../ui/textarea';
 import { Toast } from '../ui/toast';
 import { FileDropzone } from '../ui/file-dropzone';
+import { EVENT_CATEGORIES, submitOnEnter } from '../../lib/eventForm';
+import { DescriptionWordCount, EventCheckbox } from './event-form-fields';
 
 const CreateEventTab = ({
   createError,
   newEvent,
   setNewEvent,
   handleCreateEvent,
-  handleCreateFormKeyDown,
   creating,
-  creatingPoster,
-  creatingPaymentQr,
-  DESCRIPTION_WORD_LIMIT,
-  countWords,
-  isDescriptionTooLong,
   setActiveTab,
   poster,
   paymentQr,
@@ -46,7 +41,7 @@ const CreateEventTab = ({
           </div>
         </div>
 
-        <form onSubmit={handleCreateEvent} onKeyDown={handleCreateFormKeyDown} className="space-y-5">
+        <form onSubmit={handleCreateEvent} onKeyDown={submitOnEnter} className="space-y-5">
           {createError ? <Toast tone="error" title="Unable to create event" description={createError} /> : null}
 
           <section className="feature-card space-y-4 p-5 sm:p-6">
@@ -63,9 +58,7 @@ const CreateEventTab = ({
                 placeholder="Describe the event..."
                 rows={3}
               />
-              <FieldMessage className="mt-1" tone={isDescriptionTooLong(newEvent.description) ? 'error' : 'neutral'}>
-                {countWords(newEvent.description)}/{DESCRIPTION_WORD_LIMIT} words
-              </FieldMessage>
+              <DescriptionWordCount description={newEvent.description} />
             </div>
             <div>
               <Label className="mb-1 block text-xs" htmlFor="create-event-keywords">Keywords (comma separated)</Label>
@@ -83,14 +76,7 @@ const CreateEventTab = ({
                 <DatePicker
                   selected={newEvent.start_time}
                   onChange={(date) => setNewEvent((previous) => ({ ...previous, start_time: date }))}
-                  showTimeInput
-                  dateFormat="dd MMM yyyy, h:mm aa"
                   placeholderText="Select start date and time"
-                  className="modern-datetime-input w-full"
-                  calendarClassName="modern-datepicker-calendar"
-                  popperClassName="modern-datepicker-popper"
-                  popperPlacement="bottom-start"
-                  required
                 />
               </div>
               <div>
@@ -98,22 +84,15 @@ const CreateEventTab = ({
                 <DatePicker
                   selected={newEvent.end_time}
                   onChange={(date) => setNewEvent((previous) => ({ ...previous, end_time: date }))}
-                  showTimeInput
-                  dateFormat="dd MMM yyyy, h:mm aa"
                   placeholderText="Select end date and time"
                   minDate={newEvent.start_time || undefined}
-                  className="modern-datetime-input w-full"
-                  calendarClassName="modern-datepicker-calendar"
-                  popperClassName="modern-datepicker-popper"
-                  popperPlacement="bottom-start"
-                  required
                 />
               </div>
             </div>
             <div>
               <Label className="mb-2 block text-xs text-text-secondary dark:text-text-dark-secondary">Category Tag</Label>
               <div className="flex gap-3">
-                {[{ label: 'Tech', value: 'TECH', icon: 'computer' }, { label: 'Non-Tech', value: 'NON_TECH', icon: 'palette' }].map((tag) => (
+                {EVENT_CATEGORIES.map((tag) => (
                   <button key={tag.value} type="button" onClick={() => setNewEvent((previous) => ({ ...previous, tag: tag.value }))}
                     className={`flex flex-1 items-center justify-center rounded-xl border py-2 text-sm font-medium transition-all ${
                       newEvent.tag === tag.value
@@ -153,10 +132,12 @@ const CreateEventTab = ({
               )}
             </div>
 
-            <div className="mb-2 flex items-center gap-2">
-              <input type="checkbox" id="is_paid" checked={newEvent.is_paid || false} onChange={(event) => setNewEvent((previous) => ({ ...previous, is_paid: event.target.checked }))} className="size-4 cursor-pointer rounded-full border border-border-subtle bg-surface-muted text-primary focus:ring-2 focus:ring-primary" />
-              <Label htmlFor="is_paid" className="text-sm">This is a paid event</Label>
-            </div>
+            <EventCheckbox
+              id="is_paid"
+              label="This is a paid event"
+              checked={newEvent.is_paid}
+              onChange={(checked) => setNewEvent((previous) => ({ ...previous, is_paid: checked }))}
+            />
 
             {newEvent.is_paid && (
               <div className="space-y-4 rounded-lg border border-border-subtle bg-surface-canvas/70 p-4 dark:border-border-strong dark:bg-surface-canvas/35">
@@ -197,14 +178,16 @@ const CreateEventTab = ({
               </div>
             )}
 
-            <div className="mb-2 flex items-center gap-2">
-              <input type="checkbox" id="collect_feedback" checked={newEvent.collect_feedback || false} onChange={(event) => setNewEvent((previous) => ({ ...previous, collect_feedback: event.target.checked }))} className="size-4 cursor-pointer rounded-full border border-border-subtle bg-surface-muted text-primary focus:ring-2 focus:ring-primary" />
-              <Label htmlFor="collect_feedback" className="text-sm">Collect feedback from attendees</Label>
-            </div>
+            <EventCheckbox
+              id="collect_feedback"
+              label="Collect feedback from attendees"
+              checked={newEvent.collect_feedback}
+              onChange={(checked) => setNewEvent((previous) => ({ ...previous, collect_feedback: checked }))}
+            />
           </section>
 
-          <Button type="submit" disabled={creating || creatingPoster || creatingPaymentQr} className="h-12 w-full text-sm font-semibold">
-            {creating ? 'Publishing...' : creatingPoster || creatingPaymentQr ? 'Uploading assets...' : 'Publish Event'}
+          <Button type="submit" disabled={creating} className="h-12 w-full text-sm font-semibold">
+            {creating ? 'Publishing...' : 'Publish Event'}
           </Button>
         </form>
       </div>
