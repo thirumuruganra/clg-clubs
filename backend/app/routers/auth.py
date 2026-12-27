@@ -256,7 +256,6 @@ async def auth_callback(request: Request, db: Session = Depends(get_db)):
             email=email,
             name=name,
             role=role,
-            google_token=None,
             google_scopes=google_scopes_json,
             picture=picture
         )
@@ -264,7 +263,6 @@ async def auth_callback(request: Request, db: Session = Depends(get_db)):
         db.commit()
         db.refresh(user)
     else:
-        user.google_token = None
         user.google_scopes = google_scopes_json
         user.name = name
         user.picture = picture

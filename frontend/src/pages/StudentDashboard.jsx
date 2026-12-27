@@ -17,8 +17,6 @@ import { Reveal } from '../components/ui/reveal';
 import { fetchJsonWithRetry } from '../lib/fetchJsonWithRetry';
 import { warmPosterCacheForEvents } from '../lib/utils';
 
-const API = '';
-
 const FILTER_OPTIONS = [
   { value: 'all', label: 'All' },
   { value: 'TECH', label: 'Tech' },
@@ -70,7 +68,7 @@ const StudentDashboard = () => {
       if (activeFilter === 'paid') params.set('is_paid', 'true');
       if (activeFilter === 'week') params.set('starts_within_days', '7');
 
-      const result = await fetchJsonWithRetry(`${API}/api/events/feed?${params.toString()}`, { signal });
+      const result = await fetchJsonWithRetry(`/api/events/feed?${params.toString()}`, { signal });
       if (signal?.aborted) return;
       if (result?.ok) {
         const { data } = result;
@@ -92,7 +90,7 @@ const StudentDashboard = () => {
   const fetchActivities = useCallback(async () => {
     setLoadingActivities(true);
     try {
-      const res = await fetch(`${API}/api/rsvp/rsvps/me/activity`);
+      const res = await fetch('/api/rsvp/rsvps/me/activity');
       if (res.ok) {
         setActivities(await res.json());
       }
@@ -145,7 +143,7 @@ const StudentDashboard = () => {
     setPendingRsvpId(eventId);
     try {
       const method = isRegistered ? 'DELETE' : 'POST';
-      const res = await fetch(`${API}/api/rsvp/events/${eventId}/rsvp`, { method });
+      const res = await fetch(`/api/rsvp/events/${eventId}/rsvp`, { method });
       if (res.ok) {
         await fetchEvents();
       } else {

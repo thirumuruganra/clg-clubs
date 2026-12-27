@@ -116,12 +116,10 @@ def event_payload(event, club, rsvp_count: int, **extra) -> dict:
 
 def auth_me_payload(user: User, db: Session) -> dict:
     payload = user_profile_payload(user, db)
-    granted_scopes_list = safe_json_list(user.google_scopes)
     managed_clubs = _resolve_managed_clubs(user, db)
     payload.update(
         {
-            "google_scopes": granted_scopes_list,
-            "has_google_calendar_access": GOOGLE_CALENDAR_SCOPE in granted_scopes_list,
+            "has_google_calendar_access": GOOGLE_CALENDAR_SCOPE in safe_json_list(user.google_scopes),
             "managed_club_id": managed_clubs[0]["id"] if managed_clubs else None,
             "managed_clubs": managed_clubs,
             "profile_complete": is_profile_complete(user),

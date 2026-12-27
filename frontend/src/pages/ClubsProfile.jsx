@@ -12,8 +12,6 @@ import ClubPhotosManager from '../components/club-dashboard/ClubPhotosManager';
 import { useLogoUpload } from '../lib/useImagePicker';
 import { getErrorMessage } from '../lib/utils';
 
-const API = '';
-
 const ClubsProfile = () => {
   const { user, loading, logout } = useAuth();
   const navigate = useNavigate();
@@ -45,7 +43,7 @@ const ClubsProfile = () => {
 
     setLoadingClub(true);
     try {
-      const res = await fetch(`${API}/api/clubs/${clubId}`);
+      const res = await fetch(`/api/clubs/${clubId}`);
       if (!res.ok) {
         setFormError('Unable to load club profile right now.');
         return;
@@ -110,7 +108,7 @@ const ClubsProfile = () => {
         logo_url: formData.logo_url.trim(),
       };
 
-      const res = await fetch(`${API}/api/clubs/${club.id}`, {
+      const res = await fetch(`/api/clubs/${club.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),

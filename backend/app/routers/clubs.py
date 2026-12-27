@@ -13,7 +13,7 @@ from app.models.user import User
 from app.schemas import ClubCreate, ClubMemberAdminAccessUpdate, ClubMemberCreate, ClubUpdate
 from app.core.security import get_current_user, get_optional_user
 from app.services.club_admin_access import require_club_admin_access, require_club_head
-from app.services.club_logos import MAX_LOGO_BYTES, replace_club_logo
+from app.services.club_logos import replace_club_logo
 from app.services.club_photos import add_club_photo, remove_club_photo
 from app.services.event_queries import event_rows_query
 from app.services.payloads import event_payload, student_payload
@@ -174,7 +174,6 @@ def get_club_members(
 
     return {
         "club_id": club_id,
-        "member_count": len(members),
         "active_event_count": active_event_count,
         "members": members,
     }
@@ -351,7 +350,7 @@ def upload_club_logo(
         raise HTTPException(status_code=400, detail="Logo file is empty")
 
     try:
-        logo_payload = replace_club_logo(club, file_bytes, file.content_type or "")
+        replace_club_logo(club, file_bytes)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except RuntimeError as exc:
@@ -368,9 +367,7 @@ def upload_club_logo(
     return {
         "status": "success",
         "club_id": club.id,
-        "logo_url": logo_payload["logo_url"],
-        "logo_storage_path": logo_payload["logo_storage_path"],
-        "max_size_bytes": MAX_LOGO_BYTES,
+        "logo_url": club.logo_url,
         "club": _club_payload(club, follower_count=follower_count, is_following=False),
     }
 

@@ -33,12 +33,10 @@ def follow_club(club_id: UUID, db: Session = Depends(get_db), current_user: User
     follow = Follow(user_id=current_user.id, club_id=club_id)
     db.add(follow)
     db.commit()
-    db.refresh(follow)
 
     return {
         "status": "success",
         "message": f"Now following {club.name}",
-        "follow_id": follow.id,
     }
 
 
@@ -120,6 +118,5 @@ def get_club_followers(
 
     return {
         "club_id": club_id,
-        "follower_count": len(followers),
         "followers": followers,
     }

@@ -3,10 +3,9 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth-context';
 import { fetchJsonWithRetry } from '../lib/fetchJsonWithRetry';
 
-const API = '';
 const FEEDBACK_MAX_LENGTH = 100;
 
-const checkinRequest = (eventId, body) => [`${API}/api/rsvp/events/${eventId}/attendance/checkin`, {
+const checkinRequest = (eventId, body) => [`/api/rsvp/events/${eventId}/attendance/checkin`, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(body),

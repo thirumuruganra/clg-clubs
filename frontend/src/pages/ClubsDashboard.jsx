@@ -34,7 +34,6 @@ const CreateEventTab = lazy(() => import('../components/club-dashboard/CreateEve
 const EventManagementTab = lazy(() => import('../components/club-dashboard/EventManagementTab'));
 const AttendanceQrCode = lazy(() => import('../components/club-dashboard/AttendanceQrCode'));
 
-const API = '';
 const EMPTY_EVENT_FORM = {
   title: '',
   description: '',
@@ -321,7 +320,7 @@ const ClubsDashboard = () => {
     setFollowersError('');
 
     try {
-      const response = await fetch(`${API}/api/follow/clubs/${clubId}/followers`);
+      const response = await fetch(`/api/follow/clubs/${clubId}/followers`);
       if (!response.ok) {
         throw new Error('Could not load followers right now.');
       }
@@ -345,7 +344,7 @@ const ClubsDashboard = () => {
     setMembersError('');
 
     try {
-      const response = await fetch(`${API}/api/clubs/${clubId}/members`);
+      const response = await fetch(`/api/clubs/${clubId}/members`);
       if (!response.ok) {
         throw new Error('Could not load club members right now.');
       }
@@ -383,8 +382,8 @@ const ClubsDashboard = () => {
       }
 
       const [clubRes, eventsRes] = await Promise.all([
-        fetch(`${API}/api/clubs/${targetClubId}`),
-        fetch(`${API}/api/clubs/${targetClubId}/events`),
+        fetch(`/api/clubs/${targetClubId}`),
+        fetch(`/api/clubs/${targetClubId}/events`),
       ]);
       if (clubRes.ok) {
         const myClub = await clubRes.json();
@@ -465,7 +464,7 @@ const ClubsDashboard = () => {
         if (memberDepartmentFilter) params.set('department', memberDepartmentFilter);
         if (memberYearFilter) params.set('year', memberYearFilter);
 
-        const response = await fetch(`${API}/api/users/students?${params.toString()}`, {
+        const response = await fetch(`/api/users/students?${params.toString()}`, {
           signal: controller.signal,
         });
 
@@ -499,7 +498,7 @@ const ClubsDashboard = () => {
     setMemberActionSuccess('');
 
     try {
-      const response = await fetch(`${API}/api/clubs/${club.id}/members`, {
+      const response = await fetch(`/api/clubs/${club.id}/members`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ user_id: studentId }),
@@ -530,7 +529,7 @@ const ClubsDashboard = () => {
     setMemberActionSuccess('');
 
     try {
-      const response = await fetch(`${API}/api/clubs/${club.id}/members/${member.user_id}`, {
+      const response = await fetch(`/api/clubs/${club.id}/members/${member.user_id}`, {
         method: 'DELETE',
       });
 
@@ -553,7 +552,7 @@ const ClubsDashboard = () => {
     setMemberActionSuccess('');
 
     try {
-      const response = await fetch(`${API}/api/clubs/${club.id}/members/${member.user_id}/admin-access`, {
+      const response = await fetch(`/api/clubs/${club.id}/members/${member.user_id}/admin-access`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ is_delegated_admin: !member.is_delegated_admin }),
@@ -583,7 +582,7 @@ const ClubsDashboard = () => {
     try {
       const body = { ...toEventBody(newEvent), club_id: club.id, image_url: null };
 
-      const res = await fetch(`${API}/api/events/`, {
+      const res = await fetch('/api/events/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -616,7 +615,7 @@ const ClubsDashboard = () => {
     if (!deleteTarget) return;
     setTableError('');
     try {
-      const res = await fetch(`${API}/api/events/${deleteTarget.id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/events/${deleteTarget.id}`, { method: 'DELETE' });
       if (res.ok) {
         fetchData();
         setDeleteTarget(null);
@@ -760,8 +759,8 @@ const ClubsDashboard = () => {
 
     try {
       const [rsvpRes, workforceRes] = await Promise.all([
-        fetch(`${API}/api/rsvp/events/${eventObj.id}/rsvps`),
-        fetch(`${API}/api/events/${eventObj.id}/workforce`),
+        fetch(`/api/rsvp/events/${eventObj.id}/rsvps`),
+        fetch(`/api/events/${eventObj.id}/workforce`),
       ]);
 
       const rsvps = rsvpRes.ok ? sortAttendanceRows((await rsvpRes.json()).rsvps || []) : [];
@@ -790,7 +789,7 @@ const ClubsDashboard = () => {
     setWorkforceActionSuccess('');
 
     try {
-      const response = await fetch(`${API}/api/events/${rsvpModal.event.id}/workforce`, {
+      const response = await fetch(`/api/events/${rsvpModal.event.id}/workforce`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ user_id: userId, role }),
@@ -827,7 +826,7 @@ const ClubsDashboard = () => {
     setWorkforceActionSuccess('');
 
     try {
-      const response = await fetch(`${API}/api/events/${rsvpModal.event.id}/workforce/${worker.id}`, {
+      const response = await fetch(`/api/events/${rsvpModal.event.id}/workforce/${worker.id}`, {
         method: 'DELETE',
       });
 
@@ -857,7 +856,7 @@ const ClubsDashboard = () => {
   const openFeedbackModal = async (eventObj) => {
     setFeedbackModal({ open: true, event: eventObj, loading: true, responses: [], error: '' });
     try {
-      const res = await fetch(`${API}/api/events/${eventObj.id}/feedback`);
+      const res = await fetch(`/api/events/${eventObj.id}/feedback`);
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         throw new Error(data.detail || 'Failed to load feedback.');
@@ -884,7 +883,7 @@ const ClubsDashboard = () => {
   const openQrModal = async (eventObj) => {
     setQrModal({ open: true, event: eventObj, loading: true, checkinUrl: '', error: '', notice: '' });
     try {
-      const res = await fetch(`${API}/api/events/${eventObj.id}/attendance-qr`);
+      const res = await fetch(`/api/events/${eventObj.id}/attendance-qr`);
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         throw new Error(data.detail || 'Failed to load attendance QR.');
@@ -911,7 +910,7 @@ const ClubsDashboard = () => {
     setQrModal(prev => ({ ...prev, loading: true, error: '', notice: '' }));
     try {
       const endpoint = open ? 'open' : 'close';
-      const res = await fetch(`${API}/api/events/${qrModal.event.id}/attendance-qr/${endpoint}`, {
+      const res = await fetch(`/api/events/${qrModal.event.id}/attendance-qr/${endpoint}`, {
         method: 'POST',
       });
       if (!res.ok) {
@@ -963,7 +962,7 @@ const ClubsDashboard = () => {
         return e;
     }));
     try {
-      const res = await fetch(`${API}/api/rsvp/rsvps/${rsvpId}`, {
+      const res = await fetch(`/api/rsvp/rsvps/${rsvpId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ attended: newStatus })
@@ -1007,7 +1006,7 @@ const ClubsDashboard = () => {
     }));
 
     try {
-      const res = await fetch(`${API}/api/rsvp/events/${rsvpModal.event.id}/bulk-attendance`, {
+      const res = await fetch(`/api/rsvp/events/${rsvpModal.event.id}/bulk-attendance`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ rsvp_ids: toUpdate.map((r) => r.id), attended: newStatus })
@@ -1038,7 +1037,7 @@ const ClubsDashboard = () => {
       rsvps: prev.rsvps.map(r => r.id === rsvpId ? { ...r, is_paid: newStatus } : r)
     }));
     try {
-      const res = await fetch(`${API}/api/rsvp/rsvps/${rsvpId}`, {
+      const res = await fetch(`/api/rsvp/rsvps/${rsvpId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ is_paid: newStatus })
@@ -1167,7 +1166,7 @@ const ClubsDashboard = () => {
       });
       
       if (idsToUpdate.length > 0) {
-        const updateRes = await fetch(`${API}/api/rsvp/events/${rsvpModal.event.id}/bulk-payment`, {
+        const updateRes = await fetch(`/api/rsvp/events/${rsvpModal.event.id}/bulk-payment`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ rsvp_ids: idsToUpdate, is_paid: true })
@@ -1259,7 +1258,7 @@ const ClubsDashboard = () => {
         params.set('q', query);
         params.set('limit', '50');
 
-        const response = await fetch(`${API}/api/users/students?${params.toString()}`, {
+        const response = await fetch(`/api/users/students?${params.toString()}`, {
           signal: controller.signal,
         });
 

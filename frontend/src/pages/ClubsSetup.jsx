@@ -10,8 +10,6 @@ import { ClubLogoDropzone } from '../components/ui/club-logo-dropzone';
 import { useLogoUpload } from '../lib/useImagePicker';
 import { getErrorMessage } from '../lib/utils';
 
-const API = '';
-
 const ClubsSetup = () => {
   const { user, loading, logout, refetchUser } = useAuth();
   const navigate = useNavigate();
@@ -51,7 +49,7 @@ const ClubsSetup = () => {
         category: formData.category,
       };
 
-      const res = await fetch(`${API}/api/clubs/`, {
+      const res = await fetch('/api/clubs/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),

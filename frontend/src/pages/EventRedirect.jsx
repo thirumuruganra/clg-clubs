@@ -6,8 +6,6 @@ import { EmptyState } from '../components/ui/empty-state';
 import { EventPosterFallback } from '../components/ui/event-poster-fallback';
 import { Skeleton } from '../components/ui/skeleton';
 
-const API = '';
-
 function GuestEventCard({ eventId }) {
   const [event, setEvent] = useState(null);
   const [status, setStatus] = useState('loading');
@@ -16,7 +14,7 @@ function GuestEventCard({ eventId }) {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch(`${API}/api/events/${eventId}`);
+        const res = await fetch(`/api/events/${eventId}`);
         if (!res.ok) throw new Error('Event not found');
         const data = await res.json();
         if (!cancelled) {

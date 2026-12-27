@@ -12,8 +12,6 @@ import { IconButton } from '../components/ui/icon-button';
 import { Skeleton } from '../components/ui/skeleton';
 import { EventDetailPanel } from '../components/event/event-detail-panel';
 
-const API = '';
-
 const StudentCalendar = () => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
@@ -31,7 +29,7 @@ const StudentCalendar = () => {
 
   const fetchEvents = useCallback(async () => {
     try {
-      const res = await fetch(`${API}/api/events/all`);
+      const res = await fetch('/api/events/all');
       if (res.ok) {
         const allEvents = await res.json();
         warmPosterCacheForEvents(allEvents);
@@ -46,7 +44,7 @@ const StudentCalendar = () => {
     if (!user?.id) return;
 
     try {
-      const res = await fetch(`${API}/api/clubs/`);
+      const res = await fetch('/api/clubs/');
       if (res.ok) setClubs(await res.json());
     } catch (err) {
       console.error(err);
@@ -69,11 +67,11 @@ const StudentCalendar = () => {
   const handleRSVP = async (eventId, isRegistered) => {
     try {
       const method = isRegistered ? 'DELETE' : 'POST';
-      const res = await fetch(`${API}/api/rsvp/events/${eventId}/rsvp`, { method });
+      const res = await fetch(`/api/rsvp/events/${eventId}/rsvp`, { method });
       if (res.ok) {
         await fetchEvents();
         if (selectedEvent?.id === eventId) {
-          const updated = await fetch(`${API}/api/events/${eventId}?user_id=${user.id}`);
+          const updated = await fetch(`/api/events/${eventId}?user_id=${user.id}`);
           if (updated.ok) setSelectedEvent(await updated.json());
         }
       }
@@ -84,7 +82,7 @@ const StudentCalendar = () => {
 
   const openEventDetail = async (eventId) => {
     try {
-      const res = await fetch(`${API}/api/events/${eventId}?user_id=${user?.id || ''}`);
+      const res = await fetch(`/api/events/${eventId}?user_id=${user?.id || ''}`);
       if (res.ok) {
         const eventDetail = await res.json();
         warmPosterImageCache(eventDetail?.image_url);

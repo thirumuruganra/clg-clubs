@@ -22,7 +22,6 @@ from app.core.security import get_current_user, get_optional_user
 from app.services.authz_rules import resolve_personalization_user_id
 from app.services.club_admin_access import require_club_admin_access
 from app.services.event_images import (
-    MAX_EVENT_IMAGE_BYTES,
     cleanup_event_poster_overflow,
     clear_event_image,
     replace_event_image,
@@ -362,8 +361,6 @@ def upload_event_poster(
         "status": "success",
         "event_id": event_id,
         "image_url": image_url,
-        "poster_storage_path": event.poster_storage_path,
-        "max_size_bytes": MAX_EVENT_IMAGE_BYTES,
     }
 
 
@@ -398,8 +395,6 @@ def upload_event_payment_qr(
         "status": "success",
         "event_id": event.id,
         "payment_qr_url": payment_qr_url,
-        "payment_qr_storage_path": event.payment_qr_storage_path,
-        "max_size_bytes": MAX_EVENT_IMAGE_BYTES,
     }
 
 
@@ -511,7 +506,6 @@ def get_event_short_link(event_id: UUID, db: Session = Depends(get_db), current_
     return {
         "event_id": event.id,
         "short_code": event.short_code,
-        "short_url": f"{FRONTEND_CHECKIN_BASE_URL}/e/{event.short_code}",
     }
 
 
@@ -597,7 +591,6 @@ def get_event_feedback(event_id: UUID, db: Session = Depends(get_db), current_us
 
     return {
         "event_id": event.id,
-        "feedback_count": len(responses),
         "responses": responses,
     }
 
@@ -623,14 +616,9 @@ def get_event_workforce(event_id: UUID, db: Session = Depends(get_db), current_u
         )
     )
 
-    member_count = sum(1 for row in workers if row.get("role") == WORKFORCE_ROLE_MEMBER)
-    volunteer_count = sum(1 for row in workers if row.get("role") == WORKFORCE_ROLE_VOLUNTEER)
-
     return {
         "event_id": event_id,
         "club_id": event.club_id,
-        "member_count": member_count,
-        "volunteer_count": volunteer_count,
         "workers": workers,
     }
 
