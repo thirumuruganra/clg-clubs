@@ -34,7 +34,7 @@ from app.services.event_queries import (
     event_rows_query,
 )
 from app.services.payloads import event_payload
-from app.utils.common import safe_json_list
+from app.utils.common import current_ist_datetime, safe_json_list
 from datetime import datetime, timedelta
 from typing import Optional, List
 
@@ -148,7 +148,7 @@ def _calculate_recommendation_score(event: Event, interest_tokens: set[str], is_
         score += 1.5
 
     if event.start_time:
-        hours_until = (event.start_time - datetime.utcnow()).total_seconds() / 3600
+        hours_until = (event.start_time - current_ist_datetime()).total_seconds() / 3600
         if hours_until >= 0:
             # Prefer near-future events as a soft tie breaker.
             score += max(0.0, 1.0 - min(hours_until, 168) / 168)
@@ -224,7 +224,7 @@ def get_event_feed(
             query = apply_event_filters(query, tag=tag, is_paid=is_paid, starts_within_days=starts_within_days)
             effective_sort = "soonest"
         else:  # recommended
-            query = query.filter(Event.end_time >= datetime.utcnow())
+            query = query.filter(Event.end_time >= current_ist_datetime())
             query = apply_event_search(query, search)
             query = apply_event_filters(query, tag=tag, is_paid=is_paid, starts_within_days=starts_within_days)
             effective_sort = sort
@@ -274,7 +274,7 @@ def get_event_feed(
     upcoming_week_count = 0
     registered_count = 0
     if personalization_user_id:
-        now = datetime.utcnow()
+        now = current_ist_datetime()
         week_end = now + timedelta(days=7)
         upcoming_week_count = db.query(func.count(Event.id)).filter(
             Event.end_time >= now, Event.start_time >= now, Event.start_time <= week_end

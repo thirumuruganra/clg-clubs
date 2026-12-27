@@ -7,6 +7,7 @@ from app.models.club_member import ClubMember
 from app.models.event import Event
 from app.models.event_worker import EventWorker
 from app.models.follow import Follow
+from app.models.rsvp import RSVP
 from app.models.user import User
 from app.schemas import ClubCreate, ClubMemberAdminAccessUpdate, ClubMemberCreate, ClubUpdate
 from app.core.security import get_current_user
@@ -15,11 +16,14 @@ from app.services.club_logos import MAX_LOGO_BYTES, replace_club_logo
 from app.services.event_queries import event_rows_query
 from app.services.membership_sync import sync_user_joined_clubs_projection
 from app.services.payloads import event_payload
-from app.utils.common import normalize_text
+from app.utils.common import current_ist_datetime, normalize_text
 from typing import Optional
 from uuid import UUID
 
 router = APIRouter()
+
+# An active member attended this many of the club's latest finished events, all of them.
+ACTIVE_MEMBER_EVENTS = 2
 
 
 def _club_payload(club: Club, follower_count: int, is_following: bool = False):
@@ -81,6 +85,35 @@ def get_club(club_id: UUID, user_id: Optional[UUID] = Query(None), db: Session =
     return _club_payload(club, follower_count, is_following)
 
 
+def _active_members(club_id: UUID, db: Session) -> tuple[int, set[UUID]]:
+    """How many recent events count towards being active, and who attended all of them.
+
+    Events where nobody was marked are skipped, so a club that forgets to take attendance
+    does not make everyone inactive. With too few events nobody is active.
+    """
+    recent_events = (
+        db.query(Event.id)
+        .filter(
+            Event.club_id == club_id,
+            Event.end_time < current_ist_datetime(),
+            Event.rsvps.any(RSVP.attended == True),
+        )
+        .order_by(Event.end_time.desc(), Event.id)
+        .limit(ACTIVE_MEMBER_EVENTS)
+        .all()
+    )
+    if len(recent_events) < ACTIVE_MEMBER_EVENTS:
+        return len(recent_events), set()
+
+    attendees = (
+        db.query(RSVP.user_id)
+        .filter(RSVP.event_id.in_([event.id for event in recent_events]), RSVP.attended == True)
+        .group_by(RSVP.user_id)
+        .having(func.count(RSVP.id) == ACTIVE_MEMBER_EVENTS)
+    )
+    return ACTIVE_MEMBER_EVENTS, {row.user_id for row in attendees}
+
+
 @router.get("/{club_id}/members")
 def get_club_members(
     club_id: UUID,
@@ -96,6 +129,7 @@ def get_club_members(
         .filter(ClubMember.club_id == club_id)
         .all()
     )
+    active_event_count, active_user_ids = _active_members(club_id, db)
 
     members = []
     for membership, student in member_rows:
@@ -113,6 +147,7 @@ def get_club_members(
                 "batch": student.batch,
                 "register_number": student.register_number,
                 "is_delegated_admin": bool(membership.is_delegated_admin),
+                "is_active": membership.user_id in active_user_ids,
             }
         )
 
@@ -121,6 +156,7 @@ def get_club_members(
     return {
         "club_id": club_id,
         "member_count": len(members),
+        "active_event_count": active_event_count,
         "members": members,
     }
 
@@ -169,6 +205,7 @@ def add_club_member(
         "batch": student.batch,
         "register_number": student.register_number,
         "is_delegated_admin": False,
+        "is_active": membership.user_id in _active_members(club_id, db)[1],
     }
 
 

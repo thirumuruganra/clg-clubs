@@ -5,7 +5,8 @@ import { getPersonInitial } from '../../lib/utils';
 // desktop table. `extraColumns` appends up to a couple of action/status
 // columns (Admin Access, Remove, Add) on desktop; `mobileTopRight`/
 // `mobileFooter` render the same affordances on the mobile card layout
-// without forking the whole table per caller.
+// without forking the whole table per caller. `renderBadge` shows a status
+// under the student's name in both layouts.
 export function RosterTable({
   rows,
   calculateYear,
@@ -13,6 +14,7 @@ export function RosterTable({
   extraColumns = [],
   mobileTopRight,
   mobileFooter,
+  renderBadge,
 }) {
   if (rows.length === 0) {
     return <div className="px-4 py-10 text-sm text-text-secondary dark:text-text-dark-secondary">{emptyMessage}</div>;
@@ -35,6 +37,7 @@ export function RosterTable({
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold" title={row.name || 'Unnamed student'}>{row.name || 'Unnamed student'}</p>
                     <p className="truncate text-xs text-text-secondary dark:text-text-dark-secondary" title={row.email || '-'}>{row.email || '-'}</p>
+                    {renderBadge?.(row)}
                   </div>
                 </div>
                 {mobileTopRight ? mobileTopRight(row) : null}
@@ -93,7 +96,10 @@ export function RosterTable({
                       ) : (
                         <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">{initial}</div>
                       )}
-                      <span className="block truncate text-sm font-semibold" title={row.name || 'Unnamed student'}>{row.name || 'Unnamed student'}</span>
+                      <div className="min-w-0">
+                        <span className="block truncate text-sm font-semibold" title={row.name || 'Unnamed student'}>{row.name || 'Unnamed student'}</span>
+                        {renderBadge?.(row)}
+                      </div>
                     </div>
                   </td>
                   <td className="px-5 py-4 align-middle text-sm text-text-secondary dark:text-text-dark-secondary">

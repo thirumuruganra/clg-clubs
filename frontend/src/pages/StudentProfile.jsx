@@ -352,13 +352,16 @@ const StudentProfile = () => {
           <span className="text-lg font-bold">WAVC</span>
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
-          <button
-            type="button"
-            onClick={() => navigate('/student/dashboard')}
-            className="touch-target px-3 sm:px-4 py-2 rounded-xl border border-border-subtle dark:border-border-strong text-xs sm:text-sm font-medium hover:bg-surface-muted dark:hover:bg-border-strong transition-colors"
-          >
-            Back to Dashboard
-          </button>
+          {/* An incomplete profile gets sent straight back here, losing the page to return to (a scanned QR). */}
+          {!isIncomplete && (
+            <button
+              type="button"
+              onClick={() => navigate('/student/dashboard')}
+              className="touch-target px-3 sm:px-4 py-2 rounded-xl border border-border-subtle dark:border-border-strong text-xs sm:text-sm font-medium hover:bg-surface-muted dark:hover:bg-border-strong transition-colors"
+            >
+              Back to Dashboard
+            </button>
+          )}
           <button
             type="button"
             onClick={logout}
@@ -524,6 +527,20 @@ const StudentProfile = () => {
                 </div>
               )}
             </div>
+
+            {user.joined_clubs?.length > 0 && (
+              <div className="space-y-2">
+                <p id="profile-member-clubs" className="text-sm font-medium text-text-primary">Clubs you're a member of</p>
+                <ul aria-labelledby="profile-member-clubs" className="flex flex-wrap gap-2">
+                  {user.joined_clubs.map((clubName) => (
+                    <li key={clubName} className="px-3 py-1.5 rounded-full text-sm font-semibold border bg-primary/15 text-primary border-primary/40">
+                      {clubName}
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-xs text-text-secondary dark:text-text-dark-secondary">Club heads add and remove members.</p>
+              </div>
+            )}
 
             {/* Clubs you want to follow section */}
             <div className="space-y-2">
@@ -720,9 +737,11 @@ const StudentProfile = () => {
             </div>
 
             <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-6 pt-6 border-t border-border-subtle dark:border-border-strong mt-6">
-              <Button type="button" variant="ghost" onClick={() => navigate('/student/dashboard')} className="text-sm font-bold text-text-secondary">
-                Cancel
-              </Button>
+              {!isIncomplete && (
+                <Button type="button" variant="ghost" onClick={() => navigate('/student/dashboard')} className="text-sm font-bold text-text-secondary">
+                  Cancel
+                </Button>
+              )}
               <Button type="submit" disabled={saving} className="px-8 text-sm font-bold">
                 {saving ? 'Saving...' : isIncomplete ? 'Complete Setup & Continue' : 'Save Changes'}
                 {!saving && <span className="material-symbols-outlined text-[18px]">arrow_forward</span>}

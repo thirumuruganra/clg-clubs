@@ -4,6 +4,7 @@ from app.core.security import GOOGLE_CALENDAR_SCOPE
 from app.models.club import Club
 from app.models.club_member import ClubMember
 from app.models.user import User
+from app.services.membership_sync import get_user_membership_clubs, project_joined_club_names
 from app.utils.common import safe_json_list
 
 
@@ -101,6 +102,8 @@ def auth_me_payload(user: User, db: Session) -> dict:
             "managed_club_id": managed_clubs[0]["id"] if managed_clubs else None,
             "managed_clubs": managed_clubs,
             "profile_complete": is_profile_complete(user),
+            # Read live: the stored copy goes stale when a club is renamed, and some old rows were never corrected.
+            "joined_clubs": project_joined_club_names(get_user_membership_clubs(db, user.id)),
         }
     )
     return payload

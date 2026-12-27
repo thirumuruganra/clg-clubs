@@ -23,4 +23,4 @@ settings:
   maxRedirects: 5
   forwardAuthorizationHeader: false
 
-docs: Get all attended events for the current user.
+docs: Get all attended events for the current user with the role they had at each, newest event first.

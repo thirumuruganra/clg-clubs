@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import Optional
 from uuid import UUID
 
@@ -8,6 +8,7 @@ from sqlalchemy.orm import Query, Session
 from app.models.club import Club
 from app.models.event import Event
 from app.models.rsvp import RSVP
+from app.utils.common import current_ist_datetime
 
 """
 Shared event-list query builder.
@@ -83,7 +84,7 @@ def apply_event_filters(
     if is_paid is not None:
         query = query.filter(Event.is_paid == is_paid)
     if starts_within_days is not None:
-        now = datetime.utcnow()
+        now = current_ist_datetime()
         query = query.filter(
             Event.start_time >= now,
             Event.start_time <= now + timedelta(days=starts_within_days),
