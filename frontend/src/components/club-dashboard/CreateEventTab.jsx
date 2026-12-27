@@ -25,8 +25,7 @@ const CreateEventTab = ({
         <div className="enter-rise-settle relative z-10 mx-auto max-w-4xl">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <span className="kicker-label border-white/30 bg-white/10 text-white">Publishing Console</span>
-              <h1 className="mt-4 font-display text-3xl font-bold text-white sm:text-4xl">Create New Event</h1>
+              <h1 className="font-display text-3xl font-bold text-white sm:text-4xl">Create New Event</h1>
               <p className="mt-2 max-w-2xl text-white/82">Publish a complete event with schedule, poster, and registration setup in one flow.</p>
             </div>
             <Button

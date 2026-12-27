@@ -185,6 +185,7 @@ const ClubsCalendarTab = ({
           <div className="grid flex-1 grid-cols-7 border-l border-t border-border-subtle">
             {calendarDays.map((dayItem, index) => {
               const dayEvents = dayItem.current ? (eventsByDate[dayItem.day] || []) : [];
+              const DayNumber = dayItem.current ? 'button' : 'div';
 
               return (
                 <div
@@ -196,16 +197,22 @@ const ClubsCalendarTab = ({
                     !dayItem.current ? 'bg-[#f9fafb] dark:bg-[#0c1218]' : 'bg-white dark:bg-[#111a22]'
                   } ${dayItem.current ? 'cursor-pointer' : ''}`}
                 >
-                  <div className={`mb-1 flex h-6 w-6 items-center justify-center rounded-full text-xs ${
+                  {/* No onClick: the click reaches the cell, which creates the event. */}
+                  <DayNumber
+                    {...(dayItem.current && {
+                      type: 'button',
+                      'aria-label': `Create event on ${new Date(year, month, dayItem.day).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`,
+                    })}
+                    className={`mb-1 flex h-6 w-6 items-center justify-center rounded-full text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                     isToday(dayItem.day) && dayItem.current
                       ? 'bg-primary font-bold text-white'
                       : dayItem.current
-                        ? 'text-text-primary dark:text-white'
+                        ? 'cursor-pointer text-text-primary dark:text-white'
                         : 'text-text-tertiary'
                   }`}
                   >
                     {dayItem.day}
-                  </div>
+                  </DayNumber>
 
                   <div className="flex-1 overflow-y-auto space-y-0.5">
                     {dayEvents.slice(0, 2).map(e => {

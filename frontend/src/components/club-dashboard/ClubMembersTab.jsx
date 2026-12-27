@@ -73,9 +73,8 @@ const ClubMembersTab = ({
         <div className="enter-rise-settle relative z-10">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <span className="kicker-label border-white/28 bg-white/10 text-white">Club Workforce</span>
-              <h1 className="mt-4 font-display text-3xl font-bold text-white sm:text-4xl">Club Members</h1>
-              <p className="mt-2 max-w-2xl text-sm text-white/82 sm:text-base">Students currently part of your club operations and execution team.</p>
+              <h1 className="font-display text-3xl font-bold text-white sm:text-4xl">Club Members</h1>
+              <p className="mt-2 max-w-2xl text-sm text-white/82 sm:text-base">Students in your club.</p>
             </div>
             <div className="grid grid-cols-3 gap-2 sm:gap-4">
               <div className="rounded-xl border border-white/15 bg-black/24 px-3 py-2 text-center text-white sm:px-4 sm:py-3">
@@ -181,7 +180,7 @@ const ClubMembersTab = ({
               </Button>
             ) : undefined}
             mobileFooter={isClubHead ? (member) => (
-              <div className="mt-2 flex items-center justify-between rounded-lg bg-surface-muted px-3 py-2 dark:bg-border-strong/55">
+              <div className="mt-2 flex items-center justify-between gap-2">
                 <p className="text-xs font-semibold text-text-secondary dark:text-text-dark-secondary">Admin Access</p>
                 <Switch
                   checked={Boolean(member.is_delegated_admin)}

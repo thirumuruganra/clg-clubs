@@ -23,8 +23,7 @@ const FollowersTab = ({ followers, followersLoading, followersError, calculateYe
         <div className="enter-rise-settle relative z-10">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <span className="kicker-label border-white/28 bg-white/10 text-white">Community Pulse</span>
-              <h1 className="mt-4 font-display text-3xl font-bold text-white sm:text-4xl">Followers</h1>
+              <h1 className="font-display text-3xl font-bold text-white sm:text-4xl">Followers</h1>
               <p className="mt-2 max-w-2xl text-sm text-white/82 sm:text-base">Students who follow your club and stay updated on events.</p>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:gap-4">

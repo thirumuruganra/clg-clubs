@@ -105,3 +105,56 @@ export const escapeCsvFormula = (value) => {
   const text = String(value);
   return text !== '-' && /^(\s*[=+\-@]|[\t\r])/.test(text) ? `'${text}` : text;
 };
+
+export const parseCsvRows = (text) => {
+  const rows = [];
+  let row = [];
+  let field = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i += 1) {
+    const char = text[i];
+
+    if (char === '"') {
+      if (inQuotes && text[i + 1] === '"') {
+        field += '"';
+        i += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+      continue;
+    }
+
+    if (char === ',' && !inQuotes) {
+      row.push(field);
+      field = '';
+      continue;
+    }
+
+    if ((char === '\n' || char === '\r') && !inQuotes) {
+      if (char === '\r' && text[i + 1] === '\n') i += 1;
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+      continue;
+    }
+
+    field += char;
+  }
+
+  if (field.length > 0 || row.length > 0) {
+    row.push(field);
+    rows.push(row);
+  }
+
+  return rows;
+};
+
+export const getHeaderIndex = (normalizedHeaders, headerAliases) => {
+  for (const alias of headerAliases) {
+    const idx = normalizedHeaders.indexOf(alias);
+    if (idx !== -1) return idx;
+  }
+  return -1;
+};

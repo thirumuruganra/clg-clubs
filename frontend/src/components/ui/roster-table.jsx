@@ -20,56 +20,47 @@ export function RosterTable({
     return <div className="px-4 py-10 text-sm text-text-secondary dark:text-text-dark-secondary">{emptyMessage}</div>;
   }
 
+  // Stacked rows until the box (not the window) is wide enough for every column.
   return (
-    <>
-      <div className="space-y-2 p-2 md:hidden">
+    <div className="@container">
+      <ul className="divide-y divide-border-subtle @4xl:hidden dark:divide-border-strong">
         {rows.map((row) => {
           const initial = getPersonInitial(row);
+          const year = calculateYear ? calculateYear(row.batch, row.degree, row.register_number) : (row.year || '-');
           return (
-            <article key={row.id} className="rounded-xl border border-border-subtle bg-surface-panel p-4 shadow-soft-sm dark:border-border-strong dark:bg-surface-canvas/65">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-3">
+            <li key={row.id} className="p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-start gap-3">
                   {row.picture ? (
-                    <img src={row.picture} alt={row.name || 'Student'} className="h-10 w-10 rounded-full object-cover" referrerPolicy="no-referrer" />
+                    <img src={row.picture} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" referrerPolicy="no-referrer" />
                   ) : (
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">{initial}</div>
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">{initial}</div>
                   )}
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold" title={row.name || 'Unnamed student'}>{row.name || 'Unnamed student'}</p>
+                    <p className="text-sm font-bold wrap-break-word">{row.name || 'Unnamed student'}</p>
+                    <p className="text-xs break-all text-text-secondary dark:text-text-dark-secondary">{row.register_number || '-'}</p>
                     <p className="truncate text-xs text-text-secondary dark:text-text-dark-secondary" title={row.email || '-'}>{row.email || '-'}</p>
+                    <p className="text-xs text-text-secondary dark:text-text-dark-secondary">{year} · {row.department || '-'}</p>
                     {renderBadge?.(row)}
                   </div>
                 </div>
                 {mobileTopRight ? mobileTopRight(row) : null}
               </div>
-              <div className="mt-2 grid grid-cols-3 gap-2 text-xs">
-                <div className="rounded-lg bg-surface-muted px-2 py-1 dark:bg-border-strong/55">
-                  <p className="type-label text-text-secondary">Year</p>
-                  <p className="mt-1 text-text-secondary">{calculateYear ? calculateYear(row.batch, row.degree, row.register_number) : (row.year || '-')}</p>
-                </div>
-                <div className="rounded-lg bg-surface-muted px-2 py-1 dark:bg-border-strong/55">
-                  <p className="type-label text-text-secondary">Dept</p>
-                  <p className="mt-1 truncate text-text-secondary">{row.department || '-'}</p>
-                </div>
-                <div className="rounded-lg bg-surface-muted px-2 py-1 dark:bg-border-strong/55">
-                  <p className="type-label text-text-secondary">Reg No</p>
-                  <p className="mt-1 truncate text-text-secondary" title={row.register_number || '-'}>{row.register_number || '-'}</p>
-                </div>
-              </div>
               {mobileFooter ? mobileFooter(row) : null}
-            </article>
+            </li>
           );
         })}
-      </div>
+      </ul>
 
-      <div className="hidden md:block">
+      <div className="hidden @4xl:block">
         <table className="w-full min-w-176 table-fixed">
           <colgroup>
-            <col className="w-[26%]" />
-            <col className="w-[24%]" />
-            <col className="w-[9%]" />
-            <col className="w-[16%]" />
-            <col className="w-[13%]" />
+            <col className="w-[20%]" />
+            <col />
+            <col className="w-[8%]" />
+            <col className="w-[14%]" />
+            {/* Wide enough that a register number is never cut. */}
+            <col className="w-36" />
             {extraColumns.map((column) => <col key={column.label} className="w-[12%]" />)}
           </colgroup>
           <thead className="bg-surface-muted dark:bg-border-strong/55">
@@ -108,7 +99,7 @@ export function RosterTable({
                   <td className="px-4 py-3 align-middle text-sm text-text-secondary dark:text-text-dark-secondary">{calculateYear ? calculateYear(row.batch, row.degree, row.register_number) : (row.year || '-')}</td>
                   <td className="px-4 py-3 align-middle text-sm text-text-secondary dark:text-text-dark-secondary">{row.department || '-'}</td>
                   <td className="px-4 py-3 align-middle text-sm text-text-secondary dark:text-text-dark-secondary">
-                    <span className="block truncate" title={row.register_number || '-'}>{row.register_number || '-'}</span>
+                    <span className="block break-all">{row.register_number || '-'}</span>
                   </td>
                   {extraColumns.map((column) => (
                     <td key={column.label} className="px-4 py-3 align-middle text-center">{column.render(row)}</td>
@@ -119,6 +110,6 @@ export function RosterTable({
           </tbody>
         </table>
       </div>
-    </>
+    </div>
   );
 }
