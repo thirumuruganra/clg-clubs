@@ -72,6 +72,7 @@ const StudentCalendar = () => {
       const res = await fetch(`/api/rsvp/events/${eventId}/rsvp`, { method });
       if (res.ok) {
         recordRsvp(eventId, !isRegistered);
+        setEvents((previous) => previous.map((event) => (event.id === eventId ? applyRsvp(event, !isRegistered) : event)));
         const updateSelected = (update) => setSelectedEvent((previous) => (previous?.id === eventId ? update(previous) : previous));
         updateSelected((event) => applyRsvp(event, !isRegistered));
         if (isRegistered && selectedEvent.recent_activity > 0) {
@@ -180,7 +181,13 @@ const StudentCalendar = () => {
     return eventDate.getFullYear() === date.getFullYear() && eventDate.getMonth() === date.getMonth() && eventDate.getDate() === date.getDate();
   });
 
-  const myScheduleCount = events.filter((event) => event.is_rsvped).length;
+  // The next 7 days, like the dashboard's "this week" count.
+  const weekEnd = new Date(today);
+  weekEnd.setDate(weekEnd.getDate() + 7);
+  const myScheduleCount = events.filter((event) => {
+    const start = new Date(event.start_time);
+    return event.is_rsvped && start >= today && start <= weekEnd;
+  }).length;
   const openDayEventsModal = (date, dayEvents) => {
     setDayEventsModal({
       open: true,

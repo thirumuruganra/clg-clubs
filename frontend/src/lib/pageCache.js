@@ -58,6 +58,7 @@ export function applyFollow(club, isFollowing) {
 export function recordRsvp(eventId, isRsvped) {
   writes += 1;
   updateCached(FEED_URL, (feed) => applyRsvpToFeed(feed, eventId, isRsvped));
+  updateCached(ALL_EVENTS_URL, (events) => events.map((event) => (event.id === eventId ? applyRsvp(event, isRsvped) : event)));
 }
 
 export function recordFollow(clubId, isFollowing) {

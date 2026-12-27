@@ -151,12 +151,22 @@ def _calculate_recommendation_score(event: Event, interest_tokens: set[str], is_
 
 
 @router.get("/all")
-def get_all_events(search: Optional[str] = Query(None), db: Session = Depends(get_db)):
+def get_all_events(
+    search: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    current_user: User | None = Depends(get_optional_user),
+):
     """Get all events (for calendar view)."""
-    query = event_rows_query(db)
+    query = event_rows_query(db, personalization_user_id=current_user.id if current_user else None)
     query = apply_event_search(query, search)
     rows = query.order_by(Event.start_time.asc()).all()
-    return json_response([event_payload(event, club, rsvp_count) for event, club, rsvp_count in rows])
+    return json_response([
+        event_payload(
+            row.Event, row.Club, row.rsvp_count,
+            is_rsvped=current_user is not None and row.personal_attended is not None,
+        )
+        for row in rows
+    ])
 
 
 @router.get("/feed")
