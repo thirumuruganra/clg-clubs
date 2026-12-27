@@ -2,10 +2,10 @@ import React, { Suspense, lazy, useState, useEffect, useCallback, useMemo } from
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth-context';
 import { getCached, setCached } from '../lib/pageCache';
-import { eventMatchesSearch, getClubIconUrl, getClubInitial, getErrorMessage } from '../lib/utils';
+import { eventMatchesSearch, getClubIconUrl, getClubInitial, getErrorMessage, getShortEventLink } from '../lib/utils';
 import { calculateYear, YEAR_RANK } from '../lib/academicYear';
 import { escapeCsvFormula, matchPayments, normalizeCompact, normalizeValue } from '../lib/csvPayments';
-import { getEventFormError, parseApiDateTime, saveEventImages, toEventBody } from '../lib/eventForm';
+import { defaultEventTimes, getEventFormError, parseApiDateTime, saveEventImages, toEventBody } from '../lib/eventForm';
 import { useImagePicker } from '../lib/useImagePicker';
 import ClubDashboardSidebar from '../components/club-dashboard/ClubDashboardSidebar';
 import EditEventModal from '../components/club-dashboard/EditEventModal';
@@ -24,6 +24,7 @@ import { Button } from '../components/ui/button';
 import { EmptyState } from '../components/ui/empty-state';
 import { Dropdown } from '../components/ui/dropdown';
 import { IconButton } from '../components/ui/icon-button';
+import { Modal } from '../components/ui/modal';
 import { Skeleton } from '../components/ui/skeleton';
 import { StatusBadge } from '../components/ui/status-badge';
 import { Toast } from '../components/ui/toast';
@@ -179,9 +180,10 @@ const ClubsDashboard = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [createError, setCreateError] = useState('');
-  const [tableError, setTableError] = useState('');
+  const [tableError, setTableError] = useState(null); // { title, description }
   const [imageUploadError, setImageUploadError] = useState('');
-  const [rsvpError, setRsvpError] = useState('');
+  const [rsvpError, setRsvpError] = useState(null); // { title, description, rsvpId }
+  const [published, setPublished] = useState(null); // { id, copied, url } of the event just published
   const [paymentFeedback, setPaymentFeedback] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const calendarConsentUrl = '/api/auth/login/calendar?next=/club/dashboard';
@@ -252,7 +254,7 @@ const ClubsDashboard = () => {
     if (!user) return;
 
     try {
-      setTableError('');
+      setTableError(null);
 
       const managedClubs = user.managed_clubs || [];
       if (managedClubs.length === 0) {
@@ -291,12 +293,12 @@ const ClubsDashboard = () => {
           setEvents(clubEvents);
           setCached(`/api/clubs/${targetClubId}/events`, clubEvents);
         } else {
-          setTableError('Could not load events right now.');
+          setTableError({ title: 'Unable to load events', description: 'Could not load events right now.' });
         }
       }
     } catch (err) {
       console.error(err);
-      setTableError('Could not load dashboard data right now.');
+      setTableError({ title: 'Unable to load events', description: 'Could not load dashboard data right now.' });
     }
     finally {
       setLoadingData(false);
@@ -468,6 +470,7 @@ const ClubsDashboard = () => {
     if (formError) return;
 
     setCreating(true);
+    setPublished(null);
     try {
       const body = { ...toEventBody(newEvent), club_id: club.id, image_url: null };
 
@@ -486,6 +489,7 @@ const ClubsDashboard = () => {
         resetCreateEventForm();
         setCreateError('');
         setImageUploadError(assetUploadErrors.join(' '));
+        setPublished({ id: createdEvent.id });
         void fetchData();
         setActiveTab('dashboard');
       } else {
@@ -498,9 +502,19 @@ const ClubsDashboard = () => {
     finally { setCreating(false); }
   };
 
+  const copyPublishedLink = async () => {
+    const url = await getShortEventLink(published.id);
+    try {
+      await navigator.clipboard.writeText(url);
+      setPublished((previous) => previous && { ...previous, copied: true, url: '' });
+    } catch {
+      setPublished((previous) => previous && { ...previous, url });
+    }
+  };
+
   const confirmDeleteEvent = async () => {
     if (!deleteTarget) return;
-    setTableError('');
+    setTableError(null);
     try {
       const res = await fetch(`/api/events/${deleteTarget.id}`, { method: 'DELETE' });
       if (res.ok) {
@@ -508,11 +522,11 @@ const ClubsDashboard = () => {
         setDeleteTarget(null);
       } else {
         const data = await res.json();
-        setTableError(data.detail || 'Failed to delete event.');
+        setTableError({ title: 'Unable to delete event', description: data.detail || 'Failed to delete event.' });
       }
     } catch (err) {
       console.error(err);
-      setTableError('Error deleting event.');
+      setTableError({ title: 'Unable to delete event', description: 'Error deleting event.' });
     }
   };
 
@@ -598,7 +612,7 @@ const ClubsDashboard = () => {
     setWorkforceVolunteerResults([]);
     setWorkforceVolunteerError('');
     setWorkforceVolunteerLoading(false);
-    setRsvpError('');
+    setRsvpError(null);
     setPaymentFeedback(null);
   };
 
@@ -619,7 +633,7 @@ const ClubsDashboard = () => {
       : ['team', 'attendance', ...(eventObj?.is_paid ? ['payment'] : [])];
     const safeInitialTab = availableTabs.includes(initialTab) ? initialTab : availableTabs[0] || 'attendance';
 
-    setRsvpError('');
+    setRsvpError(null);
     setPaymentFeedback(null);
     setWorkforceActionError('');
     setWorkforceActionSuccess('');
@@ -657,10 +671,16 @@ const ClubsDashboard = () => {
         workforce,
         loading: false,
         workforceLoading: false,
+        loadFailed: !rsvpRes.ok,
+        teamLoadFailed: !workforceRes.ok,
       }));
     } catch {
-      setRsvpModal(prev => ({ ...prev, loading: false, workforceLoading: false }));
+      setRsvpModal(prev => ({ ...prev, loading: false, workforceLoading: false, loadFailed: true, teamLoadFailed: true }));
     }
+  };
+
+  const retryRsvpLoad = () => {
+    void openRsvpModal(rsvpModal.event, rsvpModal.tab, rsvpModal.availableTabs.includes('team') ? 'full' : 'od-only');
   };
 
   const openOdSheet = (eventObj) => {
@@ -838,6 +858,9 @@ const ClubsDashboard = () => {
 
   const handleToggleAttendance = async (rsvpId, currentStatus) => {
     const newStatus = !currentStatus;
+    const studentName = rsvpModal.rsvps.find((r) => r.id === rsvpId)?.user?.name || 'this student';
+    // Trying the same row again clears its message; other rows' messages stay.
+    setRsvpError((previous) => (previous?.rsvpId === rsvpId ? null : previous));
     // Optimistic UI update
     setRsvpModal(prev => ({
       ...prev,
@@ -870,6 +893,7 @@ const ClubsDashboard = () => {
           }
           return e;
       }));
+      setRsvpError({ rsvpId, title: 'Attendance not saved', description: `Attendance for ${studentName} was not saved. Try again.` });
     }
   };
 
@@ -880,6 +904,7 @@ const ClubsDashboard = () => {
     const newStatus = !rsvps.every((r) => r.attended);
     const toUpdate = rsvps.filter((r) => r.attended !== newStatus);
     if (toUpdate.length === 0) return;
+    setRsvpError(null);
 
     setRsvpModal(prev => ({
       ...prev,
@@ -915,11 +940,14 @@ const ClubsDashboard = () => {
         }
         return e;
       }));
+      setRsvpError({ title: 'Attendance not saved', description: `Attendance for ${failedIds.size} student${failedIds.size === 1 ? '' : 's'} was not saved. Try again.` });
     }
   };
 
   const handleTogglePayment = async (rsvpId, currentStatus) => {
     const newStatus = !currentStatus;
+    const studentName = rsvpModal.rsvps.find((r) => r.id === rsvpId)?.user?.name || 'this student';
+    setRsvpError((previous) => (previous?.rsvpId === rsvpId ? null : previous));
     setRsvpModal(prev => ({
       ...prev,
       rsvps: prev.rsvps.map(r => r.id === rsvpId ? { ...r, is_paid: newStatus } : r)
@@ -937,6 +965,7 @@ const ClubsDashboard = () => {
         ...prev,
         rsvps: prev.rsvps.map(r => r.id === rsvpId ? { ...r, is_paid: currentStatus } : r)
       }));
+      setRsvpError({ rsvpId, title: 'Payment status not saved', description: `Payment status for ${studentName} was not saved. Try again.` });
     }
   };
 
@@ -1052,13 +1081,13 @@ const ClubsDashboard = () => {
     const rsvps = rsvpModal.rsvps || [];
     const attended = rsvps.filter(r => r.attended);
     if (!attended.length) {
-      setRsvpError('No attendees selected for export.');
+      setRsvpError({ title: 'Export failed', description: 'No attendees selected for export.' });
       return;
     }
 
     const sortedAttended = sortAttendanceRows(attended);
 
-    setRsvpError('');
+    setRsvpError(null);
     const headers = ['S.NO', 'ROLE', 'NAME', 'DEGREE', 'YEAR', 'DEPARTMENT', 'SECTION', 'REGISTER NO'];
     const rows = sortedAttended.map((r, index) => {
       const u = r.user || {};
@@ -1167,8 +1196,11 @@ const ClubsDashboard = () => {
   const totalEvents = events.length;
   const upcomingEventsCount = events.filter((e) => e.start_time && new Date(e.start_time).getTime() >= Date.now()).length;
   const totalRSVPs = events.reduce((sum, e) => sum + (e.rsvp_count || 0), 0);
-  const totalAttended = events.reduce((sum, e) => sum + (e.attended_count || 0), 0);
-  const attendanceRate = totalRSVPs > 0 ? Math.round((totalAttended / totalRSVPs) * 100) : 0;
+  // Only finished events: an event still to come has registrations but cannot have attendance.
+  const finishedEvents = events.filter((e) => e.is_finished);
+  const finishedRSVPs = finishedEvents.reduce((sum, e) => sum + (e.rsvp_count || 0), 0);
+  const finishedAttended = finishedEvents.reduce((sum, e) => sum + (e.attended_count || 0), 0);
+  const attendanceRate = finishedRSVPs > 0 ? `${Math.round((finishedAttended / finishedRSVPs) * 100)}%` : '–';
 
   const sideNavItems = [
     { label: 'Event Management', icon: 'dashboard', tab: 'dashboard' },
@@ -1224,7 +1256,7 @@ const ClubsDashboard = () => {
               <Button
                 type="button"
                 size="sm"
-                className="bg-amber-600 text-xs text-white hover:bg-amber-700"
+                className="bg-amber-700 text-xs text-white hover:bg-amber-800"
                 onClick={() => {
                   window.location.href = calendarConsentUrl;
                 }}
@@ -1234,6 +1266,20 @@ const ClubsDashboard = () => {
             </div>
           </div>
         )}
+
+        {published ? (
+          <div className="relative mx-4 mt-4 sm:mx-6 lg:mx-8">
+            <Toast tone="success" title="Event published" description={published.url ? `Could not copy. The link is ${published.url}` : ''} className="pr-16">
+              <Button variant="secondary" size="sm" className="mt-2" onClick={copyPublishedLink}>
+                <span className="material-symbols-outlined icon-sm" aria-hidden="true">content_copy</span>
+                {published.copied ? 'Link copied' : 'Copy link'}
+              </Button>
+            </Toast>
+            <IconButton ariaLabel="Dismiss published message" size="sm" className="absolute right-2 top-2" onClick={() => setPublished(null)}>
+              <span className="material-symbols-outlined icon-sm" aria-hidden="true">close</span>
+            </IconButton>
+          </div>
+        ) : null}
 
         {imageUploadError ? (
           <div className="relative mx-4 mt-4 sm:mx-6 lg:mx-8">
@@ -1254,7 +1300,7 @@ const ClubsDashboard = () => {
                 setSearchQuery={setSearchQuery}
                 onOpenEditModal={setEditEvent}
                 onOpenCreateModal={(date) => {
-                  setNewEvent({ ...EMPTY_EVENT_FORM, start_time: date, end_time: new Date(date.getTime() + 60 * 60 * 1000) });
+                  setNewEvent({ ...EMPTY_EVENT_FORM, ...defaultEventTimes(date) });
                   newPoster.reset();
                   newPaymentQr.reset();
                   setCreateError('');
@@ -1349,146 +1395,142 @@ const ClubsDashboard = () => {
       )}
 
       {qrModal.open && (
-        <div className="fixed inset-y-0 left-0 right-0 z-50 flex items-center justify-center bg-black/60 p-4 safe-area-y lg:left-64" onClick={closeQrModal}>
-          <div className="glass-overlay rounded-2xl w-full max-w-lg flex flex-col" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between gap-4 p-4 sm:p-6 border-b border-border-subtle dark:border-border-strong">
-              <div>
-                <h2 className="text-xl font-bold">Attendance QR</h2>
-                <p className="mt-1 text-xs text-text-secondary dark:text-text-dark-secondary">{qrModal.event?.title || 'Event'}</p>
-              </div>
-              <IconButton ariaLabel="Close attendance QR dialog" onClick={closeQrModal} size="sm">
-                <span className="material-symbols-outlined icon-sm">close</span>
-              </IconButton>
+        <Modal onClose={closeQrModal} label="Attendance QR" className="flex max-w-lg flex-col">
+          <div className="flex items-center justify-between gap-4 p-4 sm:p-6 border-b border-border-subtle dark:border-border-strong">
+            <div>
+              <h2 className="text-xl font-bold">Attendance QR</h2>
+              <p className="mt-1 text-xs text-text-secondary dark:text-text-dark-secondary">{qrModal.event?.title || 'Event'}</p>
+            </div>
+            <IconButton ariaLabel="Close attendance QR dialog" onClick={closeQrModal} size="sm">
+              <span className="material-symbols-outlined icon-sm">close</span>
+            </IconButton>
+          </div>
+
+          <div className="p-4 sm:p-6 flex flex-col gap-4">
+            <div className="rounded-xl border border-border-subtle dark:border-border-strong bg-surface-muted dark:bg-[#111a22] px-4 py-3 text-sm flex items-center justify-between">
+              <span className="text-text-secondary dark:text-text-dark-secondary">Status</span>
+              <StatusBadge tone={qrModal.event?.attendance_qr_open ? 'success' : 'neutral'}>
+                {qrModal.event?.attendance_qr_open ? 'OPEN' : 'CLOSED'}
+              </StatusBadge>
             </div>
 
-            <div className="p-4 sm:p-6 flex flex-col gap-4">
-              <div className="rounded-xl border border-border-subtle dark:border-border-strong bg-surface-muted dark:bg-[#111a22] px-4 py-3 text-sm flex items-center justify-between">
-                <span className="text-text-secondary dark:text-text-dark-secondary">Status</span>
-                <StatusBadge tone={qrModal.event?.attendance_qr_open ? 'success' : 'neutral'}>
-                  {qrModal.event?.attendance_qr_open ? 'OPEN' : 'CLOSED'}
-                </StatusBadge>
-              </div>
+            {qrModal.error ? <Toast tone="error" title="QR action failed" description={qrModal.error} /> : null}
+            {qrModal.notice ? <Toast tone="success" title="QR updated" description={qrModal.notice} /> : null}
 
-              {qrModal.error ? <Toast tone="error" title="QR action failed" description={qrModal.error} /> : null}
-              {qrModal.notice ? <Toast tone="success" title="QR updated" description={qrModal.notice} /> : null}
-
-              <div className="rounded-xl border border-border-subtle dark:border-border-strong p-4 flex items-center justify-center min-h-72 bg-white dark:bg-[#1a2632]">
-                {qrModal.loading ? (
-                  <Skeleton className="size-20 rounded-full" />
-                ) : visibleCheckinUrl ? (
-                  <Suspense fallback={<Skeleton className="size-60 rounded-3xl" />}>
-                    <AttendanceQrCode value={visibleCheckinUrl} size={240} bgColor="#ffffff" fgColor="#111418" includeMargin />
-                  </Suspense>
-                ) : (
-                  <EmptyState
-                    icon="qr_code_2"
-                    title="QR hidden"
-                    description="Open attendance to show the QR code. Each opening makes a new code."
-                  />
-                )}
-              </div>
-
-              {visibleCheckinUrl && (
-                <div className="rounded-xl border border-border-subtle dark:border-border-strong bg-surface-muted dark:bg-[#111a22] p-4">
-                  <p className="mb-2 text-xs text-text-secondary dark:text-text-dark-secondary">Attendance link</p>
-                  <p className="text-xs font-mono break-all text-slate-700 dark:text-slate-200">{visibleCheckinUrl}</p>
-                </div>
+            <div className="rounded-xl border border-border-subtle dark:border-border-strong p-4 flex items-center justify-center min-h-72 bg-white dark:bg-[#1a2632]">
+              {qrModal.loading ? (
+                <Skeleton className="size-20 rounded-full" />
+              ) : visibleCheckinUrl ? (
+                <Suspense fallback={<Skeleton className="size-60 rounded-3xl" />}>
+                  <AttendanceQrCode value={visibleCheckinUrl} size={240} bgColor="#ffffff" fgColor="#111418" includeMargin />
+                </Suspense>
+              ) : (
+                <EmptyState
+                  icon="qr_code_2"
+                  title="QR hidden"
+                  description="Open attendance to show the QR code. Each opening makes a new code."
+                />
               )}
+            </div>
 
-              <div className="flex flex-wrap gap-2 justify-end">
-                <Button
-                  onClick={() => toggleQrAttendance(true)}
-                  disabled={qrModal.loading}
-                  variant="secondary"
-                  className="bg-green-600/10 text-success hover:bg-green-600/20"
-                >
-                  <span className="material-symbols-outlined icon-sm">play_arrow</span>
-                  Open QR
-                </Button>
-                <Button
-                  onClick={() => toggleQrAttendance(false)}
-                  disabled={qrModal.loading}
-                  variant="secondary"
-                  className="bg-red-600/10 text-danger hover:bg-red-600/15"
-                >
-                  <span className="material-symbols-outlined icon-sm">stop</span>
-                  Close QR
-                </Button>
-                {visibleCheckinUrl && (
-                  <Button
-                    onClick={copyQrLink}
-                    disabled={qrModal.loading}
-                    variant="secondary"
-                    className="text-primary"
-                  >
-                    <span className="material-symbols-outlined icon-sm">content_copy</span>
-                    Copy Link
-                  </Button>
-                )}
+            {visibleCheckinUrl && (
+              <div className="rounded-xl border border-border-subtle dark:border-border-strong bg-surface-muted dark:bg-[#111a22] p-4">
+                <p className="mb-2 text-xs text-text-secondary dark:text-text-dark-secondary">Attendance link</p>
+                <p className="text-xs font-mono break-all text-slate-700 dark:text-slate-200">{visibleCheckinUrl}</p>
               </div>
+            )}
+
+            <div className="flex flex-wrap gap-2 justify-end">
+              <Button
+                onClick={() => toggleQrAttendance(true)}
+                disabled={qrModal.loading}
+                variant="secondary"
+                className="bg-green-600/10 text-success hover:bg-green-600/20"
+              >
+                <span className="material-symbols-outlined icon-sm">play_arrow</span>
+                Open QR
+              </Button>
+              <Button
+                onClick={() => toggleQrAttendance(false)}
+                disabled={qrModal.loading}
+                variant="secondary"
+                className="bg-red-600/10 text-danger hover:bg-red-600/15"
+              >
+                <span className="material-symbols-outlined icon-sm">stop</span>
+                Close QR
+              </Button>
+              {visibleCheckinUrl && (
+                <Button
+                  onClick={copyQrLink}
+                  disabled={qrModal.loading}
+                  variant="secondary"
+                  className="text-primary"
+                >
+                  <span className="material-symbols-outlined icon-sm">content_copy</span>
+                  Copy Link
+                </Button>
+              )}
             </div>
           </div>
-        </div>
+        </Modal>
       )}
 
       {feedbackModal.open && (
-        <div className="fixed inset-y-0 left-0 right-0 z-50 flex items-center justify-center bg-black/60 p-4 safe-area-y lg:left-64" onClick={closeFeedbackModal}>
-          <div className="glass-overlay rounded-2xl w-full max-w-3xl max-h-[80vh] flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between gap-4 p-4 sm:p-6 border-b border-border-subtle dark:border-border-strong shrink-0">
-              <div>
-                <h2 className="text-xl font-bold">Attendee Feedback</h2>
-                <p className="mt-1 text-xs text-text-secondary dark:text-text-dark-secondary">{feedbackModal.event?.title || 'Event'}</p>
-              </div>
-              <IconButton ariaLabel="Close feedback dialog" onClick={closeFeedbackModal} size="sm">
-                <span className="material-symbols-outlined icon-sm">close</span>
-              </IconButton>
+        <Modal onClose={closeFeedbackModal} label="Attendee Feedback" className="flex max-h-[80vh] max-w-3xl flex-col overflow-hidden">
+          <div className="flex items-center justify-between gap-4 p-4 sm:p-6 border-b border-border-subtle dark:border-border-strong shrink-0">
+            <div>
+              <h2 className="text-xl font-bold">Attendee Feedback</h2>
+              <p className="mt-1 text-xs text-text-secondary dark:text-text-dark-secondary">{feedbackModal.event?.title || 'Event'}</p>
             </div>
-
-            <div className="p-4 sm:p-6 flex flex-col gap-4 overflow-y-auto flex-1 min-h-0">
-              {feedbackModal.error ? <Toast tone="error" title="Failed to load feedback" description={feedbackModal.error} /> : null}
-
-              {feedbackModal.loading ? (
-                <Skeleton className="h-32 w-full rounded-xl" />
-              ) : feedbackModal.responses.length === 0 ? (
-                <EmptyState
-                  icon="forum"
-                  title="No feedback yet"
-                  description="Responses will appear here as attendees check in."
-                />
-              ) : (
-                <div className="feedback-table-scroll rounded-xl border border-border-subtle dark:border-border-strong">
-                  <table className="w-full min-w-130 text-sm text-left">
-                    <thead className="bg-surface-muted dark:bg-[#111a22] border-b border-border-subtle dark:border-border-strong text-xs uppercase tracking-label text-text-secondary dark:text-text-dark-secondary font-bold">
-                      <tr>
-                        <th className="px-4 py-3">NAME</th>
-                        <th className="px-4 py-3">YEAR</th>
-                        <th className="px-4 py-3">FEEDBACK</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border-subtle dark:divide-border-strong">
-                      {feedbackModal.responses.map((entry) => (
-                        <tr key={entry.rsvp_id} className="transition-colors hover:bg-surface-muted dark:hover:bg-border-strong/30">
-                          <td className="px-4 py-3 font-bold text-slate-800 dark:text-white whitespace-nowrap">{entry.name || entry.email}</td>
-                          <td className="px-4 py-3 whitespace-nowrap">{calculateYear(entry.batch, entry.degree, entry.register_number)}</td>
-                          <td className="px-4 py-3">{entry.feedback_text}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
+            <IconButton ariaLabel="Close feedback dialog" onClick={closeFeedbackModal} size="sm">
+              <span className="material-symbols-outlined icon-sm">close</span>
+            </IconButton>
           </div>
-        </div>
+
+          <div className="p-4 sm:p-6 flex flex-col gap-4 overflow-y-auto flex-1 min-h-0">
+            {feedbackModal.error ? <Toast tone="error" title="Failed to load feedback" description={feedbackModal.error} /> : null}
+
+            {feedbackModal.loading ? (
+              <Skeleton className="h-32 w-full rounded-xl" />
+            ) : feedbackModal.responses.length === 0 ? (
+              <EmptyState
+                icon="forum"
+                title="No feedback yet"
+                description="Responses will appear here as attendees check in."
+              />
+            ) : (
+              <div className="feedback-table-scroll rounded-xl border border-border-subtle dark:border-border-strong">
+                <table className="w-full min-w-130 text-sm text-left">
+                  <thead className="bg-surface-muted dark:bg-[#111a22] border-b border-border-subtle dark:border-border-strong text-xs uppercase tracking-label text-text-secondary dark:text-text-dark-secondary font-bold">
+                    <tr>
+                      <th className="px-4 py-3">NAME</th>
+                      <th className="px-4 py-3">YEAR</th>
+                      <th className="px-4 py-3">FEEDBACK</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border-subtle dark:divide-border-strong">
+                    {feedbackModal.responses.map((entry) => (
+                      <tr key={entry.rsvp_id} className="transition-colors hover:bg-surface-muted dark:hover:bg-border-strong/30">
+                        <td className="px-4 py-3 font-bold text-slate-800 dark:text-white whitespace-nowrap">{entry.name || entry.email}</td>
+                        <td className="px-4 py-3 whitespace-nowrap">{calculateYear(entry.batch, entry.degree, entry.register_number)}</td>
+                        <td className="px-4 py-3">{entry.feedback_text}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </Modal>
       )}
 
       {/* RSVP / Attendance Modal */}
       {rsvpModal.open && (
-        <div className="fixed inset-y-0 left-0 right-0 z-50 flex items-center justify-center bg-black/60 p-4 safe-area-y lg:left-64" onClick={closeRsvpModal}>
-          <div className="glass-overlay rounded-2xl w-full max-w-6xl flex flex-col modal-panel" onClick={e => e.stopPropagation()}>
-            <div className="relative flex flex-col gap-4 border-b border-border-subtle p-4 sm:p-6 dark:border-border-strong lg:flex-row lg:items-center lg:justify-between">
-              <div className="min-w-0 pr-12 lg:pr-0">
-                <h2 className="text-xl font-bold wrap-break-word">{rsvpModal.event?.title || 'Event'}</h2>
+        <Modal onClose={closeRsvpModal} label={rsvpModal.event?.title || 'Event'} className="modal-panel flex max-w-6xl flex-col">
+          <div className="relative flex flex-col gap-4 border-b border-border-subtle p-4 sm:p-6 dark:border-border-strong lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0 pr-12 lg:pr-0">
+              <h2 className="text-xl font-bold wrap-break-word">{rsvpModal.event?.title || 'Event'}</h2>
+              {(rsvpModal.tab === 'team' ? rsvpModal.teamLoadFailed : rsvpModal.loadFailed) ? null : (
                 <p className="mt-1 text-xs text-text-secondary dark:text-text-dark-secondary">
                   {rsvpModal.tab === 'team'
                     ? `${rsvpModal.workforce.length} Assigned Workers`
@@ -1497,299 +1539,312 @@ const ClubsDashboard = () => {
                     <span> &middot; {rsvpModal.rsvps.filter((rsvp) => getAttendanceRoleLabel(rsvp.attendance_role) === 'Participant').length} Student Attendees</span>
                   )}
                 </p>
-              </div>
-
-              <div className="flex w-full flex-wrap items-center gap-2 md:flex-nowrap lg:w-auto lg:justify-end">
-                <div className="flex w-full rounded-xl bg-surface-muted p-1 md:w-auto">
-                  {rsvpModal.availableTabs.includes('team') && (
-                    <Button
-                      onClick={() => setRsvpModal((previous) => ({ ...previous, tab: 'team' }))}
-                      variant={rsvpModal.tab === 'team' ? 'primary' : 'ghost'}
-                      size="sm"
-                      className="min-w-0 flex-1 px-3 enabled:hover:translate-y-0 md:min-w-26 md:flex-none md:whitespace-nowrap"
-                    >
-                      Event Team
-                    </Button>
-                  )}
-                  {rsvpModal.availableTabs.includes('attendance') && (
-                    <Button
-                      onClick={() => setRsvpModal((previous) => ({ ...previous, tab: 'attendance' }))}
-                      variant={rsvpModal.tab === 'attendance' ? 'primary' : 'ghost'}
-                      size="sm"
-                      className="min-w-0 flex-1 px-3 enabled:hover:translate-y-0 md:min-w-26 md:flex-none md:whitespace-nowrap"
-                    >
-                      Attendance
-                    </Button>
-                  )}
-                  {rsvpModal.availableTabs.includes('payment') && (
-                    <Button
-                      onClick={() => setRsvpModal((previous) => ({ ...previous, tab: 'payment' }))}
-                      variant={rsvpModal.tab === 'payment' ? 'primary' : 'ghost'}
-                      size="sm"
-                      className="min-w-0 flex-1 px-3 enabled:hover:translate-y-0 md:min-w-26 md:flex-none md:whitespace-nowrap"
-                    >
-                      Payments
-                    </Button>
-                  )}
-                </div>
-
-                {rsvpModal.tab !== 'team' && (
-                  <Button
-                    onClick={exportAttendanceCSV}
-                    disabled={rsvpModal.loading || rsvpModal.rsvps.length === 0}
-                    variant="secondary"
-                    className="shrink-0 whitespace-nowrap text-success hover:bg-green-600/20 enabled:hover:translate-y-0"
-                  >
-                    <span className="material-symbols-outlined icon-sm">download</span>
-                    Export CSV
-                  </Button>
-                )}
-                <IconButton ariaLabel="Close attendees dialog" onClick={closeRsvpModal} className="absolute right-2 top-2 shrink-0 sm:right-4 sm:top-4 lg:static">
-                  <span className="material-symbols-outlined icon-sm">close</span>
-                </IconButton>
-              </div>
-            </div>
-            
-            <div className="p-4 sm:p-6 overflow-y-auto flex-1">
-              {rsvpModal.tab === 'team' ? (
-                rsvpModal.workforceLoading ? (
-                  <div className="flex justify-center py-12"><Skeleton className="size-20 rounded-full" /></div>
-                ) : (
-                  <div className="flex flex-col gap-4">
-                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                      <div className="rounded-xl border border-border-subtle dark:border-border-strong p-4 space-y-2">
-                        <p className="text-sm font-semibold">Assign Club Member</p>
-                        <Dropdown
-                          id="event-team-member-select"
-                          ariaLabel="Select club member"
-                          value={workforceMemberUserId}
-                          onChange={setWorkforceMemberUserId}
-                          placeholder="Select member"
-                          options={[
-                            { value: '', label: 'Select member' },
-                            ...availableClubMembersForEvent.map((member) => ({
-                              value: String(member.user_id),
-                              label: `${member.name || member.email || 'Student'}${member.register_number ? ` (${member.register_number})` : ''}`,
-                            })),
-                          ]}
-                        />
-                        <Button
-                          type="button"
-                          onClick={() => handleAddEventWorker(workforceMemberUserId, 'CLUB_MEMBER')}
-                          disabled={!workforceMemberUserId}
-                          className="w-full"
-                        >
-                          <span className="material-symbols-outlined icon-sm">group_add</span>
-                          Add Club Member
-                        </Button>
-                      </div>
-
-                      <div className="rounded-xl border border-border-subtle dark:border-border-strong p-4 space-y-2">
-                        <p className="text-sm font-semibold">Assign Volunteer</p>
-                        <SearchBar
-                          value={workforceVolunteerQuery}
-                          onChange={setWorkforceVolunteerQuery}
-                          placeholder="Search student by name, email, register number"
-                          className="rounded-xl"
-                          inputClassName="px-2"
-                          iconClassName="bg-transparent p-0"
-                        />
-                        {workforceVolunteerLoading ? (
-                          <p className="text-xs text-text-secondary dark:text-text-dark-secondary">Searching students...</p>
-                        ) : workforceVolunteerQuery.trim() ? (
-                          volunteerCandidateResults.length > 0 ? (
-                            <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
-                              {volunteerCandidateResults.slice(0, 8).map((student) => (
-                                <div key={student.id} className="flex items-center justify-between rounded-lg bg-surface-muted gap-2 px-4 py-2">
-                                  <div className="min-w-0">
-                                    <p className="truncate text-sm font-medium">{student.name || student.email}</p>
-                                    <p className="truncate text-xs text-text-secondary dark:text-text-dark-secondary">{student.register_number || student.email}</p>
-                                  </div>
-                                  <Button
-                                    type="button"
-                                    size="sm"
-                                    onClick={() => handleAddEventWorker(student.id, 'VOLUNTEER')}
-                                  >
-                                    Add
-                                  </Button>
-                                </div>
-                              ))}
-                            </div>
-                          ) : (
-                            <p className="text-xs text-text-secondary dark:text-text-dark-secondary">No available students found for this search.</p>
-                          )
-                        ) : (
-                          <p className="text-xs text-text-secondary dark:text-text-dark-secondary">Type to search volunteer candidates.</p>
-                        )}
-                        {workforceVolunteerError ? <p className="text-xs text-danger">{workforceVolunteerError}</p> : null}
-                      </div>
-                    </div>
-
-                    {workforceActionError ? <Toast tone="error" title="Team update failed" description={workforceActionError} /> : null}
-                    {workforceActionSuccess ? <Toast tone="success" title="Team updated" description={workforceActionSuccess} /> : null}
-
-                    {rsvpModal.workforce.length === 0 ? (
-                      <EmptyState
-                        icon="group_off"
-                        title="No students assigned"
-                        description="Add club members and volunteers who will work for this event."
-                      />
-                    ) : (
-                      <div className="border border-border-subtle dark:border-border-strong rounded-xl overflow-hidden table-scroll">
-                        <table className="w-full min-w-205 text-sm text-left">
-                          <thead className="bg-surface-muted dark:bg-[#111a22] border-b border-border-subtle dark:border-border-strong text-xs uppercase tracking-label text-text-secondary dark:text-text-dark-secondary font-bold">
-                            <tr>
-                              <th className="px-4 py-3">S.NO</th>
-                              <th className="px-4 py-3">NAME</th>
-                              <th className="px-4 py-3">ROLE</th>
-                              <th className="px-4 py-3">YEAR</th>
-                              <th className="px-4 py-3">DEPARTMENT</th>
-                              <th className="px-4 py-3">SECTION</th>
-                              <th className="px-4 py-3">REGISTER NO</th>
-                              <th className="px-4 py-3 text-center">ACTIONS</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-border-subtle dark:divide-border-strong">
-                            {rsvpModal.workforce.map((worker, index) => (
-                              <tr key={worker.id} className="transition-colors hover:bg-surface-muted dark:hover:bg-border-strong/30">
-                                <td className="px-4 py-3 font-medium">{index + 1}</td>
-                                <td className="px-4 py-3 whitespace-nowrap font-bold text-slate-800 dark:text-white">{worker.name || worker.email || '-'}</td>
-                                <td className="px-4 py-3">
-                                  <StatusBadge className="whitespace-nowrap" tone={worker.role === 'CLUB_MEMBER' ? 'info' : 'neutral'}>
-                                    {getAttendanceRoleLabel(worker.role)}
-                                  </StatusBadge>
-                                </td>
-                                <td className="px-4 py-3">{calculateYear(worker.batch, worker.degree, worker.register_number)}</td>
-                                <td className="px-4 py-3">{worker.department || '-'}</td>
-                                <td className="px-4 py-3">{worker.section || '-'}</td>
-                                <td className="px-4 py-3 font-mono text-xs">{worker.register_number || '-'}</td>
-                                <td className="px-4 py-3 text-center">
-                                  <Button
-                                    variant="danger"
-                                    size="sm"
-                                    onClick={() => handleRemoveEventWorker(worker)}
-                                    className="h-8 px-3 text-xs font-semibold"
-                                  >
-                                    Remove
-                                  </Button>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-                  </div>
-                )
-              ) : rsvpModal.loading ? (
-                <div className="flex justify-center py-12"><Skeleton className="size-20 rounded-full" /></div>
-              ) : rsvpModal.rsvps.length === 0 ? (
-                <EmptyState
-                  icon="group_off"
-                  title="No attendance records yet"
-                  description="Participants, club members, and volunteers will appear here for attendance and payment tracking."
-                />
-              ) : (
-                <div className="flex flex-col gap-4">
-                  {rsvpModal.tab === 'payment' && rsvpModal.event?.is_paid && (
-                    <div className="flex items-center justify-between gap-4">
-                      <div className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-sm text-text-secondary dark:text-text-dark-secondary">
-                        Upload payment CSV to auto-match captured or success rows by email or register no.
-                      </div>
-                      <label className="inline-flex shrink-0 h-10 cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl bg-surface-muted px-4 text-sm font-medium text-primary transition-colors hover:bg-surface-muted/80 focus-within:outline-none focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2">
-                        <span className="material-symbols-outlined icon-sm">upload_file</span>
-                        Upload CSV
-                        <input type="file" accept=".csv" className="hidden" onChange={handleCsvUpload} />
-                      </label>
-                    </div>
-                  )}
-                  {paymentFeedback && (
-                    <Toast
-                      tone={paymentFeedback.type === 'success' ? 'success' : 'error'}
-                      title={paymentFeedback.type === 'success' ? 'Payment match complete' : 'Payment match failed'}
-                      description={paymentFeedback.text}
-                    />
-                  )}
-                  {rsvpError ? <Toast tone="error" title="Export failed" description={rsvpError} /> : null}
-
-                  <div className="border border-border-subtle dark:border-border-strong rounded-xl overflow-hidden table-scroll">
-                    <table className="w-full min-w-205 text-xs text-left">
-                      <thead className="bg-surface-muted dark:bg-[#111a22] border-b border-border-subtle dark:border-border-strong text-xs uppercase tracking-label text-text-secondary dark:text-text-dark-secondary font-bold">
-                        <tr>
-                          <th className="px-2 py-2">S.NO</th>
-                          <th className="px-2 py-2">NAME</th>
-                          <th className="px-2 py-2">ROLE</th>
-                          <th className="px-2 py-2">YEAR</th>
-                          <th className="px-2 py-2">DEPARTMENT</th>
-                          <th className="px-2 py-2">SECTION</th>
-                          <th className="px-2 py-2">REGISTER NO</th>
-                          {rsvpModal.tab !== 'payment' && (
-                            <th className="px-2 py-2">ATTENDANCE MARKED AT</th>
-                          )}
-                          <th className="px-2 py-2 text-center border-l border-border-subtle dark:border-border-strong">
-                              {rsvpModal.tab === 'payment' ? 'PAID' : (
-                                <label className="inline-flex items-center gap-2 cursor-pointer">
-                                  <input
-                                    type="checkbox"
-                                    checked={rsvpModal.rsvps.length > 0 && rsvpModal.rsvps.every((rsvp) => rsvp.attended)}
-                                    onChange={handleToggleAllAttendance}
-                                    className="size-4 rounded border border-border-subtle bg-surface-muted text-primary focus:ring-primary cursor-pointer"
-                                  />
-                                  ATTENDED
-                                </label>
-                              )}
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-border-subtle dark:divide-border-strong">
-                        {rsvpModal.rsvps.map((rsvp, index) => {
-                          const u = rsvp.user || {};
-                          return (
-                            <tr key={rsvp.id} className="transition-colors hover:bg-surface-muted dark:hover:bg-border-strong/30">
-                              <td className="px-2 py-2 font-medium">{index + 1}</td>
-                              <td className="px-2 py-2 whitespace-nowrap font-bold text-slate-800 dark:text-white">{u.name || '-'}</td>
-                              <td className="px-2 py-2">
-                                <StatusBadge className="whitespace-nowrap" tone={rsvp.attendance_role === 'CLUB_MEMBER' ? 'info' : 'neutral'}>
-                                  {getAttendanceRoleLabel(rsvp.attendance_role)}
-                                </StatusBadge>
-                              </td>
-                              <td className="px-2 py-2">{calculateYear(u.batch, u.degree, u.register_number)}</td>
-                              <td className="px-2 py-2">{u.department || '-'}</td>
-                              <td className="px-2 py-2">{u.section || '-'}</td>
-                              <td className="px-2 py-2 font-mono text-xs">{u.register_number || '-'}</td>
-                              {rsvpModal.tab !== 'payment' && (
-                                <td className="px-2 py-2 text-xs whitespace-nowrap">
-                                  {formatAttendanceMarkedAt(rsvp.attended_marked_at)}
-                                </td>
-                              )}
-                              <td className="px-2 py-2 text-center border-l border-border-subtle dark:border-border-strong">
-                                {rsvpModal.tab === 'payment' ? (
-                                    <input
-                                      type="checkbox"
-                                      checked={rsvp.is_paid || false}
-                                      onChange={() => handleTogglePayment(rsvp.id, rsvp.is_paid)}
-                                      className="size-4 rounded border border-border-subtle bg-surface-muted text-primary focus:ring-primary cursor-pointer"
-                                    />
-                                ) : (
-                                    <input
-                                      type="checkbox"
-                                      checked={rsvp.attended || false}
-                                      onChange={() => handleToggleAttendance(rsvp.id, rsvp.attended)}
-                                      className="size-4 rounded border border-border-subtle bg-surface-muted text-primary focus:ring-primary cursor-pointer"
-                                    />
-                                )}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
               )}
             </div>
+
+            <div className="flex w-full flex-wrap items-center gap-2 md:flex-nowrap lg:w-auto lg:justify-end">
+              <div className="flex w-full rounded-xl bg-surface-muted p-1 md:w-auto">
+                {rsvpModal.availableTabs.includes('team') && (
+                  <Button
+                    onClick={() => setRsvpModal((previous) => ({ ...previous, tab: 'team' }))}
+                    variant={rsvpModal.tab === 'team' ? 'primary' : 'ghost'}
+                    size="sm"
+                    className="min-w-0 flex-1 px-3 enabled:hover:translate-y-0 md:min-w-26 md:flex-none md:whitespace-nowrap"
+                  >
+                    Event Team
+                  </Button>
+                )}
+                {rsvpModal.availableTabs.includes('attendance') && (
+                  <Button
+                    onClick={() => setRsvpModal((previous) => ({ ...previous, tab: 'attendance' }))}
+                    variant={rsvpModal.tab === 'attendance' ? 'primary' : 'ghost'}
+                    size="sm"
+                    className="min-w-0 flex-1 px-3 enabled:hover:translate-y-0 md:min-w-26 md:flex-none md:whitespace-nowrap"
+                  >
+                    Attendance
+                  </Button>
+                )}
+                {rsvpModal.availableTabs.includes('payment') && (
+                  <Button
+                    onClick={() => setRsvpModal((previous) => ({ ...previous, tab: 'payment' }))}
+                    variant={rsvpModal.tab === 'payment' ? 'primary' : 'ghost'}
+                    size="sm"
+                    className="min-w-0 flex-1 px-3 enabled:hover:translate-y-0 md:min-w-26 md:flex-none md:whitespace-nowrap"
+                  >
+                    Payments
+                  </Button>
+                )}
+              </div>
+
+              {rsvpModal.tab !== 'team' && (
+                <Button
+                  onClick={exportAttendanceCSV}
+                  disabled={rsvpModal.loading || rsvpModal.rsvps.length === 0}
+                  variant="secondary"
+                  className="shrink-0 whitespace-nowrap text-success hover:bg-green-600/20 enabled:hover:translate-y-0"
+                >
+                  <span className="material-symbols-outlined icon-sm">download</span>
+                  Export CSV
+                </Button>
+              )}
+              <IconButton ariaLabel="Close attendees dialog" onClick={closeRsvpModal} className="absolute right-2 top-2 shrink-0 sm:right-4 sm:top-4 lg:static">
+                <span className="material-symbols-outlined icon-sm">close</span>
+              </IconButton>
+            </div>
           </div>
-        </div>
+
+          {/* Outside the scrolling list, so it is seen from any row. */}
+          {rsvpError ? (
+            <div className="px-4 pt-4 sm:px-6">
+              <Toast role="alert" tone="error" title={rsvpError.title} description={rsvpError.description} />
+            </div>
+          ) : null}
+
+          <div className="p-4 sm:p-6 overflow-y-auto flex-1">
+            {rsvpModal.tab === 'team' ? (
+              rsvpModal.workforceLoading ? (
+                <div className="flex justify-center py-12"><Skeleton className="size-20 rounded-full" /></div>
+              ) : (
+                <div className="flex flex-col gap-4">
+                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                    <div className="rounded-xl border border-border-subtle dark:border-border-strong p-4 space-y-2">
+                      <p className="text-sm font-semibold">Assign Club Member</p>
+                      <Dropdown
+                        id="event-team-member-select"
+                        ariaLabel="Select club member"
+                        value={workforceMemberUserId}
+                        onChange={setWorkforceMemberUserId}
+                        placeholder="Select member"
+                        options={[
+                          { value: '', label: 'Select member' },
+                          ...availableClubMembersForEvent.map((member) => ({
+                            value: String(member.user_id),
+                            label: `${member.name || member.email || 'Student'}${member.register_number ? ` (${member.register_number})` : ''}`,
+                          })),
+                        ]}
+                      />
+                      <Button
+                        type="button"
+                        onClick={() => handleAddEventWorker(workforceMemberUserId, 'CLUB_MEMBER')}
+                        disabled={!workforceMemberUserId}
+                        className="w-full"
+                      >
+                        <span className="material-symbols-outlined icon-sm">group_add</span>
+                        Add Club Member
+                      </Button>
+                    </div>
+
+                    <div className="rounded-xl border border-border-subtle dark:border-border-strong p-4 space-y-2">
+                      <p className="text-sm font-semibold">Assign Volunteer</p>
+                      <SearchBar
+                        value={workforceVolunteerQuery}
+                        onChange={setWorkforceVolunteerQuery}
+                        placeholder="Search student by name, email, register number"
+                        className="rounded-xl"
+                        inputClassName="px-2"
+                        iconClassName="bg-transparent p-0"
+                      />
+                      {workforceVolunteerLoading ? (
+                        <p className="text-xs text-text-secondary dark:text-text-dark-secondary">Searching students...</p>
+                      ) : workforceVolunteerQuery.trim() ? (
+                        volunteerCandidateResults.length > 0 ? (
+                          <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
+                            {volunteerCandidateResults.slice(0, 8).map((student) => (
+                              <div key={student.id} className="flex items-center justify-between rounded-lg bg-surface-muted gap-2 px-4 py-2">
+                                <div className="min-w-0">
+                                  <p className="truncate text-sm font-medium">{student.name || student.email}</p>
+                                  <p className="truncate text-xs text-text-secondary dark:text-text-dark-secondary">{student.register_number || student.email}</p>
+                                </div>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  onClick={() => handleAddEventWorker(student.id, 'VOLUNTEER')}
+                                >
+                                  Add
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-xs text-text-secondary dark:text-text-dark-secondary">No available students found for this search.</p>
+                        )
+                      ) : (
+                        <p className="text-xs text-text-secondary dark:text-text-dark-secondary">Type to search volunteer candidates.</p>
+                      )}
+                      {workforceVolunteerError ? <p className="text-xs text-danger">{workforceVolunteerError}</p> : null}
+                    </div>
+                  </div>
+
+                  {workforceActionError ? <Toast tone="error" title="Team update failed" description={workforceActionError} /> : null}
+                  {workforceActionSuccess ? <Toast tone="success" title="Team updated" description={workforceActionSuccess} /> : null}
+
+                  {rsvpModal.teamLoadFailed ? (
+                    <div role="alert">
+                      <EmptyState icon="refresh" title="Could not load the event team" description="Check your connection, then try again." actionLabel="Try again" onAction={retryRsvpLoad} />
+                    </div>
+                  ) : rsvpModal.workforce.length === 0 ? (
+                    <EmptyState
+                      icon="group_off"
+                      title="No students assigned"
+                      description="Add club members and volunteers who will work for this event."
+                    />
+                  ) : (
+                    <div className="border border-border-subtle dark:border-border-strong rounded-xl overflow-hidden table-scroll">
+                      <table className="w-full min-w-205 text-sm text-left">
+                        <thead className="bg-surface-muted dark:bg-[#111a22] border-b border-border-subtle dark:border-border-strong text-xs uppercase tracking-label text-text-secondary dark:text-text-dark-secondary font-bold">
+                          <tr>
+                            <th className="px-4 py-3">S.NO</th>
+                            <th className="px-4 py-3">NAME</th>
+                            <th className="px-4 py-3">ROLE</th>
+                            <th className="px-4 py-3">YEAR</th>
+                            <th className="px-4 py-3">DEPARTMENT</th>
+                            <th className="px-4 py-3">SECTION</th>
+                            <th className="px-4 py-3">REGISTER NO</th>
+                            <th className="px-4 py-3 text-center">ACTIONS</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border-subtle dark:divide-border-strong">
+                          {rsvpModal.workforce.map((worker, index) => (
+                            <tr key={worker.id} className="transition-colors hover:bg-surface-muted dark:hover:bg-border-strong/30">
+                              <td className="px-4 py-3 font-medium">{index + 1}</td>
+                              <td className="px-4 py-3 whitespace-nowrap font-bold text-slate-800 dark:text-white">{worker.name || worker.email || '-'}</td>
+                              <td className="px-4 py-3">
+                                <StatusBadge className="whitespace-nowrap" tone={worker.role === 'CLUB_MEMBER' ? 'info' : 'neutral'}>
+                                  {getAttendanceRoleLabel(worker.role)}
+                                </StatusBadge>
+                              </td>
+                              <td className="px-4 py-3">{calculateYear(worker.batch, worker.degree, worker.register_number)}</td>
+                              <td className="px-4 py-3">{worker.department || '-'}</td>
+                              <td className="px-4 py-3">{worker.section || '-'}</td>
+                              <td className="px-4 py-3 font-mono text-xs">{worker.register_number || '-'}</td>
+                              <td className="px-4 py-3 text-center">
+                                <Button
+                                  variant="danger"
+                                  size="sm"
+                                  onClick={() => handleRemoveEventWorker(worker)}
+                                  className="h-8 px-3 text-xs font-semibold"
+                                >
+                                  Remove
+                                </Button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              )
+            ) : rsvpModal.loading ? (
+              <div className="flex justify-center py-12"><Skeleton className="size-20 rounded-full" /></div>
+            ) : rsvpModal.loadFailed ? (
+              <div role="alert">
+                <EmptyState icon="refresh" title="Could not load registrations" description="Check your connection, then try again." actionLabel="Try again" onAction={retryRsvpLoad} />
+              </div>
+            ) : rsvpModal.rsvps.length === 0 ? (
+              <EmptyState
+                icon="group_off"
+                title="No attendance records yet"
+                description="Participants, club members, and volunteers will appear here for attendance and payment tracking."
+              />
+            ) : (
+              <div className="flex flex-col gap-4">
+                {rsvpModal.tab === 'payment' && rsvpModal.event?.is_paid && (
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-sm text-text-secondary dark:text-text-dark-secondary">
+                      Upload payment CSV to auto-match captured or success rows by email or register no.
+                    </div>
+                    <label className="inline-flex shrink-0 h-10 cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl bg-surface-muted px-4 text-sm font-medium text-primary transition-colors hover:bg-surface-muted/80 focus-within:outline-none focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2">
+                      <span className="material-symbols-outlined icon-sm">upload_file</span>
+                      Upload CSV
+                      <input type="file" accept=".csv" className="hidden" onChange={handleCsvUpload} />
+                    </label>
+                  </div>
+                )}
+                {paymentFeedback && (
+                  <Toast
+                    tone={paymentFeedback.type === 'success' ? 'success' : 'error'}
+                    title={paymentFeedback.type === 'success' ? 'Payment match complete' : 'Payment match failed'}
+                    description={paymentFeedback.text}
+                  />
+                )}
+                <div className="border border-border-subtle dark:border-border-strong rounded-xl overflow-hidden table-scroll">
+                  <table className="w-full min-w-205 text-xs text-left">
+                    <thead className="bg-surface-muted dark:bg-[#111a22] border-b border-border-subtle dark:border-border-strong text-xs uppercase tracking-label text-text-secondary dark:text-text-dark-secondary font-bold">
+                      <tr>
+                        <th className="px-2 py-2">S.NO</th>
+                        <th className="px-2 py-2">NAME</th>
+                        <th className="px-2 py-2">ROLE</th>
+                        <th className="px-2 py-2">YEAR</th>
+                        <th className="px-2 py-2">DEPARTMENT</th>
+                        <th className="px-2 py-2">SECTION</th>
+                        <th className="px-2 py-2">REGISTER NO</th>
+                        {rsvpModal.tab !== 'payment' && (
+                          <th className="px-2 py-2">ATTENDANCE MARKED AT</th>
+                        )}
+                        <th className="px-2 py-2 text-center border-l border-border-subtle dark:border-border-strong">
+                            {rsvpModal.tab === 'payment' ? 'PAID' : (
+                              <label className="inline-flex items-center gap-2 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={rsvpModal.rsvps.length > 0 && rsvpModal.rsvps.every((rsvp) => rsvp.attended)}
+                                  onChange={handleToggleAllAttendance}
+                                  className="size-4 rounded border border-border-subtle bg-surface-muted text-primary focus:ring-primary cursor-pointer"
+                                />
+                                ATTENDED
+                              </label>
+                            )}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border-subtle dark:divide-border-strong">
+                      {rsvpModal.rsvps.map((rsvp, index) => {
+                        const u = rsvp.user || {};
+                        return (
+                          <tr key={rsvp.id} className="transition-colors hover:bg-surface-muted dark:hover:bg-border-strong/30">
+                            <td className="px-2 py-2 font-medium">{index + 1}</td>
+                            <td className="px-2 py-2 whitespace-nowrap font-bold text-slate-800 dark:text-white">{u.name || '-'}</td>
+                            <td className="px-2 py-2">
+                              <StatusBadge className="whitespace-nowrap" tone={rsvp.attendance_role === 'CLUB_MEMBER' ? 'info' : 'neutral'}>
+                                {getAttendanceRoleLabel(rsvp.attendance_role)}
+                              </StatusBadge>
+                            </td>
+                            <td className="px-2 py-2">{calculateYear(u.batch, u.degree, u.register_number)}</td>
+                            <td className="px-2 py-2">{u.department || '-'}</td>
+                            <td className="px-2 py-2">{u.section || '-'}</td>
+                            <td className="px-2 py-2 font-mono text-xs">{u.register_number || '-'}</td>
+                            {rsvpModal.tab !== 'payment' && (
+                              <td className="px-2 py-2 text-xs whitespace-nowrap">
+                                {formatAttendanceMarkedAt(rsvp.attended_marked_at)}
+                              </td>
+                            )}
+                            <td className="px-2 py-2 text-center border-l border-border-subtle dark:border-border-strong">
+                              {rsvpModal.tab === 'payment' ? (
+                                  <input
+                                    type="checkbox"
+                                    checked={rsvp.is_paid || false}
+                                    onChange={() => handleTogglePayment(rsvp.id, rsvp.is_paid)}
+                                    className="size-4 rounded border border-border-subtle bg-surface-muted text-primary focus:ring-primary cursor-pointer"
+                                  />
+                              ) : (
+                                  <input
+                                    type="checkbox"
+                                    checked={rsvp.attended || false}
+                                    onChange={() => handleToggleAttendance(rsvp.id, rsvp.attended)}
+                                    className="size-4 rounded border border-border-subtle bg-surface-muted text-primary focus:ring-primary cursor-pointer"
+                                  />
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
+        </Modal>
       )}
 
       <AlertDialog open={Boolean(deleteTarget)} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>

@@ -40,7 +40,12 @@ const StudentDashboardEventCard = ({ event, pendingRsvpId, onToggleRsvp }) => {
       </div>
       <CardContent className="flex flex-1 flex-col p-4 sm:p-6">
         <CardHeader className="mb-2 block space-y-1">
-          <CardTitle className="line-clamp-2 font-bold">{event.title}</CardTitle>
+          <CardTitle className="font-bold">
+            {/* No handler: the click (also from Enter or Space) reaches the card, which opens the details. */}
+            <button type="button" className="block cursor-pointer rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span className="line-clamp-2">{event.title}</span>
+            </button>
+          </CardTitle>
           <p className="line-clamp-2 text-sm text-text-secondary">{event.description}</p>
         </CardHeader>
 

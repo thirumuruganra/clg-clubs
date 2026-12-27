@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth-context';
 import { ALL_EVENTS_URL, CLUBS_URL, applyRsvp, fetchJson, getCached, recordRsvp, setCached } from '../lib/pageCache';
@@ -10,6 +9,7 @@ import AppTopBar from '../components/layout/AppTopBar';
 import { Button } from '../components/ui/button';
 import { EmptyState } from '../components/ui/empty-state';
 import { IconButton } from '../components/ui/icon-button';
+import { Modal } from '../components/ui/modal';
 import { Skeleton } from '../components/ui/skeleton';
 import { Toast } from '../components/ui/toast';
 import { EventDetailPanel } from '../components/event/event-detail-panel';
@@ -30,6 +30,11 @@ const StudentCalendar = () => {
   const [shareCopied, setShareCopied] = useState(false);
   const [rsvpPending, setRsvpPending] = useState(false);
   const [rsvpError, setRsvpError] = useState('');
+  const [pickedDay, setPickedDay] = useState(null);
+
+  useEffect(() => {
+    if (pickedDay) document.querySelector(`[data-day="${pickedDay.toDateString()}"]`)?.scrollIntoView({ block: 'nearest' });
+  }, [pickedDay]);
 
   const fetchEvents = useCallback(async () => {
     try {
@@ -210,6 +215,17 @@ const StudentCalendar = () => {
     });
   };
 
+  // From the mini calendar: show the day's events, or take the main calendar to a day that has none.
+  const pickDay = (date, dayEvents) => {
+    if (dayEvents.length) {
+      openDayEventsModal(date, dayEvents);
+      return;
+    }
+    setCurrentMonth(date);
+    setPickedDay(date);
+    setMobileMenuOpen(false);
+  };
+
   const calendarDays = [];
   const prevMonthDays = new Date(year, month, 0).getDate();
   for (let i = firstDayOfWeek - 1; i >= 0; i -= 1) {
@@ -261,16 +277,19 @@ const StudentCalendar = () => {
             const dotClass = getMiniCalendarDotClass(dayEvents);
 
             return (
-              <div
+              <button
                 key={`${dayItem.day}-${index}`}
-                className={`relative cursor-pointer rounded-full py-2 text-xs transition-colors
-                ${!dayItem.current ? 'text-text-secondary/40' : ''}
+                type="button"
+                aria-label={dayItem.date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+                onClick={() => pickDay(dayItem.date, dayEvents)}
+                className={`relative cursor-pointer rounded-full py-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary
+                ${!dayItem.current ? 'text-text-tertiary' : ''}
                 ${dayItem.current && isToday(dayItem.day) ? 'bg-primary font-bold text-white' : ''}
                 ${dayItem.current && !isToday(dayItem.day) ? 'hover:bg-border-strong/20' : ''}`}
               >
                 {dayItem.day}
-                {hasEvents ? <div className={`absolute bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full ${dotClass}`} /> : null}
-              </div>
+                {hasEvents ? <span className={`absolute bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full ${dotClass}`} /> : null}
+              </button>
             );
           })}
         </div>
@@ -362,9 +381,6 @@ const StudentCalendar = () => {
       <IconButton ariaLabel="Next month" variant="soft" onClick={nextMonth}>
         <span className="material-symbols-outlined icon-sm" aria-hidden="true">chevron_right</span>
       </IconButton>
-      <IconButton ariaLabel="Notifications" variant="soft">
-        <span className="material-symbols-outlined icon-sm" aria-hidden="true">notifications</span>
-      </IconButton>
     </>
   );
 
@@ -411,12 +427,13 @@ const StudentCalendar = () => {
             return (
               <div
                 key={`${dayItem.day}-${index}`}
+                data-day={dayItem.date.toDateString()}
                 className={`min-h-20 border-b border-r border-border-subtle p-1 sm:min-h-24 md:min-h-28 ${
                   !dayItem.current ? 'bg-[#f9fafb] dark:bg-[#0c1218]' : 'bg-white dark:bg-[#111a22]'
-                }`}
+                } ${pickedDay?.toDateString() === dayItem.date.toDateString() ? 'ring-2 ring-inset ring-primary' : ''}`}
               >
                 <div className={`mb-1 flex h-6 w-6 items-center justify-center rounded-full text-xs ${
-                  isToday(dayItem.day) && dayItem.current ? 'bg-primary font-bold text-white' : dayItem.current ? 'text-text-primary dark:text-white' : 'text-text-secondary/40'
+                  isToday(dayItem.day) && dayItem.current ? 'bg-primary font-bold text-white' : dayItem.current ? 'text-text-primary dark:text-white' : 'text-text-tertiary'
                 }`}
                 >
                   {dayItem.day}
@@ -464,79 +481,67 @@ const StudentCalendar = () => {
         ) : null}
         </section>
 
-        {selectedEvent ? createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 safe-area-y" onClick={() => { setSelectedEvent(null); setShareCopied(false); }}>
-          <div
-            className="glass-overlay modal-panel w-full max-w-2xl overflow-y-auto rounded-2xl md:overflow-hidden"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <EventDetailPanel
-              event={selectedEvent}
-              onClose={() => { setSelectedEvent(null); setShareCopied(false); }}
-              showRecentActivity
-              actions={(
-                <div className="mb-4 space-y-2">
-                  {rsvpError ? <Toast tone="error" title="Action failed" description={rsvpError} /> : null}
-                  <Button
-                    type="button"
-                    variant={canUnregister ? 'danger' : isSelectedEventFinished ? 'secondary' : 'primary'}
-                    onClick={() => handleRSVP(selectedEvent.id, selectedEvent.is_rsvped)}
-                    disabled={rsvpPending || isSelectedEventFinished}
-                    className="w-full"
-                  >
-                    {isSelectedEventFinished ? 'Event Ended' : canUnregister ? 'Unregister' : 'Register'}
+        {selectedEvent ? (
+        <Modal onClose={() => { setSelectedEvent(null); setShareCopied(false); }} label={selectedEvent.title} className="modal-panel max-w-2xl md:overflow-hidden">
+          <EventDetailPanel
+            event={selectedEvent}
+            onClose={() => { setSelectedEvent(null); setShareCopied(false); }}
+            showRecentActivity
+            actions={(
+              <div className="mb-4 space-y-2">
+                {rsvpError ? <Toast tone="error" title="Action failed" description={rsvpError} /> : null}
+                <Button
+                  type="button"
+                  variant={canUnregister ? 'danger' : isSelectedEventFinished ? 'secondary' : 'primary'}
+                  onClick={() => handleRSVP(selectedEvent.id, selectedEvent.is_rsvped)}
+                  disabled={rsvpPending || isSelectedEventFinished}
+                  className="w-full"
+                >
+                  {isSelectedEventFinished ? 'Event Ended' : canUnregister ? 'Unregister' : 'Register'}
+                </Button>
+                <div className="flex items-center gap-2">
+                  <Button type="button" variant="secondary" onClick={addToGoogleCalendar} className="h-auto min-h-12 flex-1 whitespace-nowrap border border-border-subtle px-2 py-2 text-center">
+                    <span className="material-symbols-outlined icon-sm" aria-hidden="true">calendar_month</span>
+                    Add to Calendar
                   </Button>
-                  <div className="flex items-center gap-2">
-                    <Button type="button" variant="secondary" onClick={addToGoogleCalendar} className="h-auto min-h-12 flex-1 whitespace-nowrap border border-border-subtle px-2 py-2 text-center">
-                      <span className="material-symbols-outlined icon-sm" aria-hidden="true">calendar_month</span>
-                      Add to Calendar
-                    </Button>
-                    <Button type="button" variant="secondary" onClick={() => shareEvent(selectedEvent)} className="h-auto min-h-12 flex-1 whitespace-nowrap border border-border-subtle px-2 py-2 text-center">
-                      <span className="material-symbols-outlined icon-sm" aria-hidden="true">{shareCopied ? 'check' : 'share'}</span>
-                      {shareCopied ? 'Link Copied!' : 'Share Event'}
-                    </Button>
-                  </div>
+                  <Button type="button" variant="secondary" onClick={() => shareEvent(selectedEvent)} className="h-auto min-h-12 flex-1 whitespace-nowrap border border-border-subtle px-2 py-2 text-center">
+                    <span className="material-symbols-outlined icon-sm" aria-hidden="true">{shareCopied ? 'check' : 'share'}</span>
+                    {shareCopied ? 'Link Copied!' : 'Share Event'}
+                  </Button>
                 </div>
-              )}
-            />
-          </div>
-        </div>,
-        document.body
+              </div>
+            )}
+          />
+        </Modal>
         ) : null}
 
-        {dayEventsModal.open ? createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 safe-area-y" onClick={() => setDayEventsModal({ open: false, date: null, events: [] })}>
-          <div
-            className="glass-overlay w-full max-w-md rounded-2xl p-4 sm:p-6"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <h2 className="text-xl font-semibold">Events on {dayEventsModal.date ? dayEventsModal.date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : ''}</h2>
-              <IconButton ariaLabel="Close day events" variant="soft" size="sm" onClick={() => setDayEventsModal({ open: false, date: null, events: [] })}>
-                <span className="material-symbols-outlined icon-sm" aria-hidden="true">close</span>
-              </IconButton>
-            </div>
-            <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
-              {dayEventsModal.events.map((event) => (
-                <button
-                  key={event.id}
-                  type="button"
-                  onClick={() => {
-                    setDayEventsModal({ open: false, date: null, events: [] });
-                    void openEventDetail(event.id);
-                  }}
-                  className="w-full rounded-xl border border-border-subtle bg-surface-muted px-4 py-2 text-left transition-colors hover:border-primary/40 hover:bg-surface-muted/80 dark:border-border-strong"
-                >
-                  <p className="text-sm font-semibold">{event.title}</p>
-                  <p className="mt-0.5 text-xs text-text-secondary">
-                    {event.start_time ? new Date(event.start_time).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : 'Time TBA'}
-                  </p>
-                </button>
-              ))}
-            </div>
+        {dayEventsModal.open ? (
+        <Modal onClose={() => setDayEventsModal({ open: false, date: null, events: [] })} label="Events on this day" className="max-w-md p-4 sm:p-6">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 className="text-xl font-semibold">Events on {dayEventsModal.date ? dayEventsModal.date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : ''}</h2>
+            <IconButton ariaLabel="Close day events" variant="soft" size="sm" onClick={() => setDayEventsModal({ open: false, date: null, events: [] })}>
+              <span className="material-symbols-outlined icon-sm" aria-hidden="true">close</span>
+            </IconButton>
           </div>
-        </div>,
-        document.body
+          <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
+            {dayEventsModal.events.map((event) => (
+              <button
+                key={event.id}
+                type="button"
+                onClick={() => {
+                  setDayEventsModal({ open: false, date: null, events: [] });
+                  void openEventDetail(event.id);
+                }}
+                className="w-full rounded-xl border border-border-subtle bg-surface-muted px-4 py-2 text-left transition-colors hover:border-primary/40 hover:bg-surface-muted/80 dark:border-border-strong"
+              >
+                <p className="text-sm font-semibold">{event.title}</p>
+                <p className="mt-0.5 text-xs text-text-secondary">
+                  {event.start_time ? new Date(event.start_time).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : 'Time TBA'}
+                </p>
+              </button>
+            ))}
+          </div>
+        </Modal>
         ) : null}
       </div>
     </AppShell>

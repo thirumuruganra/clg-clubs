@@ -24,7 +24,9 @@ export function AlertDialogOverlay({ className, ...props }) {
 
 export function AlertDialogContent({ className, ...props }) {
   return (
-    <AlertDialogPortal>
+    // Under an open modal <dialog> the alert has to be its child, or it stays behind it and cannot be used.
+    // ponytail: read at render, so this needs a controlled `open` (all callers have one).
+    <AlertDialogPortal container={document.querySelector('dialog[open]')}>
       <AlertDialogOverlay />
       <AlertDialogPrimitive.Content
         className={cn(

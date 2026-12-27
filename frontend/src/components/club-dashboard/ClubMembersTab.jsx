@@ -5,6 +5,7 @@ import { StatusBadge } from '../ui/status-badge';
 import { Switch } from '../ui/switch';
 import { Toast } from '../ui/toast';
 import { ActionToast } from '../ui/action-toast';
+import { Modal } from '../ui/modal';
 import { RosterTable } from '../ui/roster-table';
 
 const ClubMembersTab = ({
@@ -63,6 +64,8 @@ const ClubMembersTab = ({
 
   const visibleMembers = filteredMembers.length;
   const activeMembers = members.filter((member) => member.is_active).length;
+  const actionMessage = memberActionError || memberActionSuccess;
+  const actionTone = memberActionError ? 'error' : 'success';
 
   return (
     <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
@@ -192,110 +195,106 @@ const ClubMembersTab = ({
       </div>
 
       {addMemberOpen && (
-        <div className="fixed inset-0 z-1100 flex items-center justify-center overflow-y-auto bg-black/60 p-4 sm:p-6 lg:left-64" onClick={onCloseAddMember}>
-          <div
-            className="glass-overlay flex w-[min(96vw,76rem)] max-h-[92dvh] flex-col overflow-hidden rounded-2xl"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-4 border-b border-border-subtle p-4 sm:p-6 dark:border-border-strong">
-              <div>
-                <h2 className="font-display text-xl font-bold">Add Club Member</h2>
-                <p className="mt-1 text-xs text-text-secondary dark:text-text-dark-secondary">Search registered WAVC students. Filter by department and year.</p>
-              </div>
-              <button
-                type="button"
-                onClick={onCloseAddMember}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-muted dark:text-text-dark-secondary dark:hover:bg-border-strong"
-                aria-label="Close add member dialog"
-              >
-                <span className="material-symbols-outlined icon-sm">close</span>
-              </button>
+        <Modal
+          onClose={onCloseAddMember}
+          label="Add Club Member"
+          className="flex max-h-[92dvh] w-[min(96vw,76rem)] max-w-full flex-col overflow-hidden"
+          aside={<ActionToast message={actionMessage} tone={actionTone} />}
+        >
+          <div className="flex items-start justify-between gap-4 border-b border-border-subtle p-4 sm:p-6 dark:border-border-strong">
+            <div>
+              <h2 className="font-display text-xl font-bold">Add Club Member</h2>
+              <p className="mt-1 text-xs text-text-secondary dark:text-text-dark-secondary">Search registered WAVC students. Filter by department and year.</p>
             </div>
-
-            <div className="space-y-4 border-b border-border-subtle p-4 sm:p-6 dark:border-border-strong">
-              <div className="grid grid-cols-1 gap-2 md:grid-cols-3 md:gap-4">
-                <SearchBar
-                  value={memberSearch}
-                  onChange={setMemberSearch}
-                  placeholder="Search by name, email, register no"
-                  className="rounded-xl bg-surface-muted"
-                  inputClassName="px-2"
-                  iconClassName="bg-transparent p-0"
-                />
-
-                <select
-                  value={memberDepartmentFilter}
-                  onChange={(event) => setMemberDepartmentFilter(event.target.value)}
-                  className="h-12 rounded-xl border border-border-subtle bg-white px-4 text-sm focus:border-primary focus:outline-none dark:border-border-strong dark:bg-[#111a22] dark:text-white"
-                >
-                  <option value="">All departments</option>
-                  {memberDepartmentOptions.map((department) => (
-                    <option key={department} value={department}>{department}</option>
-                  ))}
-                </select>
-
-                <select
-                  value={memberYearFilter}
-                  onChange={(event) => setMemberYearFilter(event.target.value)}
-                  className="h-12 rounded-xl border border-border-subtle bg-white px-4 text-sm focus:border-primary focus:outline-none dark:border-border-strong dark:bg-[#111a22] dark:text-white"
-                >
-                  <option value="">All years</option>
-                  {studentYearOptions.map((year) => (
-                    <option key={year} value={year}>{year}</option>
-                  ))}
-                </select>
-              </div>
-
-              {studentsError && (
-                <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-danger">{studentsError}</p>
-              )}
-            </div>
-
-            <div className="min-h-0 flex-1 overflow-auto p-4 sm:p-6">
-              {studentsTruncated && studentResults.length > 0 && (
-                <p className="mb-4 text-sm text-text-secondary dark:text-text-dark-secondary">Only the first matches are shown. Search or filter to find other students.</p>
-              )}
-              {studentsLoading ? (
-                <div className="py-10 text-center text-sm text-text-secondary dark:text-text-dark-secondary">Loading registered students...</div>
-              ) : (
-                <RosterTable
-                  rows={studentResults}
-                  emptyMessage="No students found for current filters."
-                  extraColumns={[
-                    {
-                      label: 'Add',
-                      render: (student) => (
-                        <button
-                          type="button"
-                          onClick={() => onAddMember(student.id)}
-                          className="h-8 rounded-full bg-primary px-3 text-xs font-semibold text-white transition-colors hover:bg-primary/90"
-                        >
-                          Add
-                        </button>
-                      ),
-                    },
-                  ]}
-                  mobileTopRight={(student) => (
-                    <button
-                      type="button"
-                      onClick={() => onAddMember(student.id)}
-                      className="h-8 rounded-full bg-primary px-3 text-xs font-semibold text-white transition-colors hover:bg-primary/90"
-                    >
-                      Add
-                    </button>
-                  )}
-                />
-              )}
-            </div>
+            <button
+              type="button"
+              onClick={onCloseAddMember}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-muted dark:text-text-dark-secondary dark:hover:bg-border-strong"
+              aria-label="Close add member dialog"
+            >
+              <span className="material-symbols-outlined icon-sm">close</span>
+            </button>
           </div>
-        </div>
+
+          <div className="space-y-4 border-b border-border-subtle p-4 sm:p-6 dark:border-border-strong">
+            <div className="grid grid-cols-1 gap-2 md:grid-cols-3 md:gap-4">
+              <SearchBar
+                value={memberSearch}
+                onChange={setMemberSearch}
+                placeholder="Search by name, email, register no"
+                className="rounded-xl bg-surface-muted"
+                inputClassName="px-2"
+                iconClassName="bg-transparent p-0"
+              />
+
+              <select
+                value={memberDepartmentFilter}
+                onChange={(event) => setMemberDepartmentFilter(event.target.value)}
+                className="h-12 rounded-xl border border-border-subtle bg-white px-4 text-sm focus:border-primary focus:outline-none dark:border-border-strong dark:bg-[#111a22] dark:text-white"
+              >
+                <option value="">All departments</option>
+                {memberDepartmentOptions.map((department) => (
+                  <option key={department} value={department}>{department}</option>
+                ))}
+              </select>
+
+              <select
+                value={memberYearFilter}
+                onChange={(event) => setMemberYearFilter(event.target.value)}
+                className="h-12 rounded-xl border border-border-subtle bg-white px-4 text-sm focus:border-primary focus:outline-none dark:border-border-strong dark:bg-[#111a22] dark:text-white"
+              >
+                <option value="">All years</option>
+                {studentYearOptions.map((year) => (
+                  <option key={year} value={year}>{year}</option>
+                ))}
+              </select>
+            </div>
+
+            {studentsError && (
+              <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-danger">{studentsError}</p>
+            )}
+          </div>
+
+          <div className="min-h-0 flex-1 overflow-auto p-4 sm:p-6">
+            {studentsTruncated && studentResults.length > 0 && (
+              <p className="mb-4 text-sm text-text-secondary dark:text-text-dark-secondary">Only the first matches are shown. Search or filter to find other students.</p>
+            )}
+            {studentsLoading ? (
+              <div className="py-10 text-center text-sm text-text-secondary dark:text-text-dark-secondary">Loading registered students...</div>
+            ) : (
+              <RosterTable
+                rows={studentResults}
+                emptyMessage="No students found for current filters."
+                extraColumns={[
+                  {
+                    label: 'Add',
+                    render: (student) => (
+                      <button
+                        type="button"
+                        onClick={() => onAddMember(student.id)}
+                        className="h-8 rounded-full bg-primary px-3 text-xs font-semibold text-white transition-colors hover:bg-primary/90"
+                      >
+                        Add
+                      </button>
+                    ),
+                  },
+                ]}
+                mobileTopRight={(student) => (
+                  <button
+                    type="button"
+                    onClick={() => onAddMember(student.id)}
+                    className="h-8 rounded-full bg-primary px-3 text-xs font-semibold text-white transition-colors hover:bg-primary/90"
+                  >
+                    Add
+                  </button>
+                )}
+              />
+            )}
+          </div>
+        </Modal>
       )}
 
-      <ActionToast
-        message={memberActionError || memberActionSuccess}
-        tone={memberActionError ? 'error' : 'success'}
-        className="lg:left-64 lg:px-0"
-      />
+      <ActionToast message={actionMessage} tone={actionTone} className="lg:left-64 lg:px-0" />
     </div>
   );
 };

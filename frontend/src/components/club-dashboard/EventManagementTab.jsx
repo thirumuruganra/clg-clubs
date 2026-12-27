@@ -85,10 +85,12 @@ const EventManagementTab = ({
       return filtered;
     }
 
+    // Soonest: upcoming and live events first, soonest at the top, then finished ones, newest at the top.
     filtered.sort((a, b) => {
+      if (a.is_finished !== b.is_finished) return a.is_finished ? 1 : -1;
       const aTime = a.start_time ? new Date(a.start_time).getTime() : Number.MAX_SAFE_INTEGER;
       const bTime = b.start_time ? new Date(b.start_time).getTime() : Number.MAX_SAFE_INTEGER;
-      return aTime - bTime;
+      return a.is_finished ? bTime - aTime : aTime - bTime;
     });
     return filtered;
   }, [events, eventMatchesSearch, searchQuery, sortMode, tagFilter]);
@@ -118,7 +120,7 @@ const EventManagementTab = ({
         {[
           { label: 'Upcoming Events', value: upcomingEventsCount, icon: 'event_available' },
           { label: 'Total Registrations', value: totalRSVPs, icon: 'group' },
-          { label: 'Attendance Rate', value: `${attendanceRate}%`, icon: 'analytics' },
+          { label: 'Attendance Rate', value: attendanceRate, icon: 'analytics' },
         ].map((stat, index) => (
           <Card key={stat.label} className={index === 0 ? 'enter-rise enter-delay-1' : index === 1 ? 'enter-rise enter-delay-2' : 'enter-rise enter-delay-3'}>
             <div className="mb-1 flex items-center gap-2 text-text-secondary">
@@ -176,7 +178,7 @@ const EventManagementTab = ({
         ))}
       </div>
 
-      {tableError ? <Toast tone="error" title="Unable to load events" description={tableError} className="mb-4" /> : null}
+      {tableError ? <Toast tone="error" title={tableError.title} description={tableError.description} className="mb-4" /> : null}
 
       <div className="table-scroll overflow-hidden rounded-2xl border border-border-subtle bg-surface-panel shadow-soft-sm dark:border-border-strong dark:bg-surface-elevated">
         <table className="w-full min-w-180">
@@ -203,13 +205,13 @@ const EventManagementTab = ({
             )}
             {filteredEvents.map((event) => (
               <tr key={event.id} className="border-b border-border-subtle transition-colors hover:bg-surface-muted dark:border-border-strong dark:hover:bg-border-strong/40">
-                <td className="group cursor-pointer px-4 py-3" onClick={() => openRsvpModal(event)}>
+                <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
                     <div className="h-12 w-10 shrink-0 overflow-hidden rounded-md bg-[#0f1720]">
                       {event.image_url ? <img src={event.image_url} alt={event.title} className="h-full w-full object-cover" /> : <EventDateBadgeAvatar startTime={event.start_time} />}
                     </div>
                     <div>
-                      <p className="text-sm font-bold transition-colors group-hover:text-primary">{event.title}</p>
+                      <button type="button" onClick={() => openRsvpModal(event)} className="block cursor-pointer rounded text-left text-sm font-bold transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">{event.title}</button>
                       <p className="text-xs text-text-secondary dark:text-text-dark-secondary">{event.location || 'No location'}</p>
                     </div>
                   </div>
@@ -232,6 +234,7 @@ const EventManagementTab = ({
                   <div className="flex gap-2">
                     <button
                       aria-label={`Attendance QR for ${event.title}`}
+                      title={`Attendance QR for ${event.title}`}
                       onClick={() => openQrModal(event)}
                       className={event.attendance_qr_open ? actionIconActiveClass : actionIconNeutralClass}
                     >
@@ -240,6 +243,7 @@ const EventManagementTab = ({
                     {event.collect_feedback && (
                       <button
                         aria-label={`View feedback for ${event.title}`}
+                        title={`View feedback for ${event.title}`}
                         onClick={() => openFeedbackModal(event)}
                         className={actionIconNeutralClass}
                       >
@@ -248,15 +252,16 @@ const EventManagementTab = ({
                     )}
                     <button
                       aria-label={`Open OD sheet for ${event.title}`}
+                      title={`Open OD sheet for ${event.title}`}
                       onClick={() => openOdSheet(event)}
                       className={actionIconNeutralClass}
                     >
                       <span className="material-symbols-outlined icon-sm">table_view</span>
                     </button>
-                    <button aria-label={`Edit ${event.title}`} onClick={() => openEditModal(event)} className={actionIconNeutralClass}>
+                    <button aria-label={`Edit ${event.title}`} title={`Edit ${event.title}`} onClick={() => openEditModal(event)} className={actionIconNeutralClass}>
                       <span className="material-symbols-outlined icon-sm">edit</span>
                     </button>
-                    <button aria-label={`Delete ${event.title}`} onClick={() => setDeleteTarget(event)} className={actionIconDangerClass}>
+                    <button aria-label={`Delete ${event.title}`} title={`Delete ${event.title}`} onClick={() => setDeleteTarget(event)} className={actionIconDangerClass}>
                       <span className="material-symbols-outlined icon-sm">delete</span>
                     </button>
                   </div>

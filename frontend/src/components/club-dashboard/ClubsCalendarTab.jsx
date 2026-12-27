@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../auth-context';
 import { ALL_EVENTS_URL, fetchJson, getCached, setCached } from '../../lib/pageCache';
@@ -6,6 +6,7 @@ import { eventMatchesSearch, getShortEventLink, warmPosterCacheForEvents, warmPo
 import { Button } from '../ui/button';
 import { EmptyState } from '../ui/empty-state';
 import { IconButton } from '../ui/icon-button';
+import { Modal } from '../ui/modal';
 import { SearchBar } from '../ui/search-bar';
 import { Skeleton } from '../ui/skeleton';
 import { EventDetailPanel } from '../event/event-detail-panel';
@@ -28,6 +29,7 @@ const ClubsCalendarTab = ({
   const [loadingEventDetail, setLoadingEventDetail] = useState(false);
   const [dayEventsModal, setDayEventsModal] = useState({ open: false, day: null, events: [] });
   const [shareCopied, setShareCopied] = useState(false);
+  const detailRequest = useRef(0); // closing the loading pop-up drops the answer still on its way
 
   useEffect(() => {
     if (user) {
@@ -48,19 +50,26 @@ const ClubsCalendarTab = ({
   };
 
   const openEventDetail = async (eventId) => {
+    const request = ++detailRequest.current;
     try {
       setLoadingEventDetail(true);
       const res = await fetch(`/api/events/${eventId}`);
       if (res.ok) {
         const eventDetail = await res.json();
+        if (request !== detailRequest.current) return;
         warmPosterImageCache(eventDetail?.image_url);
         setSelectedEvent({ ...eventDetail, __isOwnClub: eventDetail.club_id === club?.id });
       }
     } catch (err) {
       console.error(err);
     } finally {
-      setLoadingEventDetail(false);
+      if (request === detailRequest.current) setLoadingEventDetail(false);
     }
+  };
+
+  const cancelEventDetail = () => {
+    detailRequest.current += 1;
+    setLoadingEventDetail(false);
   };
 
   useEffect(() => {
@@ -192,7 +201,7 @@ const ClubsCalendarTab = ({
                       ? 'bg-primary font-bold text-white'
                       : dayItem.current
                         ? 'text-text-primary dark:text-white'
-                        : 'text-text-secondary/40'
+                        : 'text-text-tertiary'
                   }`}
                   >
                     {dayItem.day}
@@ -248,88 +257,76 @@ const ClubsCalendarTab = ({
       ) : null}
 
       {loadingEventDetail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="glass-overlay rounded-2xl w-full max-w-md p-8 flex flex-col items-center gap-4">
-            <span className="material-symbols-outlined animate-spin text-primary icon-lg">progress_activity</span>
-            <p className="text-sm text-text-secondary dark:text-text-dark-secondary">Loading event details...</p>
-          </div>
-        </div>
+        <Modal onClose={cancelEventDetail} label="Loading event details" className="flex max-w-md flex-col items-center gap-4 p-8">
+          <span className="material-symbols-outlined animate-spin text-primary icon-lg">progress_activity</span>
+          <p className="text-sm text-text-secondary dark:text-text-dark-secondary">Loading event details...</p>
+        </Modal>
       )}
 
       {selectedEvent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 safe-area-y" onClick={() => { setSelectedEvent(null); setShareCopied(false); }}>
-          <div
-            className="glass-overlay rounded-2xl w-full max-w-2xl modal-panel overflow-y-auto md:overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <EventDetailPanel
-              event={selectedEvent}
-              onClose={() => { setSelectedEvent(null); setShareCopied(false); }}
-              showRsvpCount
-              actions={(
-                <>
-                  <div className="flex items-center gap-2 mb-4">
-                    {selectedEvent.__isOwnClub && (
-                      <Button
-                        type="button"
-                        onClick={() => {
-                          onOpenEditModal(selectedEvent);
-                          setSelectedEvent(null);
-                        }}
-                        className="flex-1 text-sm font-bold"
-                      >
-                        Edit Event
-                      </Button>
-                    )}
-                    <Button type="button" variant="secondary" onClick={() => shareEvent(selectedEvent)} className="flex-1 border border-border-subtle">
-                      <span className="material-symbols-outlined icon-sm" aria-hidden="true">{shareCopied ? 'check' : 'share'}</span>
-                      {shareCopied ? 'Link Copied!' : 'Share Event'}
+        <Modal onClose={() => { setSelectedEvent(null); setShareCopied(false); }} label={selectedEvent.title} className="modal-panel max-w-2xl md:overflow-hidden">
+          <EventDetailPanel
+            event={selectedEvent}
+            onClose={() => { setSelectedEvent(null); setShareCopied(false); }}
+            showRsvpCount
+            actions={(
+              <>
+                <div className="flex items-center gap-2 mb-4">
+                  {selectedEvent.__isOwnClub && (
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        onOpenEditModal(selectedEvent);
+                        setSelectedEvent(null);
+                      }}
+                      className="flex-1 text-sm font-bold"
+                    >
+                      Edit Event
                     </Button>
-                  </div>
-                  {!selectedEvent.__isOwnClub && (
-                    <p className="text-xs text-text-secondary dark:text-text-dark-secondary mb-4">
-                      View-only event details for other clubs. Use your event management tab to edit your own events.
-                    </p>
                   )}
-                </>
-              )}
-            />
-          </div>
-        </div>
+                  <Button type="button" variant="secondary" onClick={() => shareEvent(selectedEvent)} className="flex-1 border border-border-subtle">
+                    <span className="material-symbols-outlined icon-sm" aria-hidden="true">{shareCopied ? 'check' : 'share'}</span>
+                    {shareCopied ? 'Link Copied!' : 'Share Event'}
+                  </Button>
+                </div>
+                {!selectedEvent.__isOwnClub && (
+                  <p className="text-xs text-text-secondary dark:text-text-dark-secondary mb-4">
+                    View-only event details for other clubs. Use your event management tab to edit your own events.
+                  </p>
+                )}
+              </>
+            )}
+          />
+        </Modal>
       )}
 
       {dayEventsModal.open ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 safe-area-y" onClick={() => setDayEventsModal({ open: false, day: null, events: [] })}>
-          <div
-            className="glass-overlay w-full max-w-md rounded-2xl p-4 sm:p-6"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <h2 className="text-xl font-bold">Events on {new Date(year, month, dayEventsModal.day).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}</h2>
-              <IconButton ariaLabel="Close day events" variant="soft" size="sm" onClick={() => setDayEventsModal({ open: false, day: null, events: [] })}>
-                <span className="material-symbols-outlined icon-sm" aria-hidden="true">close</span>
-              </IconButton>
-            </div>
-            <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
-              {dayEventsModal.events.map((event) => (
-                <button
-                  key={event.id}
-                  type="button"
-                  onClick={() => {
-                    setDayEventsModal({ open: false, day: null, events: [] });
-                    void openEventDetail(event.id);
-                  }}
-                  className="w-full rounded-xl border border-border-subtle bg-surface-muted px-4 py-2 text-left transition-colors hover:border-primary/40 hover:bg-surface-muted/80 dark:border-border-strong"
-                >
-                  <p className="text-sm font-semibold">{event.title}</p>
-                  <p className="mt-0.5 text-xs text-text-secondary dark:text-text-dark-secondary">
-                    {event.start_time ? new Date(event.start_time).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : 'Time TBA'}
-                  </p>
-                </button>
-              ))}
-            </div>
+        <Modal onClose={() => setDayEventsModal({ open: false, day: null, events: [] })} label="Events on this day" className="max-w-md p-4 sm:p-6">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 className="text-xl font-bold">Events on {new Date(year, month, dayEventsModal.day).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}</h2>
+            <IconButton ariaLabel="Close day events" variant="soft" size="sm" onClick={() => setDayEventsModal({ open: false, day: null, events: [] })}>
+              <span className="material-symbols-outlined icon-sm" aria-hidden="true">close</span>
+            </IconButton>
           </div>
-        </div>
+          <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
+            {dayEventsModal.events.map((event) => (
+              <button
+                key={event.id}
+                type="button"
+                onClick={() => {
+                  setDayEventsModal({ open: false, day: null, events: [] });
+                  void openEventDetail(event.id);
+                }}
+                className="w-full rounded-xl border border-border-subtle bg-surface-muted px-4 py-2 text-left transition-colors hover:border-primary/40 hover:bg-surface-muted/80 dark:border-border-strong"
+              >
+                <p className="text-sm font-semibold">{event.title}</p>
+                <p className="mt-0.5 text-xs text-text-secondary dark:text-text-dark-secondary">
+                  {event.start_time ? new Date(event.start_time).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : 'Time TBA'}
+                </p>
+              </button>
+            ))}
+          </div>
+        </Modal>
       ) : null}
     </div>
   );
