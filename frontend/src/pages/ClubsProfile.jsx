@@ -9,7 +9,7 @@ import { Label } from '../components/ui/label';
 import { Textarea } from '../components/ui/textarea';
 import { ClubLogoDropzone } from '../components/ui/club-logo-dropzone';
 import ClubPhotosManager from '../components/club-dashboard/ClubPhotosManager';
-import { useLogoUpload } from '../lib/useLogoUpload';
+import { useLogoUpload } from '../lib/useImagePicker';
 import { getErrorMessage } from '../lib/utils';
 
 const API = '';
@@ -207,15 +207,8 @@ const ClubsProfile = () => {
           ) : null}
 
           <ClubLogoDropzone
-            dragActive={logo.dragActive}
-            onDragEnter={logo.handleDragEnter}
-            onDragOver={logo.handleDragOver}
-            onDragLeave={logo.handleDragLeave}
-            onDrop={logo.handleDrop}
-            inputRef={logo.inputRef}
-            onSelectFile={logo.setSelectedFile}
+            {...logo.dropzoneProps}
             previewSrc={resolvedPreviewImage}
-            fileName={logo.file?.name}
             description="If no custom image is set, your Google profile picture will be used automatically."
             emptyLabel="No new file selected"
             onPreviewClick={logo.openFilePicker}

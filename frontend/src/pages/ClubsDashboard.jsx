@@ -1,8 +1,9 @@
-import React, { Suspense, lazy, useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth-context';
 import { eventMatchesSearch, getClubIconUrl, getClubInitial, getErrorMessage } from '../lib/utils';
 import { calculateYear, YEAR_RANK } from '../lib/academicYear';
+import { useImagePicker } from '../lib/useImagePicker';
 import ClubDashboardSidebar from '../components/club-dashboard/ClubDashboardSidebar';
 import AppShell from '../components/layout/AppShell';
 import {
@@ -42,7 +43,6 @@ const API = '';
 const DESCRIPTION_WORD_LIMIT = 100;
 const POSTER_MAX_SIZE_MB = 2;
 const POSTER_MAX_SIZE_BYTES = POSTER_MAX_SIZE_MB * 1024 * 1024;
-const ALLOWED_POSTER_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const EMPTY_EVENT_FORM = {
   title: '',
   description: '',
@@ -352,113 +352,19 @@ const ClubsDashboard = () => {
 
   // Quick Create form
   const [newEvent, setNewEvent] = useState(EMPTY_EVENT_FORM);
-  const [newPosterFile, setNewPosterFile] = useState(null);
-  const [newPosterPreview, setNewPosterPreview] = useState('');
-  const [newPaymentQrFile, setNewPaymentQrFile] = useState(null);
-  const [newPaymentQrPreview, setNewPaymentQrPreview] = useState('');
+  const newPoster = useImagePicker({ label: 'Poster', onError: setCreateError });
+  const newPaymentQr = useImagePicker({ label: 'Payment QR', onError: setCreateError });
   const [creating, setCreating] = useState(false);
   const [creatingPoster, setCreatingPoster] = useState(false);
   const [creatingPaymentQr, setCreatingPaymentQr] = useState(false);
-  const [isCreatePosterDragActive, setIsCreatePosterDragActive] = useState(false);
-  const [isCreatePaymentQrDragActive, setIsCreatePaymentQrDragActive] = useState(false);
-  const newPosterInputRef = useRef(null);
-  const newPaymentQrInputRef = useRef(null);
-  const createPosterDragCounterRef = useRef(0);
-  const createPaymentQrDragCounterRef = useRef(0);
 
   // Edit Modal
   const [editEvent, setEditEvent] = useState(null);
-  const [editPosterFile, setEditPosterFile] = useState(null);
-  const [editPosterPreview, setEditPosterPreview] = useState('');
-  const [editPaymentQrFile, setEditPaymentQrFile] = useState(null);
-  const [editPaymentQrPreview, setEditPaymentQrPreview] = useState('');
+  const editPoster = useImagePicker({ label: 'Poster', onError: setEditError });
+  const editPaymentQr = useImagePicker({ label: 'Payment QR', onError: setEditError });
   const [editing, setEditing] = useState(false);
   const [editingPoster, setEditingPoster] = useState(false);
   const [editingPaymentQr, setEditingPaymentQr] = useState(false);
-  const [isEditPosterDragActive, setIsEditPosterDragActive] = useState(false);
-  const [isEditPaymentQrDragActive, setIsEditPaymentQrDragActive] = useState(false);
-  const editPosterInputRef = useRef(null);
-  const editPaymentQrInputRef = useRef(null);
-  const editPosterDragCounterRef = useRef(0);
-  const editPaymentQrDragCounterRef = useRef(0);
-
-  useEffect(() => {
-    return () => {
-      if (newPosterPreview) URL.revokeObjectURL(newPosterPreview);
-    };
-  }, [newPosterPreview]);
-
-  useEffect(() => {
-    return () => {
-      if (editPosterPreview) URL.revokeObjectURL(editPosterPreview);
-    };
-  }, [editPosterPreview]);
-
-  useEffect(() => {
-    return () => {
-      if (newPaymentQrPreview) URL.revokeObjectURL(newPaymentQrPreview);
-    };
-  }, [newPaymentQrPreview]);
-
-  useEffect(() => {
-    return () => {
-      if (editPaymentQrPreview) URL.revokeObjectURL(editPaymentQrPreview);
-    };
-  }, [editPaymentQrPreview]);
-
-  const setPosterSelection = (file, setFile, setPreview, setError, assetLabel = 'Poster') => {
-    setError('');
-
-    if (!file) {
-      setFile(null);
-      setPreview('');
-      return;
-    }
-
-    if (!ALLOWED_POSTER_TYPES.includes(file.type)) {
-      setError(`${assetLabel} must be JPEG, PNG, or WebP.`);
-      setFile(null);
-      setPreview('');
-      return;
-    }
-
-    setFile(file);
-    setPreview((previous) => {
-      if (previous) URL.revokeObjectURL(previous);
-      return URL.createObjectURL(file);
-    });
-  };
-
-  const handlePosterDragEnter = (event, setDragActive, dragCounterRef) => {
-    event.preventDefault();
-    event.stopPropagation();
-    dragCounterRef.current += 1;
-    setDragActive(true);
-  };
-
-  const handlePosterDragOver = (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    event.dataTransfer.dropEffect = 'copy';
-  };
-
-  const handlePosterDragLeave = (event, setDragActive, dragCounterRef) => {
-    event.preventDefault();
-    event.stopPropagation();
-    dragCounterRef.current = Math.max(0, dragCounterRef.current - 1);
-    if (dragCounterRef.current === 0) {
-      setDragActive(false);
-    }
-  };
-
-  const handlePosterDrop = (event, setDragActive, dragCounterRef, setFile, setPreview, setError, assetLabel = 'Poster') => {
-    event.preventDefault();
-    event.stopPropagation();
-    dragCounterRef.current = 0;
-    setDragActive(false);
-    const droppedFile = event.dataTransfer.files?.[0] || null;
-    setPosterSelection(droppedFile, setFile, setPreview, setError, assetLabel);
-  };
 
   const compressPosterFile = async (posterFile) => {
     const { default: imageCompression } = await import('browser-image-compression');
@@ -527,26 +433,8 @@ const ClubsDashboard = () => {
 
   const resetCreateEventForm = () => {
     setNewEvent(EMPTY_EVENT_FORM);
-    setNewPosterFile(null);
-    setNewPaymentQrFile(null);
-    createPosterDragCounterRef.current = 0;
-    createPaymentQrDragCounterRef.current = 0;
-    setIsCreatePosterDragActive(false);
-    setIsCreatePaymentQrDragActive(false);
-    if (newPosterInputRef.current) {
-      newPosterInputRef.current.value = '';
-    }
-    if (newPaymentQrInputRef.current) {
-      newPaymentQrInputRef.current.value = '';
-    }
-    setNewPosterPreview((previous) => {
-      if (previous) URL.revokeObjectURL(previous);
-      return '';
-    });
-    setNewPaymentQrPreview((previous) => {
-      if (previous) URL.revokeObjectURL(previous);
-      return '';
-    });
+    newPoster.reset();
+    newPaymentQr.reset();
   };
 
   const fetchFollowers = useCallback(async (clubId = club?.id, options = {}) => {
@@ -844,10 +732,10 @@ const ClubsDashboard = () => {
         const createdEvent = await res.json();
         const assetUploadErrors = [];
 
-        if (newPosterFile) {
+        if (newPoster.file) {
           setCreatingPoster(true);
           try {
-            await uploadPosterForEvent(createdEvent.id, newPosterFile);
+            await uploadPosterForEvent(createdEvent.id, newPoster.file);
           } catch (err) {
             assetUploadErrors.push(`poster: ${err?.message || 'Poster upload failed.'}`);
           } finally {
@@ -855,10 +743,10 @@ const ClubsDashboard = () => {
           }
         }
 
-        if (newPaymentQrFile) {
+        if (newPaymentQr.file) {
           setCreatingPaymentQr(true);
           try {
-            await uploadPaymentQrForEvent(createdEvent.id, newPaymentQrFile);
+            await uploadPaymentQrForEvent(createdEvent.id, newPaymentQr.file);
           } catch (err) {
             assetUploadErrors.push(`payment QR: ${err?.message || 'Payment QR upload failed.'}`);
           } finally {
@@ -902,26 +790,8 @@ const ClubsDashboard = () => {
   };
 
   const openEditModal = (event) => {
-    editPosterDragCounterRef.current = 0;
-    editPaymentQrDragCounterRef.current = 0;
-    setIsEditPosterDragActive(false);
-    setIsEditPaymentQrDragActive(false);
-    if (editPosterInputRef.current) {
-      editPosterInputRef.current.value = '';
-    }
-    if (editPaymentQrInputRef.current) {
-      editPaymentQrInputRef.current.value = '';
-    }
-    setEditPosterFile(null);
-    setEditPaymentQrFile(null);
-    setEditPosterPreview((previous) => {
-      if (previous) URL.revokeObjectURL(previous);
-      return '';
-    });
-    setEditPaymentQrPreview((previous) => {
-      if (previous) URL.revokeObjectURL(previous);
-      return '';
-    });
+    editPoster.reset();
+    editPaymentQr.reset();
     setEditEvent({
       id: event.id,
       title: event.title || '',
@@ -977,10 +847,10 @@ const ClubsDashboard = () => {
       if (res.ok) {
         const assetUploadErrors = [];
 
-        if (editPosterFile) {
+        if (editPoster.file) {
           setEditingPoster(true);
           try {
-            await uploadPosterForEvent(editEvent.id, editPosterFile);
+            await uploadPosterForEvent(editEvent.id, editPoster.file);
           } catch (err) {
             assetUploadErrors.push(`poster: ${err?.message || 'Poster upload failed.'}`);
           } finally {
@@ -988,10 +858,10 @@ const ClubsDashboard = () => {
           }
         }
 
-        if (editPaymentQrFile) {
+        if (editPaymentQr.file) {
           setEditingPaymentQr(true);
           try {
-            await uploadPaymentQrForEvent(editEvent.id, editPaymentQrFile);
+            await uploadPaymentQrForEvent(editEvent.id, editPaymentQr.file);
           } catch (err) {
             assetUploadErrors.push(`payment QR: ${err?.message || 'Payment QR upload failed.'}`);
           } finally {
@@ -1168,26 +1038,8 @@ const ClubsDashboard = () => {
   const closeEditModal = () => {
     setEditError('');
     setEditEvent(null);
-    setEditPosterFile(null);
-    setEditPaymentQrFile(null);
-    editPosterDragCounterRef.current = 0;
-    editPaymentQrDragCounterRef.current = 0;
-    setIsEditPosterDragActive(false);
-    setIsEditPaymentQrDragActive(false);
-    if (editPosterInputRef.current) {
-      editPosterInputRef.current.value = '';
-    }
-    if (editPaymentQrInputRef.current) {
-      editPaymentQrInputRef.current.value = '';
-    }
-    setEditPosterPreview((previous) => {
-      if (previous) URL.revokeObjectURL(previous);
-      return '';
-    });
-    setEditPaymentQrPreview((previous) => {
-      if (previous) URL.revokeObjectURL(previous);
-      return '';
-    });
+    editPoster.reset();
+    editPaymentQr.reset();
   };
 
   const isTextAreaTarget = (event) => {
@@ -1833,16 +1685,7 @@ const ClubsDashboard = () => {
                 onOpenEditModal={openEditModal}
                 onOpenCreateModal={(date) => {
                   setNewEvent({ ...EMPTY_EVENT_FORM, start_time: date, end_time: new Date(date.getTime() + 60 * 60 * 1000) });
-                  createPosterDragCounterRef.current = 0;
-                  setIsCreatePosterDragActive(false);
-                  if (newPosterInputRef.current) {
-                    newPosterInputRef.current.value = '';
-                  }
-                  setNewPosterFile(null);
-                  setNewPosterPreview((previous) => {
-                    if (previous) URL.revokeObjectURL(previous);
-                    return '';
-                  });
+                  newPoster.reset();
                   setCreateError('');
                   setActiveTab('create-event');
                 }}
@@ -1904,28 +1747,8 @@ const ClubsDashboard = () => {
               countWords={countWords}
               isDescriptionTooLong={isDescriptionTooLong}
               setActiveTab={setActiveTab}
-              isCreatePosterDragActive={isCreatePosterDragActive}
-              isCreatePaymentQrDragActive={isCreatePaymentQrDragActive}
-              handlePosterDragEnter={handlePosterDragEnter}
-              handlePosterDragOver={handlePosterDragOver}
-              handlePosterDragLeave={handlePosterDragLeave}
-              handlePosterDrop={handlePosterDrop}
-              createPosterDragCounterRef={createPosterDragCounterRef}
-              createPaymentQrDragCounterRef={createPaymentQrDragCounterRef}
-              setIsCreatePosterDragActive={setIsCreatePosterDragActive}
-              setIsCreatePaymentQrDragActive={setIsCreatePaymentQrDragActive}
-              setNewPosterFile={setNewPosterFile}
-              setNewPosterPreview={setNewPosterPreview}
-              setNewPaymentQrFile={setNewPaymentQrFile}
-              setNewPaymentQrPreview={setNewPaymentQrPreview}
-              setCreateError={setCreateError}
-              newPosterInputRef={newPosterInputRef}
-              newPaymentQrInputRef={newPaymentQrInputRef}
-              setPosterSelection={setPosterSelection}
-              newPosterFile={newPosterFile}
-              newPosterPreview={newPosterPreview}
-              newPaymentQrFile={newPaymentQrFile}
-              newPaymentQrPreview={newPaymentQrPreview}
+              poster={newPoster}
+              paymentQr={newPaymentQr}
             />
           </Suspense>
         ) : (
@@ -2049,29 +1872,22 @@ const ClubsDashboard = () => {
                   <div>
                     <Label className="mb-1 block text-xs text-text-secondary dark:text-text-dark-secondary">Payment QR (Optional)</Label>
                     <FileDropzone
-                      dragActive={isEditPaymentQrDragActive}
-                      onDragEnter={(event) => handlePosterDragEnter(event, setIsEditPaymentQrDragActive, editPaymentQrDragCounterRef)}
-                      onDragOver={handlePosterDragOver}
-                      onDragLeave={(event) => handlePosterDragLeave(event, setIsEditPaymentQrDragActive, editPaymentQrDragCounterRef)}
-                      onDrop={(event) => handlePosterDrop(event, setIsEditPaymentQrDragActive, editPaymentQrDragCounterRef, setEditPaymentQrFile, setEditPaymentQrPreview, setEditError, 'Payment QR')}
-                      inputRef={editPaymentQrInputRef}
-                      onSelectFile={(file) => setPosterSelection(file, setEditPaymentQrFile, setEditPaymentQrPreview, setEditError, 'Payment QR')}
-                      fileName={editPaymentQrFile?.name}
+                      {...editPaymentQr.dropzoneProps}
                       buttonLabel="Choose Payment QR"
                       buttonIcon="qr_code_2"
                       hint="or drag and drop a QR image here"
                       emptyLabel={editEvent.payment_qr_url ? 'Using existing payment QR' : 'No payment QR selected'}
                     />
-                    {editPaymentQrPreview ? (
+                    {editPaymentQr.preview ? (
                       <div className="mt-3 w-full max-w-40 overflow-hidden rounded-lg border border-border-subtle bg-white dark:border-border-strong dark:bg-[#0f1720]">
-                        <img src={editPaymentQrPreview} alt="Updated payment QR preview" className="h-full w-full object-contain" />
+                        <img src={editPaymentQr.preview} alt="Updated payment QR preview" className="h-full w-full object-contain" />
                       </div>
                     ) : editEvent.payment_qr_url ? (
                       <div className="mt-3 w-full max-w-40 overflow-hidden rounded-lg border border-border-subtle bg-white dark:border-border-strong dark:bg-[#0f1720]">
                         <img src={editEvent.payment_qr_url} alt="Current payment QR" className="h-full w-full object-contain" />
                       </div>
                     ) : null}
-                    {editEvent.payment_qr_url && !editPaymentQrFile ? (
+                    {editEvent.payment_qr_url && !editPaymentQr.file ? (
                       <Button
                         type="button"
                         variant="ghost"
@@ -2108,20 +1924,13 @@ const ClubsDashboard = () => {
               <div>
                 <Label className="mb-1 block text-xs text-text-secondary dark:text-text-dark-secondary">Replace Event Poster (optional)</Label>
                 <FileDropzone
-                  dragActive={isEditPosterDragActive}
-                  onDragEnter={(event) => handlePosterDragEnter(event, setIsEditPosterDragActive, editPosterDragCounterRef)}
-                  onDragOver={handlePosterDragOver}
-                  onDragLeave={(event) => handlePosterDragLeave(event, setIsEditPosterDragActive, editPosterDragCounterRef)}
-                  onDrop={(event) => handlePosterDrop(event, setIsEditPosterDragActive, editPosterDragCounterRef, setEditPosterFile, setEditPosterPreview, setEditError)}
-                  inputRef={editPosterInputRef}
-                  onSelectFile={(file) => setPosterSelection(file, setEditPosterFile, setEditPosterPreview, setEditError)}
-                  fileName={editPosterFile?.name}
+                  {...editPoster.dropzoneProps}
                   buttonLabel="Choose Poster"
                   emptyLabel="No new file selected"
                 />
-                {editPosterPreview ? (
+                {editPoster.preview ? (
                   <div className="mt-3 w-full max-w-52 aspect-4/5 rounded-lg border border-border-subtle dark:border-border-strong overflow-hidden bg-[#0f1720]">
-                    <img src={editPosterPreview} alt="Updated poster preview" className="h-full w-full object-cover" />
+                    <img src={editPoster.preview} alt="Updated poster preview" className="h-full w-full object-cover" />
                   </div>
                 ) : editEvent.image_url ? (
                   <div className="mt-3 w-full max-w-52 aspect-4/5 rounded-lg border border-border-subtle dark:border-border-strong overflow-hidden bg-[#0f1720]">
@@ -2132,7 +1941,7 @@ const ClubsDashboard = () => {
                     <EventPosterFallback title={editEvent.title} size="compact" />
                   </div>
                 )}
-                {editEvent.image_url && !editPosterFile && (
+                {editEvent.image_url && !editPoster.file && (
                   <Button
                     type="button"
                     variant="ghost"

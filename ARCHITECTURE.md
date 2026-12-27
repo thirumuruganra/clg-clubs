@@ -50,7 +50,7 @@ The frontend is a React 19 SPA built with Vite.
 - `frontend/src/App.jsx` defines route structure, lazy-loads pages, and protects role-based routes.
 - `AuthProvider` loads the authenticated user and exposes auth state to the app.
 - `frontend/src/pages/` contains the route-level screens for students and club admins.
-- `frontend/src/components/` contains reusable UI and feature-specific components, including shared pieces pulled out of page-level duplication: `components/event/event-payment-info.jsx` and `event-detail-panel.jsx` (event modal body), `components/ui/roster-table.jsx` (member/follower list), and `components/ui/file-dropzone.jsx` / `club-logo-dropzone.jsx` with `lib/useLogoUpload.js` (drag-drop upload).
+- `frontend/src/components/` contains reusable UI and feature-specific components, including shared pieces pulled out of page-level duplication: `components/event/event-payment-info.jsx` and `event-detail-panel.jsx` (event modal body), `components/ui/roster-table.jsx` (member/follower list), and `components/ui/file-dropzone.jsx` / `club-logo-dropzone.jsx` with `lib/useImagePicker.js` (choose, drag-drop, check and preview an image).
 - `frontend/src/lib/utils.js` holds small cross-page helpers (`getPersonInitial`, `eventMatchesSearch`, `formatEventMonthDay`).
 
 ### Frontend Route Groups

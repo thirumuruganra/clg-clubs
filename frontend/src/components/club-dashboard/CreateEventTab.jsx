@@ -21,28 +21,8 @@ const CreateEventTab = ({
   countWords,
   isDescriptionTooLong,
   setActiveTab,
-  isCreatePosterDragActive,
-  isCreatePaymentQrDragActive,
-  handlePosterDragEnter,
-  handlePosterDragOver,
-  handlePosterDragLeave,
-  handlePosterDrop,
-  createPosterDragCounterRef,
-  createPaymentQrDragCounterRef,
-  setIsCreatePosterDragActive,
-  setIsCreatePaymentQrDragActive,
-  setNewPosterFile,
-  setNewPosterPreview,
-  setNewPaymentQrFile,
-  setNewPaymentQrPreview,
-  setCreateError,
-  newPosterInputRef,
-  newPaymentQrInputRef,
-  setPosterSelection,
-  newPosterFile,
-  newPosterPreview,
-  newPaymentQrFile,
-  newPaymentQrPreview,
+  poster,
+  paymentQr,
 }) => {
   return (
     <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
@@ -163,19 +143,12 @@ const CreateEventTab = ({
             <div>
               <Label className="mb-1 block text-xs text-text-secondary dark:text-text-dark-secondary">Event Poster (JPEG/PNG/WebP, up to 2 MB after compression)</Label>
               <FileDropzone
-                dragActive={isCreatePosterDragActive}
-                onDragEnter={(event) => handlePosterDragEnter(event, setIsCreatePosterDragActive, createPosterDragCounterRef)}
-                onDragOver={handlePosterDragOver}
-                onDragLeave={(event) => handlePosterDragLeave(event, setIsCreatePosterDragActive, createPosterDragCounterRef)}
-                onDrop={(event) => handlePosterDrop(event, setIsCreatePosterDragActive, createPosterDragCounterRef, setNewPosterFile, setNewPosterPreview, setCreateError)}
-                inputRef={newPosterInputRef}
-                onSelectFile={(file) => setPosterSelection(file, setNewPosterFile, setNewPosterPreview, setCreateError)}
-                fileName={newPosterFile?.name}
+                {...poster.dropzoneProps}
                 buttonLabel="Choose Poster"
               />
-              {newPosterPreview && (
+              {poster.preview && (
                 <div className="mt-3 aspect-4/5 w-full max-w-52 overflow-hidden rounded-lg border border-border-subtle bg-[#0f1720] dark:border-border-strong">
-                  <img src={newPosterPreview} alt="Poster preview" className="h-full w-full object-cover" />
+                  <img src={poster.preview} alt="Poster preview" className="h-full w-full object-cover" />
                 </div>
               )}
             </div>
@@ -210,21 +183,14 @@ const CreateEventTab = ({
                 <div>
                   <Label className="mb-1 block text-xs text-text-secondary dark:text-text-dark-secondary">Payment QR (Optional)</Label>
                   <FileDropzone
-                    dragActive={isCreatePaymentQrDragActive}
-                    onDragEnter={(event) => handlePosterDragEnter(event, setIsCreatePaymentQrDragActive, createPaymentQrDragCounterRef)}
-                    onDragOver={handlePosterDragOver}
-                    onDragLeave={(event) => handlePosterDragLeave(event, setIsCreatePaymentQrDragActive, createPaymentQrDragCounterRef)}
-                    onDrop={(event) => handlePosterDrop(event, setIsCreatePaymentQrDragActive, createPaymentQrDragCounterRef, setNewPaymentQrFile, setNewPaymentQrPreview, setCreateError, 'Payment QR')}
-                    inputRef={newPaymentQrInputRef}
-                    onSelectFile={(file) => setPosterSelection(file, setNewPaymentQrFile, setNewPaymentQrPreview, setCreateError, 'Payment QR')}
-                    fileName={newPaymentQrFile?.name}
+                    {...paymentQr.dropzoneProps}
                     buttonLabel="Choose Payment QR"
                     buttonIcon="qr_code_2"
                     hint="or drag and drop a QR image here"
                   />
-                  {newPaymentQrPreview && (
+                  {paymentQr.preview && (
                     <div className="mt-3 w-full max-w-40 overflow-hidden rounded-lg border border-border-subtle bg-white dark:border-border-strong dark:bg-[#0f1720]">
-                      <img src={newPaymentQrPreview} alt="Payment QR preview" className="h-full w-full object-contain" />
+                      <img src={paymentQr.preview} alt="Payment QR preview" className="h-full w-full object-contain" />
                     </div>
                   )}
                 </div>
