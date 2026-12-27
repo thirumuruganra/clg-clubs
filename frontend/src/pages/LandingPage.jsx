@@ -1,6 +1,7 @@
 import React from 'react';
 import wavcIcon from '../assets/WAVC-edit.png';
-import heroImage from '../assets/Vamasundari-Park.jpg';
+import googleLogo from '../assets/google-logo.webp';
+import heroImage from '../assets/Vamasundari-Park.webp';
 import { Reveal } from '../components/ui/reveal';
 
 const LandingPage = () => {
@@ -80,7 +81,7 @@ const LandingPage = () => {
                     <img
                       alt="Google G Logo"
                       className="h-5 w-5"
-                      src="https://lh3.googleusercontent.com/aida-public/AB6AXuDACkJQDAMqEGYjm0sUAsqKoZ_WzLqom8nDv6Hfc7audxHKfEwl2P48zGR00_7lUGSAyaP1OaeXtu5WfCTMhtt6-fUtZgWs0F_IDgXefze74L-Td8Q1L_cxt_WdzUjHS5a3V75iqB0RFNdk2LQK-6av30F5Ni4Tvj1ryqWxAX9xQlRpDakFCEoaGZUydHJZ3FIbDdYAuV2XK9qLL_prHpdUOU8jXYKKP5IiRNMq9CJDWqu1pNpf5iUA9hXWdz242i6UvcsjqQvwocc"
+                      src={googleLogo}
                     />
                     <span>Sign in with Google</span>
                   </button>

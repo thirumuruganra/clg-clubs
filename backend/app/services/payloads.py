@@ -43,7 +43,7 @@ def user_profile_payload(user: User) -> dict:
 
 
 def _resolve_managed_clubs(user: User, db: Session) -> list[dict]:
-    head_clubs = db.query(Club).filter(Club.admin_id == user.id).all()
+    head_clubs = db.query(Club).filter(Club.admin_id == user.id).order_by(Club.name, Club.id).all()
 
     delegated_club_ids = [
         row.club_id
@@ -52,7 +52,7 @@ def _resolve_managed_clubs(user: User, db: Session) -> list[dict]:
         .all()
     ]
     delegated_clubs = (
-        db.query(Club).filter(Club.id.in_(delegated_club_ids)).all()
+        db.query(Club).filter(Club.id.in_(delegated_club_ids)).order_by(Club.name, Club.id).all()
         if delegated_club_ids
         else []
     )

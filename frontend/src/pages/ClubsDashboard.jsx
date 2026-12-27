@@ -336,6 +336,7 @@ const ClubsDashboard = () => {
   const [memberDepartmentFilter, setMemberDepartmentFilter] = useState('');
   const [memberYearFilter, setMemberYearFilter] = useState('');
   const [studentResults, setStudentResults] = useState([]);
+  const [studentsTruncated, setStudentsTruncated] = useState(false);
   const [studentsLoading, setStudentsLoading] = useState(false);
   const [studentsError, setStudentsError] = useState('');
   const [loadingData, setLoadingData] = useState(true);
@@ -617,7 +618,10 @@ const ClubsDashboard = () => {
         return;
       }
 
-      const clubRes = await fetch(`${API}/api/clubs/${targetClubId}`);
+      const [clubRes, eventsRes] = await Promise.all([
+        fetch(`${API}/api/clubs/${targetClubId}`),
+        fetch(`${API}/api/clubs/${targetClubId}/events`),
+      ]);
       if (clubRes.ok) {
         const myClub = await clubRes.json();
 
@@ -630,8 +634,6 @@ const ClubsDashboard = () => {
         setMembersError('');
         setMembersLoading(false);
         setMembersLoaded(false);
-
-        const eventsRes = await fetch(`${API}/api/clubs/${myClub.id}/events`);
 
         if (eventsRes.ok) {
           setEvents(await eventsRes.json());
@@ -710,6 +712,7 @@ const ClubsDashboard = () => {
 
         const payload = await response.json();
         setStudentResults(Array.isArray(payload.students) ? payload.students : []);
+        setStudentsTruncated(payload.total > payload.students?.length);
       } catch (err) {
         if (err?.name === 'AbortError') return;
         setStudentResults([]);
@@ -1876,6 +1879,7 @@ const ClubsDashboard = () => {
               memberYearFilter={memberYearFilter}
               setMemberYearFilter={setMemberYearFilter}
               studentResults={studentResults}
+              studentsTruncated={studentsTruncated}
               studentsLoading={studentsLoading}
               studentsError={studentsError}
               onAddMember={handleAddMember}

@@ -28,6 +28,7 @@ const ClubMembersTab = ({
   memberYearFilter,
   setMemberYearFilter,
   studentResults,
+  studentsTruncated,
   studentsLoading,
   studentsError,
   onAddMember,
@@ -247,6 +248,9 @@ const ClubMembersTab = ({
             </div>
 
             <div className="min-h-0 flex-1 overflow-auto px-4 py-4 sm:px-5">
+              {studentsTruncated && studentResults.length > 0 && (
+                <p className="mb-3 text-sm text-text-secondary dark:text-text-dark-secondary">Only the first matches are shown. Search or filter to find other students.</p>
+              )}
               {studentsLoading ? (
                 <div className="py-10 text-center text-sm text-text-secondary dark:text-text-dark-secondary">Loading registered students...</div>
               ) : (

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth-context';
+import calendarImage from '../assets/event-calendar.webp';
 import StudentSidebar from '../components/student-dashboard/StudentSidebar';
 import AppShell from '../components/layout/AppShell';
 import AppTopBar from '../components/layout/AppTopBar';
@@ -13,6 +14,7 @@ import StudentDashboardDiscoverItem from '../components/student-dashboard/Studen
 import StudentDashboardEventCard from '../components/student-dashboard/StudentDashboardEventCard';
 import StudentDashboardEventCardSkeleton from '../components/student-dashboard/StudentDashboardEventCardSkeleton';
 import { Reveal } from '../components/ui/reveal';
+import { fetchJsonWithRetry } from '../lib/fetchJsonWithRetry';
 import { warmPosterCacheForEvents } from '../lib/utils';
 
 const API = '';
@@ -58,7 +60,7 @@ const StudentDashboard = () => {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  const fetchEvents = useCallback(async () => {
+  const fetchEvents = useCallback(async (signal) => {
     if (!user?.id) return;
     setLoadingEvents(true);
     try {
@@ -68,9 +70,10 @@ const StudentDashboard = () => {
       if (activeFilter === 'paid') params.set('is_paid', 'true');
       if (activeFilter === 'week') params.set('starts_within_days', '7');
 
-      const recommendedRes = await fetch(`${API}/api/events/feed?${params.toString()}`);
-      if (recommendedRes.ok) {
-        const data = await recommendedRes.json();
+      const result = await fetchJsonWithRetry(`${API}/api/events/feed?${params.toString()}`, { signal });
+      if (signal?.aborted) return;
+      if (result?.ok) {
+        const { data } = result;
         const recommendedEvents = data.events || [];
         warmPosterCacheForEvents(recommendedEvents);
         setForYouEvents(recommendedEvents);
@@ -81,7 +84,8 @@ const StudentDashboard = () => {
     } catch (err) {
       console.error('Error fetching events:', err);
     } finally {
-      setLoadingEvents(false);
+      // An aborted request was replaced by a newer one, which is still loading.
+      if (!signal?.aborted) setLoadingEvents(false);
     }
   }, [user, sortMode, activeFilter, debouncedSearchQuery]);
 
@@ -102,12 +106,14 @@ const StudentDashboard = () => {
   useEffect(() => {
     if (!loading && !user) {
       navigate('/login');
-      return;
+      return undefined;
     }
-    if (user) {
-      void fetchEvents();
-      void fetchActivities();
-    }
+    if (!user) return undefined;
+
+    const controller = new AbortController();
+    void fetchEvents(controller.signal);
+    void fetchActivities();
+    return () => controller.abort();
   }, [user, loading, navigate, fetchEvents, fetchActivities]);
 
   useEffect(() => {
@@ -299,7 +305,7 @@ const StudentDashboard = () => {
             <div className="grid grid-cols-1 gap-4 p-4">
               <button type="button" onClick={() => navigate('/student/calendar')} className="interactive-press dashboard-hero group relative h-64 transition-all hover:shadow-soft-xl sm:h-72 md:h-80">
                 <img
-                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuB3zrC2zWTw2D4ivcIDWAb6vufiRs4bu3TgruhnB8zNBUeKci7kXQow7VafPKRga4Lua80PMNk1-QDne8Jz2xL8sVt3D4vk8aly08_J7ECW6ibdVKe9cK___pbaTzgl6Ao0GGmlrhdkYYcHHKC28MFxi-5Mx_ilnkcmxWj5IIVBLlLxQYWXwPOekKPJDW0-W2SFeW-zf9V-A-3yzcHNOiIBjXVzDYVZKSGxx5ZgP8Wqr1aIRU71sDUnwUvmUITWOzvvnhPYUWOcoek"
+                  src={calendarImage}
                   alt="Students attending campus event"
                   loading="lazy"
                   decoding="async"
