@@ -85,7 +85,8 @@ The backend is a FastAPI application organized around routers, models, and servi
 - JWT cookie authentication.
 - GZip compression.
 - Baseline security headers (X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy, CSP, HSTS in production) set on every response, including error pages.
-- Rate limiting for sensitive routes, event/club create, and file-upload endpoints. In-memory sliding window per process today (`REDIS_URL` unset, no Redis add-on provisioned) — correct only as long as production runs a single dyno/worker, since state isn't shared across processes. Code supports switching to a Redis-backed sliding window by setting `REDIS_URL`, with fail-open if Redis becomes unreachable. Client IP resolved from `request.client.host`, not the spoofable `X-Forwarded-For` header.
+- Rate limiting for sensitive routes, event/club create, and file-upload endpoints. In-memory sliding window per process today (`REDIS_URL` unset, no Redis add-on provisioned) — correct only as long as production runs a single dyno/worker, since state isn't shared across processes. Code supports switching to a Redis-backed sliding window by setting `REDIS_URL`, with fail-open if Redis becomes unreachable. Logged-in requests are counted per user (only when the JWT verifies), so a crowd behind one campus IP is not throttled. Everyone else is counted by IP, taken from the last `X-Forwarded-For` entry: Heroku's router appends the real address, while clients can fake the earlier entries.
+- Request gate (`RequestGateMiddleware`): at most `DB_POOL_SIZE` (15, `app/database.py`) `/api/` and `/e/` requests run at once and the rest queue. The connection pool has the same size and no overflow, so a request inside the gate always gets a connection. Keep the two equal, and gate any new route that uses the database.
 - SPA fallback routing for the built frontend.
 
 ### Runtime Schema Compatibility
@@ -159,10 +160,10 @@ Core entities:
 
 ### Authentication Flow
 
-1. User starts Google OAuth from the frontend.
+1. User starts Google OAuth from the frontend. A logged-out visitor to a protected page goes to `/login?next=<page>`, which passes `next` to `/api/auth/login`.
 2. FastAPI handles the OAuth callback.
 3. The backend upserts the user, resolves the role, and sets a JWT cookie.
-4. The frontend redirects into the student or club-admin experience.
+4. The user returns to the `next` page (frontend origins only), or to the student or club-admin experience. Students without a section complete their profile first, then continue to that page.
 
 ### Event Discovery Flow
 
@@ -174,8 +175,9 @@ Core entities:
 
 1. Club admin opens attendance QR for an event.
 2. The backend builds a check-in URL using `FRONTEND_ORIGIN`.
-3. Students check in through the frontend attendance page.
-4. Admins review and update RSVP attendance and payment state.
+3. Students check in through the frontend attendance page, which sends one request and retries it on 429, 5xx, or network errors. Repeat check-ins never create a second row.
+4. A club member who checks in joins the event team. Club membership wins over a volunteer assignment, and members cannot be assigned as volunteers.
+5. Admins review and update RSVP attendance and payment state, one by one or in bulk.
 
 ### Asset Flow
 

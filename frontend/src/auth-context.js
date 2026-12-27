@@ -1,4 +1,5 @@
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { fetchJsonWithRetry } from './lib/fetchJsonWithRetry';
 
 export const AuthContext = createContext(null);
 
@@ -33,25 +34,20 @@ function writeCachedUser(user) {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => readCachedUser());
   const [loading, setLoading] = useState(true);
+  const [unreachable, setUnreachable] = useState(false);
 
-  const fetchUser = useCallback(async () => {
-    try {
-      const response = await fetch('/api/auth/me');
-      if (response.ok) {
-        const payload = await response.json();
-        setUser(payload);
-        writeCachedUser(payload);
-      } else {
-        setUser(null);
-        writeCachedUser(null);
-      }
-    } catch {
-      setUser(null);
-      writeCachedUser(null);
-    } finally {
-      setLoading(false);
+  const fetchUser = useCallback(() => fetchJsonWithRetry('/api/auth/me').then((result) => {
+    const loggedOut = result?.status === 401 || result?.status === 403;
+    const answered = Boolean(result?.ok || loggedOut);
+    // Without an answer, keep whoever is logged in instead of logging them out.
+    if (answered) {
+      const payload = loggedOut ? null : result.data;
+      setUser(payload);
+      writeCachedUser(payload);
     }
-  }, []);
+    setUnreachable(!answered);
+    setLoading(false);
+  }), []);
 
   useEffect(() => {
     void fetchUser();
@@ -62,8 +58,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, logout, refetchUser: fetchUser }),
-    [user, loading, logout, fetchUser],
+    () => ({ user, loading, unreachable, logout, refetchUser: fetchUser }),
+    [user, loading, unreachable, logout, fetchUser],
   );
 
   return createElement(AuthContext.Provider, { value }, children);

@@ -8,13 +8,15 @@ import { FieldMessage } from '../components/ui/field-message';
 const Login = () => {
   const location = useLocation();
 
-  const authErrorCode = new URLSearchParams(location.search).get('error');
+  const params = new URLSearchParams(location.search);
+  const next = params.get('next');
+  const authErrorCode = params.get('error');
   const authErrorMessage = authErrorCode === 'ssn_email_required'
     ? 'Please login with SSN Student Email ID.'
     : '';
 
   const handleLogin = () => {
-    window.location.href = '/api/auth/login';
+    window.location.href = `/api/auth/login${next ? `?next=${encodeURIComponent(next)}` : ''}`;
   };
 
   return (

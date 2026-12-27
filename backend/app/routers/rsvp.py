@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session, joinedload
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.dialects.postgresql import insert
 from app.database import get_db
 from app.models.rsvp import RSVP
 from app.models.event import Event
@@ -29,6 +29,13 @@ class AttendanceCheckinRequest(BaseModel):
 class BulkRSVPUpdate(BaseModel):
     rsvp_ids: List[UUID]
     is_paid: bool
+
+
+class BulkAttendanceUpdate(BaseModel):
+    rsvp_ids: List[UUID]
+    attended: bool
+
+
 IST_TZ = ZoneInfo("Asia/Kolkata")
 WORKFORCE_ROLE_MEMBER = "CLUB_MEMBER"
 WORKFORCE_ROLE_VOLUNTEER = "VOLUNTEER"
@@ -44,15 +51,16 @@ def _current_ist_datetime() -> datetime:
     return datetime.now(timezone.utc).astimezone(IST_TZ).replace(tzinfo=None)
 
 
-def _verify_admin_owns_event(event_id: UUID, db: Session, current_user: User) -> None:
+def _verify_admin_owns_event(event_id: UUID, db: Session, current_user: User) -> Event:
     event = db.query(Event).filter(Event.id == event_id).first()
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
 
     require_club_admin_access(event.club_id, current_user, db)
+    return event
 
 
-def _resolve_attendance_role(event: Event, user_id: UUID, db: Session, *, strict: bool = True) -> str:
+def _resolve_attendance_role(event: Event, user_id: UUID, db: Session) -> str:
     is_club_member = (
         db.query(ClubMember)
         .filter(ClubMember.club_id == event.club_id, ClubMember.user_id == user_id)
@@ -66,12 +74,6 @@ def _resolve_attendance_role(event: Event, user_id: UUID, db: Session, *, strict
         .first()
     )
 
-    if strict and is_club_member and assignment and assignment.role == WORKFORCE_ROLE_VOLUNTEER:
-        raise HTTPException(
-            status_code=409,
-            detail="Attendance conflict: student is both a club member and assigned volunteer. Fix the event assignment before marking attendance.",
-        )
-
     if is_club_member:
         return RSVP.ATTENDANCE_ROLE_CLUB_MEMBER
 
@@ -81,19 +83,38 @@ def _resolve_attendance_role(event: Event, user_id: UUID, db: Session, *, strict
     return RSVP.ATTENDANCE_ROLE_PARTICIPANT
 
 
-def _ensure_member_assignment(event: Event, user_id: UUID, attendance_role: str, db: Session) -> None:
-    if attendance_role != RSVP.ATTENDANCE_ROLE_CLUB_MEMBER:
-        return
-
-    existing_assignment = (
-        db.query(EventWorker)
-        .filter(EventWorker.event_id == event.id, EventWorker.user_id == user_id)
-        .first()
+def _attendance_roles_by_user(event: Event, db: Session) -> dict[UUID, str]:
+    """_resolve_attendance_role for a whole event in two queries. Users not listed are participants."""
+    volunteers = db.query(EventWorker.user_id).filter(
+        EventWorker.event_id == event.id, EventWorker.role == WORKFORCE_ROLE_VOLUNTEER
     )
-    if existing_assignment:
-        return
+    members = db.query(ClubMember.user_id).filter(ClubMember.club_id == event.club_id)
+    return {
+        **{row.user_id: RSVP.ATTENDANCE_ROLE_VOLUNTEER for row in volunteers},
+        **{row.user_id: RSVP.ATTENDANCE_ROLE_CLUB_MEMBER for row in members},
+    }
 
-    db.add(EventWorker(event_id=event.id, user_id=user_id, role=WORKFORCE_ROLE_MEMBER))
+
+def _set_attendance(event: Event, rsvps: list[RSVP], attended: bool, roles: dict[UUID, str], db: Session) -> None:
+    """Mark or clear attendance. Club members who attend also join the event team."""
+    if attended:
+        new_workers = [
+            {"event_id": event.id, "user_id": rsvp.user_id, "role": WORKFORCE_ROLE_MEMBER}
+            for rsvp in rsvps
+            if roles.get(rsvp.user_id) == RSVP.ATTENDANCE_ROLE_CLUB_MEMBER
+        ]
+        if new_workers:
+            db.execute(insert(EventWorker).values(new_workers).on_conflict_do_nothing())
+
+    for rsvp in rsvps:
+        if not attended:
+            rsvp.attendance_role = None
+            rsvp.attended_marked_at = None
+        else:
+            rsvp.attendance_role = roles.get(rsvp.user_id, RSVP.ATTENDANCE_ROLE_PARTICIPANT)
+            if not rsvp.attended or rsvp.attended_marked_at is None:
+                rsvp.attended_marked_at = _current_ist_datetime()
+        rsvp.attended = attended
 
 
 def _attendance_role_sort_key(role: str | None) -> int:
@@ -142,36 +163,14 @@ def _attendance_year_rank(user: dict | None) -> int:
 
 def _sorted_rsvp_rows(rsvps: list[RSVP], db: Session) -> list[dict]:
     # All RSVPs passed in belong to one event (the only caller filters by
-    # event_id), so the club-membership and workforce lookups that
-    # _resolve_attendance_role would otherwise repeat per RSVP can be
-    # prefetched once here instead.
-    club_member_user_ids: set = set()
-    worker_roles_by_user: dict = {}
-
+    # event_id), so the roles can be looked up once here.
     sample_event = next((rsvp.event for rsvp in rsvps if rsvp.event is not None), None)
-    if sample_event is not None:
-        club_member_user_ids = {
-            row.user_id
-            for row in db.query(ClubMember.user_id).filter(ClubMember.club_id == sample_event.club_id).all()
-        }
-        worker_roles_by_user = {
-            row.user_id: row.role
-            for row in db.query(EventWorker.user_id, EventWorker.role)
-            .filter(EventWorker.event_id == sample_event.id)
-            .all()
-        }
+    roles = _attendance_roles_by_user(sample_event, db) if sample_event is not None else {}
 
     rows = []
     for rsvp in rsvps:
         if rsvp.event is not None:
-            # Mirrors _resolve_attendance_role(strict=False): club
-            # membership wins, then an assigned volunteer, else participant.
-            if rsvp.user_id in club_member_user_ids:
-                attendance_role = RSVP.ATTENDANCE_ROLE_CLUB_MEMBER
-            elif worker_roles_by_user.get(rsvp.user_id) == WORKFORCE_ROLE_VOLUNTEER:
-                attendance_role = RSVP.ATTENDANCE_ROLE_VOLUNTEER
-            else:
-                attendance_role = RSVP.ATTENDANCE_ROLE_PARTICIPANT
+            attendance_role = roles.get(rsvp.user_id, RSVP.ATTENDANCE_ROLE_PARTICIPANT)
         else:
             attendance_role = rsvp.attendance_role
         rows.append(_serialize_rsvp(rsvp, attendance_role))
@@ -288,17 +287,8 @@ def update_rsvp_attendance(rsvp_id: UUID, update_data: RSVPUpdate, db: Session =
     _verify_admin_owns_event(rsvp.event_id, db, current_user)
 
     if update_data.attended is not None:
-        was_attended = rsvp.attended
-        rsvp.attended = update_data.attended
-        if update_data.attended:
-            attendance_role = _resolve_attendance_role(rsvp.event, rsvp.user_id, db)
-            _ensure_member_assignment(rsvp.event, rsvp.user_id, attendance_role, db)
-            rsvp.attendance_role = attendance_role
-            if not was_attended or rsvp.attended_marked_at is None:
-                rsvp.attended_marked_at = _current_ist_datetime()
-        else:
-            rsvp.attendance_role = None
-            rsvp.attended_marked_at = None
+        roles = {rsvp.user_id: _resolve_attendance_role(rsvp.event, rsvp.user_id, db)}
+        _set_attendance(rsvp.event, [rsvp], update_data.attended, roles, db)
     if update_data.is_paid is not None:
         rsvp.is_paid = update_data.is_paid
     db.commit()
@@ -317,6 +307,24 @@ def bulk_update_payments(event_id: UUID, update_data: BulkRSVPUpdate, db: Sessio
     
     db.commit()
     return {"status": "success", "updated_count": len(update_data.rsvp_ids)}
+
+
+@router.post("/events/{event_id}/bulk-attendance")
+def bulk_update_attendance(event_id: UUID, update_data: BulkAttendanceUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Mark or clear attendance for many RSVPs of one event. Same effects as the single-RSVP PATCH."""
+    event = _verify_admin_owns_event(event_id, db, current_user)
+
+    # Ordered so two overlapping calls lock rows in the same order.
+    rsvps = (
+        db.query(RSVP)
+        .filter(RSVP.event_id == event_id, RSVP.id.in_(update_data.rsvp_ids))
+        .order_by(RSVP.id)
+        .all()
+    )
+    _set_attendance(event, rsvps, update_data.attended, _attendance_roles_by_user(event, db), db)
+
+    db.commit()
+    return {"status": "success", "updated_count": len(rsvps)}
 
 
 @router.post("/events/{event_id}/attendance/checkin")
@@ -338,107 +346,33 @@ def checkin_attendance_via_qr(
         raise HTTPException(status_code=403, detail="Attendance QR is closed for this event")
 
     feedback_text = (payload.feedback or "").strip() or None
-
-    existing_rsvp = db.query(RSVP).filter(
-        RSVP.user_id == current_user.id,
-        RSVP.event_id == event_id,
-    ).first()
     attendance_role = _resolve_attendance_role(event, current_user.id, db)
-    _ensure_member_assignment(event, current_user.id, attendance_role, db)
 
-    if existing_rsvp:
-        if existing_rsvp.attended:
-            role_updated = False
-            if existing_rsvp.attendance_role != attendance_role:
-                existing_rsvp.attendance_role = attendance_role
-                role_updated = True
-            if existing_rsvp.attended_marked_at is None:
-                existing_rsvp.attendance_role = attendance_role
-                existing_rsvp.attended_marked_at = _current_ist_datetime()
-                role_updated = True
-            if feedback_text and not existing_rsvp.feedback_text:
-                existing_rsvp.feedback_text = feedback_text
-                role_updated = True
-            if role_updated:
-                db.commit()
-            return {
-                "status": "success",
-                "event_id": event_id,
-                "rsvp_id": existing_rsvp.id,
-                "attendance_role": attendance_role,
-                "action": "already_attended",
-                "message": "Attendance already marked",
-            }
+    own_rsvp = db.query(RSVP).filter(RSVP.user_id == current_user.id, RSVP.event_id == event_id)
+    rsvp = own_rsvp.first()
+    action, message = "marked_attended", "Attendance marked successfully"
+    if rsvp is None:
+        # Two scans at once may both get here; the loser waits, then uses the winner's row.
+        db.execute(insert(RSVP).values(user_id=current_user.id, event_id=event_id).on_conflict_do_nothing())
+        rsvp = own_rsvp.one()
+        action, message = "registered_and_marked_attended", "Registered and attendance marked successfully"
+    if rsvp.attended:
+        action, message = "already_attended", "Attendance already marked"
 
-        existing_rsvp.attended = True
-        existing_rsvp.attendance_role = attendance_role
-        existing_rsvp.attended_marked_at = _current_ist_datetime()
-        if feedback_text:
-            existing_rsvp.feedback_text = feedback_text
-        db.commit()
-        return {
-            "status": "success",
-            "event_id": event_id,
-            "rsvp_id": existing_rsvp.id,
-            "attendance_role": attendance_role,
-            "action": "marked_attended",
-            "message": "Attendance marked successfully",
-        }
+    if feedback_text and not (rsvp.attended and rsvp.feedback_text):
+        rsvp.feedback_text = feedback_text
+    _set_attendance(event, [rsvp], True, {current_user.id: attendance_role}, db)
 
-    new_rsvp = RSVP(
-        user_id=current_user.id,
-        event_id=event_id,
-        attended=True,
-        attendance_role=attendance_role,
-        attended_marked_at=_current_ist_datetime(),
-        feedback_text=feedback_text,
-    )
-    db.add(new_rsvp)
-    try:
-        db.commit()
-        db.refresh(new_rsvp)
-        return {
-            "status": "success",
-            "event_id": event_id,
-            "rsvp_id": new_rsvp.id,
-            "attendance_role": attendance_role,
-            "action": "registered_and_marked_attended",
-            "message": "Registered and attendance marked successfully",
-        }
-    except IntegrityError:
-        # Handle race condition where RSVP was created concurrently.
-        db.rollback()
-        concurrent_rsvp = db.query(RSVP).filter(
-            RSVP.user_id == current_user.id,
-            RSVP.event_id == event_id,
-        ).first()
-        if not concurrent_rsvp:
-            raise HTTPException(status_code=409, detail="Could not complete check-in")
-
-        if not concurrent_rsvp.attended:
-            concurrent_rsvp.attended = True
-            concurrent_rsvp.attendance_role = attendance_role
-            concurrent_rsvp.attended_marked_at = _current_ist_datetime()
-            if feedback_text:
-                concurrent_rsvp.feedback_text = feedback_text
-            db.commit()
-        elif (
-            concurrent_rsvp.attended_marked_at is None
-            or concurrent_rsvp.attendance_role != attendance_role
-            or (feedback_text and not concurrent_rsvp.feedback_text)
-        ):
-            concurrent_rsvp.attendance_role = attendance_role
-            if concurrent_rsvp.attended_marked_at is None:
-                concurrent_rsvp.attended_marked_at = _current_ist_datetime()
-            if feedback_text and not concurrent_rsvp.feedback_text:
-                concurrent_rsvp.feedback_text = feedback_text
-            db.commit()
-
-        return {
-            "status": "success",
-            "event_id": event_id,
-            "rsvp_id": concurrent_rsvp.id,
-            "attendance_role": attendance_role,
-            "action": "registered_and_marked_attended",
-            "message": "Registered and attendance marked successfully",
-        }
+    # Built before the commit, which would make every attribute reload.
+    result = {
+        "status": "success",
+        "event_id": event_id,
+        "event_title": event.title,
+        "collect_feedback": bool(event.collect_feedback),
+        "rsvp_id": rsvp.id,
+        "attendance_role": attendance_role,
+        "action": action,
+        "message": message,
+    }
+    db.commit()
+    return result

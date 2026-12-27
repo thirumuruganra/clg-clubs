@@ -1051,9 +1051,9 @@ const ClubsDashboard = () => {
   });
 
   const getAttendanceRoleLabel = (attendanceRole) => {
-    if (attendanceRole === 'CLUB_MEMBER') return 'Member';
+    if (attendanceRole === 'CLUB_MEMBER') return 'Club Member';
     if (attendanceRole === 'VOLUNTEER') return 'Volunteer';
-    return 'Student';
+    return 'Participant';
   };
 
   const sortAttendanceRows = (rsvpList) => {
@@ -1436,23 +1436,16 @@ const ClubsDashboard = () => {
       return e;
     }));
 
-    const results = await Promise.allSettled(
-      toUpdate.map((r) =>
-        fetch(`${API}/api/rsvp/rsvps/${r.id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ attended: newStatus })
-        }).then((res) => { if (!res.ok) throw new Error('API Error'); })
-      )
-    );
-
-    const failedIds = new Set();
-    results.forEach((result, i) => {
-      if (result.status === 'rejected') failedIds.add(toUpdate[i].id);
-    });
-
-    if (failedIds.size > 0) {
-      console.error(`Failed to update attendance for ${failedIds.size} record(s)`);
+    try {
+      const res = await fetch(`${API}/api/rsvp/events/${rsvpModal.event.id}/bulk-attendance`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rsvp_ids: toUpdate.map((r) => r.id), attended: newStatus })
+      });
+      if (!res.ok) throw new Error('API Error');
+    } catch (e) {
+      console.error('Failed to update attendance:', e);
+      const failedIds = new Set(toUpdate.map((r) => r.id));
       setRsvpModal(prev => ({
         ...prev,
         rsvps: prev.rsvps.map(r => failedIds.has(r.id) ? { ...r, attended: !newStatus } : r)
@@ -2298,7 +2291,7 @@ const ClubsDashboard = () => {
                     ? `${rsvpModal.workforce.length} Assigned Workers`
                     : `${rsvpModal.rsvps.length} Attendance Records`}
                   {rsvpModal.tab === 'attendance' && (
-                    <span> &middot; {rsvpModal.rsvps.filter((rsvp) => getAttendanceRoleLabel(rsvp.attendance_role) === 'Student').length} Student Attendees</span>
+                    <span> &middot; {rsvpModal.rsvps.filter((rsvp) => getAttendanceRoleLabel(rsvp.attendance_role) === 'Participant').length} Student Attendees</span>
                   )}
                 </p>
               </div>
@@ -2460,7 +2453,7 @@ const ClubsDashboard = () => {
                                 <td className="px-4 py-3 font-bold text-slate-800 dark:text-white">{worker.name || worker.email || '-'}</td>
                                 <td className="px-4 py-3">
                                   <StatusBadge tone={worker.role === 'CLUB_MEMBER' ? 'info' : 'neutral'}>
-                                    {worker.role === 'CLUB_MEMBER' ? 'Member' : 'Volunteer'}
+                                    {getAttendanceRoleLabel(worker.role)}
                                   </StatusBadge>
                                 </td>
                                 <td className="px-4 py-3">{calculateYear(worker.batch, worker.degree, worker.register_number)}</td>

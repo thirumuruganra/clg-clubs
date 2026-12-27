@@ -149,7 +149,7 @@ const EventRedirect = () => {
 
   if (!eventId) return <Navigate to="/" replace />;
 
-  if (loading) return null;
+  if (loading && !user) return null;
 
   if (user) {
     const target = user.role === 'CLUB_ADMIN' || user.managed_club_id ? '/club/calendar' : '/student/calendar';

@@ -40,8 +40,13 @@ if not DATABASE_URL.startswith("postgresql"):
         "DATABASE_URL must point to PostgreSQL (use postgresql:// or postgresql+psycopg2://)."
     )
 
+# Also the size of the request gate in main.py. Every gated request can hold one
+# connection, so the two must stay equal. The production plan allows 20, and every
+# worker process gets its own pool, so the Procfile runs exactly one.
+DB_POOL_SIZE = 15
+
 try:
-    engine = create_engine(DATABASE_URL, pool_pre_ping=True)
+    engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_size=DB_POOL_SIZE, max_overflow=0)
     # Quick test to verify connection
     with engine.connect() as conn:
         pass

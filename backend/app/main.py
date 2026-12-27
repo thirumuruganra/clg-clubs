@@ -6,10 +6,11 @@ from sqlalchemy.orm import Session
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.middleware.sessions import SessionMiddleware
-from app.database import engine, Base, get_db
+from app.database import DB_POOL_SIZE, engine, Base, get_db
 from app.routers import auth, users, events, clubs, rsvp, follow
 from app.core.rate_limit import InMemoryRateLimitMiddleware, RateLimitRule
 from app.utils.common import parse_csv_env, is_production_environment, require_env
+import asyncio
 import os
 from pathlib import Path
 from dotenv import load_dotenv
@@ -71,6 +72,38 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         return response
 
 
+class RequestGateMiddleware:
+    """Let only DB_POOL_SIZE database-backed requests run at once; the rest wait here.
+
+    Without it, requests holding a connection wait for a worker thread while every
+    worker thread waits for a connection, and nothing moves until the pool times out.
+    """
+
+    # /e/ is the only route outside /api that opens a database session.
+    PATHS = ("/api/", "/e/")
+
+    def __init__(self, app) -> None:
+        self.app = app
+        self._slots = asyncio.Semaphore(DB_POOL_SIZE)
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or not scope["path"].startswith(self.PATHS):
+            await self.app(scope, receive, send)
+            return
+
+        # Read the body before taking a slot, so a slow phone or upload can't hold one.
+        messages = [await receive()]
+        while messages[-1].get("more_body"):
+            messages.append(await receive())
+        messages.reverse()
+
+        async def replay():
+            return messages.pop() if messages else await receive()
+
+        async with self._slots:
+            await self.app(scope, replay, send)
+
+
 class ImmutableStaticFiles(StaticFiles):
     async def get_response(self, path: str, scope):
         response = await super().get_response(path, scope)
@@ -99,10 +132,14 @@ if session_same_site not in {"lax", "strict", "none"}:
 if session_same_site == "none" and not app_is_production:
     session_same_site = "lax"
 
+# Innermost middleware: rate-limited requests never wait for a slot, and gated
+# responses still get CORS and security headers.
+app.add_middleware(RequestGateMiddleware)
+
 app.add_middleware(
     InMemoryRateLimitMiddleware,
     rules=[
-        RateLimitRule(path_prefix="/api/auth/callback", limit=20, window_seconds=60, methods=frozenset({"GET"})),
+        RateLimitRule(path_prefix="/api/auth/callback", limit=300, window_seconds=60, methods=frozenset({"GET"})),
         RateLimitRule(path_prefix="/api/users/", limit=120, window_seconds=60, methods=frozenset({"GET", "PUT", "PATCH"})),
         RateLimitRule(path_prefix="/api/follow/users/", limit=80, window_seconds=60, methods=frozenset({"GET"})),
         RateLimitRule(path_prefix="/api/rsvp/events/", limit=100, window_seconds=60, methods=frozenset({"GET", "DELETE"})),

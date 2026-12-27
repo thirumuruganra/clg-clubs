@@ -351,7 +351,7 @@ def create_event(event: EventCreate, db: Session = Depends(get_db), current_user
 
 
 @router.post("/{event_id}/poster")
-async def upload_event_poster(
+def upload_event_poster(
     event_id: UUID,
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
@@ -360,7 +360,7 @@ async def upload_event_poster(
     """Upload or replace an event poster in Supabase Storage bucket."""
     event = _require_admin_owned_event(event_id, db, current_user)
 
-    file_bytes = await file.read()
+    file_bytes = file.file.read()
     if not file_bytes:
         raise HTTPException(status_code=400, detail="Poster file is empty")
 
@@ -393,7 +393,7 @@ async def upload_event_poster(
 
 
 @router.post("/{event_id}/payment-qr")
-async def upload_event_payment_qr(
+def upload_event_payment_qr(
     event_id: UUID,
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
@@ -402,7 +402,7 @@ async def upload_event_payment_qr(
     """Upload or replace an event payment QR in Supabase Storage bucket."""
     event = _require_admin_owned_event(event_id, db, current_user)
 
-    file_bytes = await file.read()
+    file_bytes = file.file.read()
     if not file_bytes:
         raise HTTPException(status_code=400, detail="Payment QR file is empty")
 
@@ -668,15 +668,16 @@ def add_event_workforce_member(
     if student.role != "STUDENT":
         raise HTTPException(status_code=422, detail="Only students can be assigned")
 
-    if payload.role == WORKFORCE_ROLE_MEMBER:
-        is_club_member = (
-            db.query(ClubMember)
-            .filter(ClubMember.club_id == event.club_id, ClubMember.user_id == payload.user_id)
-            .first()
-            is not None
-        )
-        if not is_club_member:
-            raise HTTPException(status_code=422, detail="User must be a club member for CLUB_MEMBER role")
+    is_club_member = (
+        db.query(ClubMember)
+        .filter(ClubMember.club_id == event.club_id, ClubMember.user_id == payload.user_id)
+        .first()
+        is not None
+    )
+    if payload.role == WORKFORCE_ROLE_MEMBER and not is_club_member:
+        raise HTTPException(status_code=422, detail="User must be a club member for CLUB_MEMBER role")
+    if payload.role == WORKFORCE_ROLE_VOLUNTEER and is_club_member:
+        raise HTTPException(status_code=422, detail="Club members cannot be volunteers. Assign them as a club member instead.")
 
     existing_assignment = (
         db.query(EventWorker)

@@ -1,9 +1,16 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth-context';
+import { fetchJsonWithRetry } from '../lib/fetchJsonWithRetry';
 
 const API = '';
 const FEEDBACK_MAX_LENGTH = 100;
+
+const checkinRequest = (eventId, body) => [`${API}/api/rsvp/events/${eventId}/attendance/checkin`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+}];
 
 const StudentAttendanceCheckin = () => {
   const { user, loading } = useAuth();
@@ -11,12 +18,10 @@ const StudentAttendanceCheckin = () => {
   const eventId = params.get('event_id');
   const qrCode = params.get('qr');
 
-  const [eventLoading, setEventLoading] = useState(true);
-  const [eventInfo, setEventInfo] = useState(null);
+  // status: 'sending' | 'retrying' | 'marked' | 'failed'
+  const [checkin, setCheckin] = useState({ status: 'sending' });
+  const [run, setRun] = useState(0);
   const [feedbackText, setFeedbackText] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
   const [feedbackDone, setFeedbackDone] = useState(false);
   const [feedbackSubmitting, setFeedbackSubmitting] = useState(false);
   const [feedbackError, setFeedbackError] = useState('');
@@ -37,46 +42,12 @@ const StudentAttendanceCheckin = () => {
     return `Your attendance is marked successfully as a ${roleLabel}.`;
   };
 
-  const canAttemptCheckin = useMemo(() => {
-    return Boolean(user && eventId && qrCode);
-  }, [user, eventId, qrCode]);
-
-  const submitCheckin = async () => {
-    setSubmitting(true);
-    setError('');
-    setSuccess('');
-
-    try {
-      const res = await fetch(`${API}/api/rsvp/events/${eventId}/attendance/checkin`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ qr_code: qrCode }),
-      });
-
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.detail || 'Unable to mark attendance.');
-      }
-
-      const data = await res.json();
-      setSuccess(buildSuccessMessage(data.action, data.attendance_role));
-    } catch (err) {
-      setError(err.message || 'Unable to mark attendance.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   const submitFeedback = async (feedbackValue) => {
     setFeedbackSubmitting(true);
     setFeedbackError('');
 
     try {
-      const res = await fetch(`${API}/api/rsvp/events/${eventId}/attendance/checkin`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ qr_code: qrCode, feedback: feedbackValue }),
-      });
+      const res = await fetch(...checkinRequest(eventId, { qr_code: qrCode, feedback: feedbackValue }));
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -91,41 +62,35 @@ const StudentAttendanceCheckin = () => {
     }
   };
 
+  // Attendance is marked the moment the QR is scanned; feedback (if the event
+  // collects it) is a separate, optional follow-up shown after. Depends on the
+  // user's id because the user object is replaced each time it is refetched.
+  const userId = user?.id;
   useEffect(() => {
-    if (!canAttemptCheckin) {
-      setEventLoading(false);
-      return;
-    }
+    if (!userId || !eventId || !qrCode) return undefined;
 
-    let cancelled = false;
-
-    const loadEventThenCheckin = async () => {
-      setEventLoading(true);
-
-      try {
-        const eventRes = await fetch(`${API}/api/events/${eventId}?user_id=${user.id}`);
-        if (eventRes.ok) {
-          const eventData = await eventRes.json();
-          if (!cancelled) setEventInfo(eventData);
-        }
-      } finally {
-        if (!cancelled) setEventLoading(false);
+    const controller = new AbortController();
+    const { signal } = controller;
+    const [url, options] = checkinRequest(eventId, { qr_code: qrCode });
+    // Safe to repeat: a second check-in never duplicates attendance.
+    void fetchJsonWithRetry(url, { ...options, signal, onRetry: () => setCheckin({ status: 'retrying' }) }).then((result) => {
+      if (signal.aborted) return;
+      if (result?.ok) {
+        setCheckin({ status: 'marked', data: result.data });
+        return;
       }
+      const fallback = result ? 'Unable to mark attendance.' : 'The server is busy or your connection dropped.';
+      const detail = result?.data?.detail;
+      setCheckin({ status: 'failed', error: typeof detail === 'string' ? detail : fallback });
+    });
 
-      // Attendance is marked the moment the QR is scanned; feedback (if the
-      // event collects it) is a separate, optional follow-up shown after.
-      if (!cancelled) {
-        await submitCheckin();
-      }
-    };
+    return () => controller.abort();
+  }, [userId, eventId, qrCode, run]);
 
-    void loadEventThenCheckin();
-
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canAttemptCheckin, eventId, qrCode, user]);
+  const handleRetry = () => {
+    setCheckin({ status: 'sending' });
+    setRun((previous) => previous + 1);
+  };
 
   const handleFeedbackSubmit = (e) => {
     e.preventDefault();
@@ -134,7 +99,7 @@ const StudentAttendanceCheckin = () => {
     void submitFeedback(trimmedFeedback);
   };
 
-  const showFeedbackPrompt = Boolean(eventInfo?.collect_feedback) && Boolean(success) && !feedbackDone;
+  const showFeedbackPrompt = Boolean(checkin.data?.collect_feedback) && !feedbackDone;
 
   const renderBody = () => {
     if (!eventId || !qrCode) {
@@ -145,7 +110,7 @@ const StudentAttendanceCheckin = () => {
       );
     }
 
-    if (loading) {
+    if (loading && !user) {
       return <p className="text-sm text-text-secondary dark:text-text-dark-secondary">Checking your account...</p>;
     }
 
@@ -176,43 +141,37 @@ const StudentAttendanceCheckin = () => {
 
     return (
       <div className="space-y-4">
-        {eventInfo?.title && (
-          <p className="text-sm text-text-secondary dark:text-text-dark-secondary">
-            Event: <span className="font-semibold text-slate-800 dark:text-white">{eventInfo.title}</span>
-          </p>
-        )}
-
-        {eventLoading && (
-          <div className="flex items-center gap-2 text-sm text-text-secondary dark:text-text-dark-secondary">
+        {(checkin.status === 'sending' || checkin.status === 'retrying') && (
+          <div role="status" className="flex items-center gap-2 text-sm text-text-secondary dark:text-text-dark-secondary">
             <span className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></span>
-            Loading event...
+            {checkin.status === 'sending' ? 'Marking your attendance...' : 'Not marked yet. Trying again, keep this page open...'}
           </div>
         )}
 
-        {!eventLoading && submitting && (
-          <div className="flex items-center gap-2 text-sm text-text-secondary dark:text-text-dark-secondary">
-            <span className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></span>
-            Marking your attendance...
+        {checkin.status === 'failed' && (
+          <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-500">
+            <p className="text-base font-bold">Attendance NOT marked</p>
+            <p>{checkin.error}</p>
           </div>
         )}
 
-        {error && (
-          <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-500">
-            {error}
-          </div>
-        )}
-
-        {success && (
-          <div className="rounded-xl border border-green-500/30 bg-green-500/10 px-4 py-3 text-sm text-green-600 dark:text-green-400">
-            {success}
-          </div>
+        {checkin.status === 'marked' && (
+          <>
+            <p className="text-sm text-text-secondary dark:text-text-dark-secondary">
+              Event: <span className="font-semibold text-slate-800 dark:text-white">{checkin.data.event_title}</span>
+            </p>
+            <div role="status" className="rounded-xl border border-green-500/30 bg-green-500/10 px-4 py-3 text-sm text-green-600 dark:text-green-400">
+              <p className="text-base font-bold">Attendance marked</p>
+              <p>{buildSuccessMessage(checkin.data.action, checkin.data.attendance_role)}</p>
+            </div>
+          </>
         )}
 
         {showFeedbackPrompt && (
           <form onSubmit={handleFeedbackSubmit} className="space-y-3">
             <div>
               <label htmlFor="attendance-feedback" className="mb-1 block text-sm font-semibold text-slate-800 dark:text-white">
-                Share quick feedback to complete check-in
+                Your attendance is already marked. Feedback is optional.
               </label>
               <textarea
                 id="attendance-feedback"
@@ -259,23 +218,25 @@ const StudentAttendanceCheckin = () => {
           </div>
         )}
 
-        {!showFeedbackPrompt && (
+        {!showFeedbackPrompt && (checkin.status === 'marked' || checkin.status === 'failed') && (
           <div className="flex flex-wrap gap-3">
+            {checkin.status === 'failed' && (
+              <button
+                type="button"
+                onClick={handleRetry}
+                className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white hover:bg-primary/90 transition-colors"
+              >
+                <span className="material-symbols-outlined text-[18px]">refresh</span>
+                Tap to retry
+              </button>
+            )}
             <Link
               to="/student/dashboard"
-              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white hover:bg-primary/90 transition-colors"
+              className="inline-flex items-center gap-2 rounded-lg border border-border-subtle px-4 py-2 text-sm font-bold text-slate-700 transition-colors hover:bg-surface-muted dark:border-border-strong dark:text-white dark:hover:bg-border-strong"
             >
               <span className="material-symbols-outlined text-[18px]">dashboard</span>
               Go to Dashboard
             </Link>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="inline-flex items-center gap-2 rounded-lg border border-border-subtle px-4 py-2 text-sm font-bold text-slate-700 transition-colors hover:bg-surface-muted dark:border-border-strong dark:text-white dark:hover:bg-border-strong"
-            >
-              <span className="material-symbols-outlined text-[18px]">refresh</span>
-              Retry
-            </button>
           </div>
         )}
       </div>
