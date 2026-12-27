@@ -7,7 +7,7 @@ from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 from app.database import engine, Base, get_db
-from app.routers import auth, users, events, clubs, rsvp, follow, internal
+from app.routers import auth, users, events, clubs, rsvp, follow
 from app.core.rate_limit import InMemoryRateLimitMiddleware, RateLimitRule
 from app.utils.common import parse_csv_env, is_production_environment, require_env
 import os
@@ -147,7 +147,6 @@ app.include_router(events.router, prefix="/api/events", tags=["events"])
 app.include_router(clubs.router, prefix="/api/clubs", tags=["clubs"])
 app.include_router(rsvp.router, prefix="/api/rsvp", tags=["rsvp"])
 app.include_router(follow.router, prefix="/api/follow", tags=["follow"])
-app.include_router(internal.router, prefix="/api/internal", tags=["internal"])
 
 
 @app.get("/e/{code}", include_in_schema=False)

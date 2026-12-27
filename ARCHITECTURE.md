@@ -187,9 +187,9 @@ Core entities:
 
 ### Poster Cleanup Flow
 
-1. A daily GitHub Actions workflow calls `POST /api/internal/cleanup-posters`, authenticated with a constant-time-compared `X-Internal-Cron-Secret` header.
-2. The endpoint runs per-club poster retention, keeping the newest `EVENT_POSTER_MAX_PER_CLUB` and deleting older ones.
-3. This replaces the previous inline cleanup on upload and on dyno boot, neither of which was a real periodic sweep.
+1. After a poster upload is committed, the backend enforces retention for that event's club, keeping the newest `EVENT_POSTER_MAX_PER_CLUB` posters by upload time and deleting older ones.
+2. A failed cleanup is logged and does not fail the upload; the next upload for that club retries it.
+3. There is no scheduled sweep, because a club's poster count only grows on upload.
 
 ## Production Serving Model
 
@@ -204,5 +204,4 @@ This keeps the frontend and backend on the same origin in production, which simp
 ## CI/CD and Scheduled Jobs
 
 - `.github/workflows/heroku-deploy.yml` auto-deploys to Heroku on push to `main`: builds the frontend via the `postbuild` script (renamed from Heroku's implicit `heroku-postbuild` hook ahead of a future host migration), force-commits the built static output, then pushes to Heroku using the Heroku CLI git credential helper (`HEROKU_API_KEY`).
-- `.github/workflows/supabase-keepalive.yml` runs daily and lists the Supabase storage bucket, preventing the free-tier project from auto-pausing after 7 days of inactivity.
-- The poster cleanup cron workflow calls the internal cleanup endpoint; see Poster Cleanup Flow above.
+- `.github/workflows/supabase-keepalive.yml` runs daily and lists the Supabase storage bucket, preventing the free-tier project from auto-pausing after 7 days of inactivity. It also re-enables itself on each run, because GitHub disables schedules in public repos after 60 days without repo activity.
