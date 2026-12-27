@@ -294,6 +294,7 @@ const ClubsDashboard = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [createError, setCreateError] = useState('');
   const [tableError, setTableError] = useState('');
+  const [imageUploadError, setImageUploadError] = useState('');
   const [rsvpError, setRsvpError] = useState('');
   const [paymentFeedback, setPaymentFeedback] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -591,14 +592,12 @@ const ClubsDashboard = () => {
         const createdEvent = await res.json();
         const assetUploadErrors = await saveEventImages(createdEvent.id, {
           posterFile: newPoster.file,
-          paymentQrFile: newPaymentQr.file,
+          paymentQrFile: newEvent.is_paid ? newPaymentQr.file : null,
         });
 
         resetCreateEventForm();
         setCreateError('');
-        if (assetUploadErrors.length) {
-          setTableError(`Event created, but asset upload failed: ${assetUploadErrors.join(' ')}`);
-        }
+        setImageUploadError(assetUploadErrors.join(' '));
         void fetchData();
         setActiveTab('dashboard');
       } else {
@@ -631,9 +630,7 @@ const ClubsDashboard = () => {
 
   const handleEventUpdated = (assetUploadErrors) => {
     setEditEvent(null);
-    if (assetUploadErrors.length) {
-      setTableError(`Event updated, but asset upload failed: ${assetUploadErrors.join(' ')}`);
-    }
+    setImageUploadError(assetUploadErrors.join(' '));
     void fetchData();
   };
 
@@ -1383,6 +1380,15 @@ const ClubsDashboard = () => {
           </div>
         )}
 
+        {imageUploadError ? (
+          <div className="relative mx-4 mt-4 lg:mx-8">
+            <Toast tone="error" title="Event saved, but an image was not updated. Edit the event to try again." description={imageUploadError} className="pr-14" />
+            <IconButton ariaLabel="Dismiss message" size="sm" className="absolute right-2 top-2" onClick={() => setImageUploadError('')}>
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+            </IconButton>
+          </div>
+        ) : null}
+
         {/* Content Area */}
         {activeTab === 'events' ? (
           <Suspense fallback={<DashboardTabFallback className="p-0" />}>
@@ -1395,6 +1401,7 @@ const ClubsDashboard = () => {
                 onOpenCreateModal={(date) => {
                   setNewEvent({ ...EMPTY_EVENT_FORM, start_time: date, end_time: new Date(date.getTime() + 60 * 60 * 1000) });
                   newPoster.reset();
+                  newPaymentQr.reset();
                   setCreateError('');
                   setActiveTab('create-event');
                 }}
