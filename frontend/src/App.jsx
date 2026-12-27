@@ -53,12 +53,32 @@ function LoadingRouteFallback() {
   );
 }
 
+function ServerUnreachable() {
+  return (
+    <main role="alert" className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-surface-canvas px-6 text-center">
+      <h1 className="type-page-title text-balance text-text-primary sm:text-4xl">Could not reach the server</h1>
+      <p className="type-body max-w-md text-pretty text-text-secondary">
+        It is busy or your connection dropped. If you scanned an attendance QR, you are NOT marked yet.
+      </p>
+      <button
+        type="button"
+        onClick={() => window.location.reload()}
+        className="h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-primary/90"
+      >
+        Tap to retry
+      </button>
+    </main>
+  );
+}
+
 function ProtectedRoute({ children, allowRoles }) {
-  const { loading, user } = useAuth();
+  const { loading, unreachable, user } = useAuth();
   const location = useLocation();
 
   if (loading && !user) return <LoadingRouteFallback />;
-  if (!user) return <Navigate to="/login" replace />;
+  // Stay on this URL, so a scanned QR link is still here to retry.
+  if (!user && unreachable) return <ServerUnreachable />;
+  if (!user) return <Navigate to={`/login?next=${encodeURIComponent(`${location.pathname}${location.search}`)}`} replace />;
   if (allowRoles?.length && !allowRoles.includes(user.role)) {
     return <Navigate to="/" replace />;
   }
@@ -69,10 +89,26 @@ function ProtectedRoute({ children, allowRoles }) {
   return children;
 }
 
+// `next` comes from the URL, so anyone can set it. Only follow it to a page on this site.
+function getSafeNext(locationSearch) {
+  try {
+    const next = new URLSearchParams(locationSearch).get('next') || '';
+    const { origin, pathname, search, hash } = new URL(next, window.location.origin);
+    // Same origin is not enough: `/.//evil.com` resolves to the path `//evil.com`.
+    if (!next || origin !== window.location.origin || !/^\/(?!\/)/.test(pathname)) return null;
+    return `${pathname}${search}${hash}`;
+  } catch {
+    return null;
+  }
+}
+
 function PublicRoute({ children }) {
   const { loading, user } = useAuth();
+  const location = useLocation();
 
   if (user) {
+    const next = getSafeNext(location.search);
+    if (next) return <Navigate to={next} replace />;
     const homePath = user.role === 'CLUB_ADMIN' ? '/club/dashboard' : '/student/dashboard';
     return <Navigate to={homePath} replace />;
   }
