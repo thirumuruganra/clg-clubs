@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, contains_eager, joinedload
 from sqlalchemy.dialects.postgresql import insert
 from app.database import get_db
 from app.models.rsvp import RSVP
@@ -13,8 +13,7 @@ from app.core.audit import log_security_event
 from app.core.security import get_current_user
 from app.services.club_admin_access import require_club_admin_access
 from app.utils.academic_year import calculate_year_label, calculate_year_rank
-from datetime import datetime, timezone
-from zoneinfo import ZoneInfo
+from app.utils.common import current_ist_datetime
 from typing import Optional, List
 from uuid import UUID
 
@@ -36,7 +35,6 @@ class BulkAttendanceUpdate(BaseModel):
     attended: bool
 
 
-IST_TZ = ZoneInfo("Asia/Kolkata")
 WORKFORCE_ROLE_MEMBER = "CLUB_MEMBER"
 WORKFORCE_ROLE_VOLUNTEER = "VOLUNTEER"
 ATTENDANCE_ROLE_PRIORITY = {
@@ -44,11 +42,6 @@ ATTENDANCE_ROLE_PRIORITY = {
     RSVP.ATTENDANCE_ROLE_VOLUNTEER: 1,
     RSVP.ATTENDANCE_ROLE_PARTICIPANT: 2,
 }
-
-
-def _current_ist_datetime() -> datetime:
-    """Return current time in IST as a naive datetime for DB storage."""
-    return datetime.now(timezone.utc).astimezone(IST_TZ).replace(tzinfo=None)
 
 
 def _verify_admin_owns_event(event_id: UUID, db: Session, current_user: User) -> Event:
@@ -113,7 +106,7 @@ def _set_attendance(event: Event, rsvps: list[RSVP], attended: bool, roles: dict
         else:
             rsvp.attendance_role = roles.get(rsvp.user_id, RSVP.ATTENDANCE_ROLE_PARTICIPANT)
             if not rsvp.attended or rsvp.attended_marked_at is None:
-                rsvp.attended_marked_at = _current_ist_datetime()
+                rsvp.attended_marked_at = current_ist_datetime()
         rsvp.attended = attended
 
 
@@ -258,11 +251,13 @@ def get_event_rsvps(
 
 @router.get("/rsvps/me/activity")
 def get_user_activity(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    """Get all attended events for the current user."""
+    """Get all attended events for the current user with the role they had at each, newest event first."""
     rsvps = (
         db.query(RSVP)
-        .options(joinedload(RSVP.event).joinedload(Event.club))
+        .join(RSVP.event)
+        .options(contains_eager(RSVP.event).joinedload(Event.club))
         .filter(RSVP.user_id == current_user.id, RSVP.attended == True)
+        .order_by(Event.start_time.desc(), Event.id)
         .all()
     )
 
@@ -273,6 +268,7 @@ def get_user_activity(db: Session = Depends(get_db), current_user: User = Depend
             "club_name": r.event.club.name if r.event.club else "Unknown Club",
             "start_time": r.event.start_time.isoformat() if r.event.start_time else None,
             "end_time": r.event.end_time.isoformat() if r.event.end_time else None,
+            "role": r.attendance_role or RSVP.ATTENDANCE_ROLE_PARTICIPANT,
         })
     return activities
 

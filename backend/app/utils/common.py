@@ -1,8 +1,16 @@
 import json
 import os
+from datetime import datetime
 from typing import Any, Iterable
+from zoneinfo import ZoneInfo
 
 NON_PRODUCTION_APP_ENVS = {"development", "dev", "local", "test", "testing"}
+IST_TZ = ZoneInfo("Asia/Kolkata")
+
+
+def current_ist_datetime() -> datetime:
+    """Current time in IST without a timezone, the way event start and end times are stored."""
+    return datetime.now(IST_TZ).replace(tzinfo=None)
 
 
 def safe_json_list(raw_value: Any) -> list[Any]:

@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from 'react';
+import { Button } from '../ui/button';
 import { SearchBar } from '../ui/search-bar';
+import { StatusBadge } from '../ui/status-badge';
 import { Switch } from '../ui/switch';
 import { Toast } from '../ui/toast';
 import { ActionToast } from '../ui/action-toast';
@@ -7,6 +9,7 @@ import { RosterTable } from '../ui/roster-table';
 
 const ClubMembersTab = ({
   members,
+  activeEventCount,
   membersLoading,
   membersError,
   calculateYear,
@@ -32,6 +35,7 @@ const ClubMembersTab = ({
   studentYearOptions,
 }) => {
   const [memberQuery, setMemberQuery] = useState('');
+  const [activeOnly, setActiveOnly] = useState(false);
 
   const yearRank = { I: 1, II: 2, III: 3, IV: 4, V: 5, Alumni: 6, '-': 7 };
 
@@ -45,7 +49,7 @@ const ClubMembersTab = ({
         )
       : members;
 
-    return [...matched].sort((left, right) => {
+    return matched.filter((member) => !activeOnly || member.is_active).sort((left, right) => {
       const leftYear = yearRank[calculateYear(left.batch, left.degree, left.register_number)] ?? 7;
       const rightYear = yearRank[calculateYear(right.batch, right.degree, right.register_number)] ?? 7;
       if (leftYear !== rightYear) return rightYear - leftYear;
@@ -54,9 +58,10 @@ const ClubMembersTab = ({
       const rightName = String(right.name || right.email || '').trim();
       return leftName.localeCompare(rightName, undefined, { sensitivity: 'base' });
     });
-  }, [members, memberQuery, calculateYear]);
+  }, [members, memberQuery, activeOnly, calculateYear]);
 
   const visibleMembers = filteredMembers.length;
+  const activeMembers = members.filter((member) => member.is_active).length;
 
   return (
     <div className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-7 xl:p-8">
@@ -67,10 +72,14 @@ const ClubMembersTab = ({
             <h1 className="mt-3 font-display text-2xl font-bold text-white sm:text-3xl">Club Members</h1>
             <p className="mt-2 max-w-2xl text-sm text-white/82 sm:text-base">Students currently part of your club operations and execution team.</p>
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:gap-3">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
             <div className="rounded-xl border border-white/15 bg-black/24 px-3 py-2 text-center text-white backdrop-blur-sm sm:px-4 sm:py-3">
               <p className="font-display text-xl font-bold leading-none sm:text-2xl">{members.length}</p>
               <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.13em] text-white/75">Total</p>
+            </div>
+            <div className="rounded-xl border border-white/15 bg-black/24 px-3 py-2 text-center text-white backdrop-blur-sm sm:px-4 sm:py-3">
+              <p className="font-display text-xl font-bold leading-none sm:text-2xl">{activeMembers}</p>
+              <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.13em] text-white/75">Active</p>
             </div>
             <div className="rounded-xl border border-white/15 bg-black/24 px-3 py-2 text-center text-white backdrop-blur-sm sm:px-4 sm:py-3">
               <p className="font-display text-xl font-bold leading-none sm:text-2xl">{visibleMembers}</p>
@@ -97,6 +106,23 @@ const ClubMembersTab = ({
           onChange={setMemberQuery}
           placeholder="Search members"
         />
+        {!membersLoading && !membersError && (
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Button
+              onClick={() => setActiveOnly((previous) => !previous)}
+              variant={activeOnly ? 'primary' : 'secondary'}
+              size="sm"
+              className="h-8 rounded-full border border-transparent px-3 text-xs font-semibold tracking-[0.08em]"
+              aria-pressed={activeOnly}
+            >
+              Active only
+            </Button>
+            <p className="text-sm text-text-secondary dark:text-text-dark-secondary">
+              Active members attended both of your last 2 finished events. Events with no attendance marked are skipped.
+              {activeEventCount < 2 && ` Nobody can be active yet: you have ${activeEventCount} of the 2 events needed.`}
+            </p>
+          </div>
+        )}
       </div>
 
       {membersError && (
@@ -110,7 +136,8 @@ const ClubMembersTab = ({
           <RosterTable
             rows={filteredMembers}
             calculateYear={calculateYear}
-            emptyMessage="No members match your search."
+            emptyMessage={activeOnly ? 'No active members to show.' : 'No members match your search.'}
+            renderBadge={(member) => (member.is_active ? <StatusBadge tone="success" className="mt-1">Active</StatusBadge> : null)}
             extraColumns={isClubHead ? [
               {
                 label: 'Admin Access',

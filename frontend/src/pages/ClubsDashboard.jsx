@@ -325,6 +325,7 @@ const ClubsDashboard = () => {
   const [followersError, setFollowersError] = useState('');
   const [followersLoaded, setFollowersLoaded] = useState(false);
   const [members, setMembers] = useState([]);
+  const [activeEventCount, setActiveEventCount] = useState(0);
   const [membersLoading, setMembersLoading] = useState(false);
   const [membersError, setMembersError] = useState('');
   const [membersLoaded, setMembersLoaded] = useState(false);
@@ -586,6 +587,7 @@ const ClubsDashboard = () => {
 
       const payload = await response.json();
       setMembers(Array.isArray(payload.members) ? payload.members : []);
+      setActiveEventCount(payload.active_event_count);
     } catch (err) {
       setMembers([]);
       setMembersError(err?.message || 'Could not load club members right now.');
@@ -1400,6 +1402,7 @@ const ClubsDashboard = () => {
         body: JSON.stringify({ attended: newStatus })
       });
       if (!res.ok) throw new Error('API Error');
+      setMembersLoaded(false); // attendance decides who is active
     } catch (e) {
       console.error('Failed to update attendance:', e);
       // Rollback on error
@@ -1443,6 +1446,7 @@ const ClubsDashboard = () => {
         body: JSON.stringify({ rsvp_ids: toUpdate.map((r) => r.id), attended: newStatus })
       });
       if (!res.ok) throw new Error('API Error');
+      setMembersLoaded(false); // attendance decides who is active
     } catch (e) {
       console.error('Failed to update attendance:', e);
       const failedIds = new Set(toUpdate.map((r) => r.id));
@@ -1853,6 +1857,7 @@ const ClubsDashboard = () => {
           <Suspense fallback={<DashboardTabFallback />}>
             <ClubMembersTab
               members={members}
+              activeEventCount={activeEventCount}
               membersLoading={membersLoading}
               membersError={membersError}
               calculateYear={calculateYear}

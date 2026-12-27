@@ -1,6 +1,6 @@
 import os
 import unittest
-from datetime import datetime, timedelta
+from datetime import timedelta
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
@@ -13,6 +13,7 @@ from app.models.club import Club
 from app.models.club_member import ClubMember
 from app.models.event import Event
 from app.models.user import User
+from app.utils.common import current_ist_datetime
 
 
 @unittest.skipUnless(os.getenv("DATABASE_URL"), "requires a real database connection")
@@ -49,17 +50,19 @@ class ApiTestCase(unittest.TestCase):
             self.db.flush()
         return user
 
-    def _add_event(self):
-        event = Event(
-            id=uuid4(),
-            club_id=self.club.id,
-            title="Test Event",
-            start_time=datetime.utcnow(),
-            end_time=datetime.utcnow() + timedelta(hours=2),
-            attendance_qr_code="qr-code",
-            attendance_qr_open=True,
-            collect_feedback=True,
-        )
+    def _add_event(self, **values):
+        now = current_ist_datetime()
+        event = Event(**{
+            "id": uuid4(),
+            "club_id": self.club.id,
+            "title": "Test Event",
+            "start_time": now,
+            "end_time": now + timedelta(hours=2),
+            "attendance_qr_code": "qr-code",
+            "attendance_qr_open": True,
+            "collect_feedback": True,
+            **values,
+        })
         self.db.add(event)
         self.db.flush()
         return event

@@ -116,7 +116,7 @@ The backend currently includes startup-time schema compatibility helpers in `app
 - Club creation and updates.
 - Club detail retrieval.
 - Club logo upload.
-- Club member management.
+- Club member management. A member is active if they attended both of the club's last 2 finished events, skipping events where nobody was marked.
 - Club-specific event listing.
 
 ### `follow`
@@ -141,7 +141,7 @@ The backend currently includes startup-time schema compatibility helpers in `app
 - Event RSVP list for admins.
 - Attendance marking.
 - Bulk payment updates.
-- Student attended-event activity history.
+- Student attended-event activity history, with the role held at each event (`rsvps.attendance_role`; empty means participant).
 
 ## Data Model
 
@@ -149,7 +149,7 @@ Core entities:
 
 - `User`: identity, role, profile details, joined clubs, interests, granted Google scopes.
 - `Club`: club metadata, admin ownership, logo, category, Instagram handle.
-- `Event`: event details, poster metadata, payment metadata, attendance QR state.
+- `Event`: event details, poster metadata, payment metadata, attendance QR state. Start and end times are stored as IST without a timezone, so compare them with `current_ist_datetime()` from `app/utils/common.py`, not UTC.
 - `RSVP`: event registration, attendance status, payment status.
 - `Follow`: student-to-club follow relationship.
 - `ClubMember`: student membership in a club.
