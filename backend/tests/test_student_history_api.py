@@ -52,8 +52,6 @@ class StudentHistoryApiTests(ApiTestCase):
 
     def test_joined_clubs_follow_membership_and_renames(self):
         student = self._add_user()
-        student.joined_clubs = '["Never A Member"]'
-        self.db.flush()
         joined = lambda: self._get(student, "/api/auth/me")["joined_clubs"]
         members = f"/api/clubs/{self.club.id}/members"
 
@@ -62,8 +60,21 @@ class StudentHistoryApiTests(ApiTestCase):
         self.assertEqual(joined(), ["Test Club"])
         self._send("PUT", self.admin, f"/api/clubs/{self.club.id}", {"name": "New Name"})
         self.assertEqual(joined(), ["New Name"])
+        self.assertEqual(self._get(student, f"/api/users/{student.id}")["joined_clubs"], ["New Name"])
         self._send("DELETE", self.admin, f"{members}/{student.id}", None)
         self.assertEqual(joined(), [])
+
+    def test_joined_clubs_are_sorted_without_repeats(self):
+        clubs = [Club(id=uuid4(), name=name, category="TECH", admin_id=self.admin.id) for name in ("zebra", " Robotics ", "robotics", "Alpha")]
+        self.db.add_all(clubs)
+        self.db.flush()
+        student = self._add_user()
+        self.db.add_all([ClubMember(club_id=club.id, user_id=student.id) for club in clubs])
+        self.db.flush()
+
+        joined = self._get(student, "/api/auth/me")["joined_clubs"]
+
+        self.assertEqual([name.lower() for name in joined], ["alpha", "robotics", "zebra"])
 
     # Clubs a user manages
 
@@ -164,9 +175,9 @@ class StudentHistoryApiTests(ApiTestCase):
         soon = self._add_event(start_time=now + timedelta(hours=1), end_time=now + timedelta(hours=2))
         self.db.add_all([RSVP(user_id=student.id, event_id=event.id) for event in (ended, soon)])
         self.db.flush()
-        before = self._get(self._add_user(), "/api/events/feed?type=recommended")
+        before = self._get(self._add_user(), "/api/events/feed")
 
-        feed = self._get(student, "/api/events/feed?type=recommended")
+        feed = self._get(student, "/api/events/feed")
         ids = {event["id"] for event in feed["events"]}
         self.assertNotIn(str(ended.id), ids)
         self.assertLessEqual({str(self.event.id), str(soon.id)}, ids)  # running, upcoming
@@ -174,7 +185,7 @@ class StudentHistoryApiTests(ApiTestCase):
         scores = {event["id"]: event["recommendation_score"] for event in feed["events"]}
         self.assertEqual(scores[str(self.event.id)], 0)  # no "starts soon" bonus once it has started
 
-        this_week = self._get(student, "/api/events/feed?type=recommended&starts_within_days=7")
+        this_week = self._get(student, "/api/events/feed?starts_within_days=7")
         week_ids = {event["id"] for event in this_week["events"]}
         self.assertIn(str(soon.id), week_ids)
         self.assertNotIn(str(self.event.id), week_ids)  # already started
@@ -182,7 +193,7 @@ class StudentHistoryApiTests(ApiTestCase):
         self._add_event(start_time=now - timedelta(hours=1))
         self._add_event(start_time=now + timedelta(days=7, hours=1), end_time=now + timedelta(days=8))
         self._add_event(start_time=now + timedelta(days=6, hours=23), end_time=now + timedelta(days=8))
-        after = self._get(student, "/api/events/feed?type=recommended")
+        after = self._get(student, "/api/events/feed")
         self.assertEqual(after["upcoming_week_count"], before["upcoming_week_count"] + 1)
 
     def test_recent_registrations_stay_on_utc(self):
@@ -190,7 +201,6 @@ class StudentHistoryApiTests(ApiTestCase):
         self.db.flush()
 
         self.assertEqual(self._get(self.admin, f"/api/events/{self.event.id}")["recent_activity"], 1)
-        self.assertEqual(self._get(self.admin, f"/api/events/{self.event.id}/activity")["recent_rsvps"], 1)
 
 
 if __name__ == "__main__":

@@ -1,48 +1,23 @@
 import React from 'react';
 import DatePicker from './LazyDatePicker';
 import { Button } from '../ui/button';
-import { FieldMessage } from '../ui/field-message';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Textarea } from '../ui/textarea';
 import { Toast } from '../ui/toast';
 import { FileDropzone } from '../ui/file-dropzone';
+import { EVENT_CATEGORIES, submitOnEnter } from '../../lib/eventForm';
+import { DescriptionWordCount, EventCheckbox } from './event-form-fields';
 
 const CreateEventTab = ({
   createError,
   newEvent,
   setNewEvent,
   handleCreateEvent,
-  handleCreateFormKeyDown,
   creating,
-  creatingPoster,
-  creatingPaymentQr,
-  DESCRIPTION_WORD_LIMIT,
-  countWords,
-  isDescriptionTooLong,
   setActiveTab,
-  isCreatePosterDragActive,
-  isCreatePaymentQrDragActive,
-  handlePosterDragEnter,
-  handlePosterDragOver,
-  handlePosterDragLeave,
-  handlePosterDrop,
-  createPosterDragCounterRef,
-  createPaymentQrDragCounterRef,
-  setIsCreatePosterDragActive,
-  setIsCreatePaymentQrDragActive,
-  setNewPosterFile,
-  setNewPosterPreview,
-  setNewPaymentQrFile,
-  setNewPaymentQrPreview,
-  setCreateError,
-  newPosterInputRef,
-  newPaymentQrInputRef,
-  setPosterSelection,
-  newPosterFile,
-  newPosterPreview,
-  newPaymentQrFile,
-  newPaymentQrPreview,
+  poster,
+  paymentQr,
 }) => {
   return (
     <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
@@ -66,7 +41,7 @@ const CreateEventTab = ({
           </div>
         </div>
 
-        <form onSubmit={handleCreateEvent} onKeyDown={handleCreateFormKeyDown} className="space-y-5">
+        <form onSubmit={handleCreateEvent} onKeyDown={submitOnEnter} className="space-y-5">
           {createError ? <Toast tone="error" title="Unable to create event" description={createError} /> : null}
 
           <section className="feature-card space-y-4 p-5 sm:p-6">
@@ -83,9 +58,7 @@ const CreateEventTab = ({
                 placeholder="Describe the event..."
                 rows={3}
               />
-              <FieldMessage className="mt-1" tone={isDescriptionTooLong(newEvent.description) ? 'error' : 'neutral'}>
-                {countWords(newEvent.description)}/{DESCRIPTION_WORD_LIMIT} words
-              </FieldMessage>
+              <DescriptionWordCount description={newEvent.description} />
             </div>
             <div>
               <Label className="mb-1 block text-xs" htmlFor="create-event-keywords">Keywords (comma separated)</Label>
@@ -103,14 +76,7 @@ const CreateEventTab = ({
                 <DatePicker
                   selected={newEvent.start_time}
                   onChange={(date) => setNewEvent((previous) => ({ ...previous, start_time: date }))}
-                  showTimeInput
-                  dateFormat="dd MMM yyyy, h:mm aa"
                   placeholderText="Select start date and time"
-                  className="modern-datetime-input w-full"
-                  calendarClassName="modern-datepicker-calendar"
-                  popperClassName="modern-datepicker-popper"
-                  popperPlacement="bottom-start"
-                  required
                 />
               </div>
               <div>
@@ -118,22 +84,15 @@ const CreateEventTab = ({
                 <DatePicker
                   selected={newEvent.end_time}
                   onChange={(date) => setNewEvent((previous) => ({ ...previous, end_time: date }))}
-                  showTimeInput
-                  dateFormat="dd MMM yyyy, h:mm aa"
                   placeholderText="Select end date and time"
                   minDate={newEvent.start_time || undefined}
-                  className="modern-datetime-input w-full"
-                  calendarClassName="modern-datepicker-calendar"
-                  popperClassName="modern-datepicker-popper"
-                  popperPlacement="bottom-start"
-                  required
                 />
               </div>
             </div>
             <div>
               <Label className="mb-2 block text-xs text-text-secondary dark:text-text-dark-secondary">Category Tag</Label>
               <div className="flex gap-3">
-                {[{ label: 'Tech', value: 'TECH', icon: 'computer' }, { label: 'Non-Tech', value: 'NON_TECH', icon: 'palette' }].map((tag) => (
+                {EVENT_CATEGORIES.map((tag) => (
                   <button key={tag.value} type="button" onClick={() => setNewEvent((previous) => ({ ...previous, tag: tag.value }))}
                     className={`flex flex-1 items-center justify-center rounded-xl border py-2 text-sm font-medium transition-all ${
                       newEvent.tag === tag.value
@@ -163,27 +122,22 @@ const CreateEventTab = ({
             <div>
               <Label className="mb-1 block text-xs text-text-secondary dark:text-text-dark-secondary">Event Poster (JPEG/PNG/WebP, up to 2 MB after compression)</Label>
               <FileDropzone
-                dragActive={isCreatePosterDragActive}
-                onDragEnter={(event) => handlePosterDragEnter(event, setIsCreatePosterDragActive, createPosterDragCounterRef)}
-                onDragOver={handlePosterDragOver}
-                onDragLeave={(event) => handlePosterDragLeave(event, setIsCreatePosterDragActive, createPosterDragCounterRef)}
-                onDrop={(event) => handlePosterDrop(event, setIsCreatePosterDragActive, createPosterDragCounterRef, setNewPosterFile, setNewPosterPreview, setCreateError)}
-                inputRef={newPosterInputRef}
-                onSelectFile={(file) => setPosterSelection(file, setNewPosterFile, setNewPosterPreview, setCreateError)}
-                fileName={newPosterFile?.name}
+                {...poster.dropzoneProps}
                 buttonLabel="Choose Poster"
               />
-              {newPosterPreview && (
+              {poster.preview && (
                 <div className="mt-3 aspect-4/5 w-full max-w-52 overflow-hidden rounded-lg border border-border-subtle bg-[#0f1720] dark:border-border-strong">
-                  <img src={newPosterPreview} alt="Poster preview" className="h-full w-full object-cover" />
+                  <img src={poster.preview} alt="Poster preview" className="h-full w-full object-cover" />
                 </div>
               )}
             </div>
 
-            <div className="mb-2 flex items-center gap-2">
-              <input type="checkbox" id="is_paid" checked={newEvent.is_paid || false} onChange={(event) => setNewEvent((previous) => ({ ...previous, is_paid: event.target.checked }))} className="size-4 cursor-pointer rounded-full border border-border-subtle bg-surface-muted text-primary focus:ring-2 focus:ring-primary" />
-              <Label htmlFor="is_paid" className="text-sm">This is a paid event</Label>
-            </div>
+            <EventCheckbox
+              id="is_paid"
+              label="This is a paid event"
+              checked={newEvent.is_paid}
+              onChange={(checked) => setNewEvent((previous) => ({ ...previous, is_paid: checked }))}
+            />
 
             {newEvent.is_paid && (
               <div className="space-y-4 rounded-lg border border-border-subtle bg-surface-canvas/70 p-4 dark:border-border-strong dark:bg-surface-canvas/35">
@@ -210,35 +164,30 @@ const CreateEventTab = ({
                 <div>
                   <Label className="mb-1 block text-xs text-text-secondary dark:text-text-dark-secondary">Payment QR (Optional)</Label>
                   <FileDropzone
-                    dragActive={isCreatePaymentQrDragActive}
-                    onDragEnter={(event) => handlePosterDragEnter(event, setIsCreatePaymentQrDragActive, createPaymentQrDragCounterRef)}
-                    onDragOver={handlePosterDragOver}
-                    onDragLeave={(event) => handlePosterDragLeave(event, setIsCreatePaymentQrDragActive, createPaymentQrDragCounterRef)}
-                    onDrop={(event) => handlePosterDrop(event, setIsCreatePaymentQrDragActive, createPaymentQrDragCounterRef, setNewPaymentQrFile, setNewPaymentQrPreview, setCreateError, 'Payment QR')}
-                    inputRef={newPaymentQrInputRef}
-                    onSelectFile={(file) => setPosterSelection(file, setNewPaymentQrFile, setNewPaymentQrPreview, setCreateError, 'Payment QR')}
-                    fileName={newPaymentQrFile?.name}
+                    {...paymentQr.dropzoneProps}
                     buttonLabel="Choose Payment QR"
                     buttonIcon="qr_code_2"
                     hint="or drag and drop a QR image here"
                   />
-                  {newPaymentQrPreview && (
+                  {paymentQr.preview && (
                     <div className="mt-3 w-full max-w-40 overflow-hidden rounded-lg border border-border-subtle bg-white dark:border-border-strong dark:bg-[#0f1720]">
-                      <img src={newPaymentQrPreview} alt="Payment QR preview" className="h-full w-full object-contain" />
+                      <img src={paymentQr.preview} alt="Payment QR preview" className="h-full w-full object-contain" />
                     </div>
                   )}
                 </div>
               </div>
             )}
 
-            <div className="mb-2 flex items-center gap-2">
-              <input type="checkbox" id="collect_feedback" checked={newEvent.collect_feedback || false} onChange={(event) => setNewEvent((previous) => ({ ...previous, collect_feedback: event.target.checked }))} className="size-4 cursor-pointer rounded-full border border-border-subtle bg-surface-muted text-primary focus:ring-2 focus:ring-primary" />
-              <Label htmlFor="collect_feedback" className="text-sm">Collect feedback from attendees</Label>
-            </div>
+            <EventCheckbox
+              id="collect_feedback"
+              label="Collect feedback from attendees"
+              checked={newEvent.collect_feedback}
+              onChange={(checked) => setNewEvent((previous) => ({ ...previous, collect_feedback: checked }))}
+            />
           </section>
 
-          <Button type="submit" disabled={creating || creatingPoster || creatingPaymentQr} className="h-12 w-full text-sm font-semibold">
-            {creating ? 'Publishing...' : creatingPoster || creatingPaymentQr ? 'Uploading assets...' : 'Publish Event'}
+          <Button type="submit" disabled={creating} className="h-12 w-full text-sm font-semibold">
+            {creating ? 'Publishing...' : 'Publish Event'}
           </Button>
         </form>
       </div>

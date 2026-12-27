@@ -11,8 +11,6 @@ import { EmptyState } from '../components/ui/empty-state';
 import { Skeleton } from '../components/ui/skeleton';
 import { Toast } from '../components/ui/toast';
 
-const API = '';
-
 const categoryFilters = [
   { label: 'All Clubs', value: 'all' },
   { label: 'Following', value: 'following' },
@@ -35,7 +33,7 @@ const StudentClubs = () => {
 
     setLoadingClubs(true);
     try {
-      const res = await fetch(`${API}/api/clubs/`);
+      const res = await fetch('/api/clubs/');
       if (res.ok) {
         setClubs(await res.json());
       }
@@ -67,7 +65,7 @@ const StudentClubs = () => {
   const handleFollow = async (clubId) => {
     setFollowError('');
     try {
-      const res = await fetch(`${API}/api/follow/clubs/${clubId}/follow`, { method: 'POST' });
+      const res = await fetch(`/api/follow/clubs/${clubId}/follow`, { method: 'POST' });
       if (res.ok) {
         setClubFollowState(clubId, true);
       } else {
@@ -83,7 +81,7 @@ const StudentClubs = () => {
   const handleUnfollow = async (clubId) => {
     setFollowError('');
     try {
-      const res = await fetch(`${API}/api/follow/clubs/${clubId}/follow`, { method: 'DELETE' });
+      const res = await fetch(`/api/follow/clubs/${clubId}/follow`, { method: 'DELETE' });
       if (res.ok) {
         setClubFollowState(clubId, false);
       }

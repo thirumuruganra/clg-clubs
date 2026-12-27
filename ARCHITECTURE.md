@@ -50,8 +50,9 @@ The frontend is a React 19 SPA built with Vite.
 - `frontend/src/App.jsx` defines route structure, lazy-loads pages, and protects role-based routes.
 - `AuthProvider` loads the authenticated user and exposes auth state to the app.
 - `frontend/src/pages/` contains the route-level screens for students and club admins.
-- `frontend/src/components/` contains reusable UI and feature-specific components, including shared pieces pulled out of page-level duplication: `components/event/event-payment-info.jsx` and `event-detail-panel.jsx` (event modal body), `components/ui/roster-table.jsx` (member/follower list), and `components/ui/file-dropzone.jsx` / `club-logo-dropzone.jsx` with `lib/useLogoUpload.js` (drag-drop upload).
+- `frontend/src/components/` contains reusable UI and feature-specific components, including shared pieces pulled out of page-level duplication: `components/event/event-payment-info.jsx` and `event-detail-panel.jsx` (event modal body), `components/ui/roster-table.jsx` (member/follower list), and `components/ui/file-dropzone.jsx` / `club-logo-dropzone.jsx` with `lib/useImagePicker.js` (choose, drag-drop, check and preview an image).
 - `frontend/src/lib/utils.js` holds small cross-page helpers (`getPersonInitial`, `eventMatchesSearch`, `formatEventMonthDay`).
+- `frontend/src/lib/eventForm.js` holds what the create form (`CreateEventTab.jsx`) and the edit dialog (`EditEventModal.jsx`) share: validation, the request body, and the poster and payment QR requests.
 
 ### Frontend Route Groups
 
@@ -73,7 +74,7 @@ The backend is a FastAPI application organized around routers, models, and servi
 - `app/database.py` creates the SQLAlchemy engine and session factory for PostgreSQL.
 - `app/routers/` groups API endpoints by domain.
 - `app/models/` defines SQLAlchemy entities.
-- `app/services/` contains business logic for storage, payload shaping, authorization helpers, and membership synchronization.
+- `app/services/` contains business logic for storage, payload shaping, and authorization helpers.
 - `app/services/event_queries.py` is a shared query builder (`event_rows_query()`, plus search/filter/sort helpers) used by every event/club/follow listing endpoint. It carries the club join and RSVP counts as correlated scalar subqueries so listings run in 1-3 queries regardless of row count, instead of one extra query per row.
 - `app/core/` contains security, storage, audit, and rate-limiting infrastructure.
 
@@ -86,8 +87,8 @@ The backend is a FastAPI application organized around routers, models, and servi
 - JWT cookie authentication.
 - GZip compression.
 - Baseline security headers (X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy, CSP, HSTS in production) set on every response, including error pages.
-- Rate limiting for sensitive routes, event/club create, and file-upload endpoints. In-memory sliding window per process today (`REDIS_URL` unset, no Redis add-on provisioned) — correct only as long as production runs a single dyno/worker, since state isn't shared across processes. Code supports switching to a Redis-backed sliding window by setting `REDIS_URL`, with fail-open if Redis becomes unreachable. Logged-in requests are counted per user (only when the JWT verifies), so a crowd behind one campus IP is not throttled. Everyone else is counted by IP, taken from the last `X-Forwarded-For` entry: Heroku's router appends the real address, while clients can fake the earlier entries.
-- Request gate (`RequestGateMiddleware`): at most `DB_POOL_SIZE` (15, `app/database.py`) `/api/` and `/e/` requests run at once and the rest queue. The connection pool has the same size and no overflow, so a request inside the gate always gets a connection. Keep the two equal, and gate any new route that uses the database.
+- Rate limiting for sensitive routes, event/club create, and file-upload endpoints. In-memory sliding window per process — correct only as long as production runs a single dyno/worker, since state isn't shared across processes. Logged-in requests are counted per user (only when the JWT verifies), so a crowd behind one campus IP is not throttled. Everyone else is counted by IP, taken from the last `X-Forwarded-For` entry: Heroku's router appends the real address, while clients can fake the earlier entries.
+- Request gate (`RequestGateMiddleware`): at most `DB_POOL_SIZE` (15, `app/database.py`) `/api/` and `/e/` requests run at once and the rest queue. The connection pool has the same size and no overflow, so a request inside the gate always gets a connection. Keep the two equal, and gate any new route that uses the database. The Procfile sets `--workers 1`: Heroku's Python buildpack defaults `WEB_CONCURRENCY` to 2 on a 512 MB dyno, and two pools of 15 would exceed the 20-connection database limit.
 - SPA fallback routing for the built frontend.
 
 ### Runtime Schema Compatibility
@@ -108,7 +109,7 @@ At startup `create_all()` creates missing tables. It never adds columns or index
 
 - Student profile read and update.
 - Interest selection.
-- Joined club projection updates.
+- Joined clubs, read live from club memberships.
 - Student directory endpoints for club member assignment.
 
 ### `clubs`
@@ -149,7 +150,7 @@ At startup `create_all()` creates missing tables. It never adds columns or index
 
 Core entities:
 
-- `User`: identity, role, profile details, joined clubs, interests, granted Google scopes.
+- `User`: identity, role, profile details, interests, granted Google scopes.
 - `Club`: club metadata, admin ownership, logo, category, Instagram handle, motto, department, student and faculty coordinators (one name per line).
 - `ClubPhoto`: a club page photo, deleted with its club.
 - `Event`: event details, poster metadata, payment metadata, attendance QR state. Start and end times are stored as IST without a timezone, so compare them with `current_ist_datetime()` from `app/utils/common.py`, not UTC.

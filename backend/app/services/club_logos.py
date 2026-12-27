@@ -14,7 +14,7 @@ def _build_object_path(club: Club) -> str:
     return f"club_logos/club-{club.id}/logo"
 
 
-def replace_club_logo(club: Club, file_bytes: bytes, content_type: str) -> dict[str, str]:
+def replace_club_logo(club: Club, file_bytes: bytes) -> None:
     normalized_type = validate_image_bytes(file_bytes, MAX_LOGO_BYTES, ALLOWED_LOGO_MIME_TYPES, "Logo")
 
     new_object_path = _build_object_path(club)
@@ -29,8 +29,3 @@ def replace_club_logo(club: Club, file_bytes: bytes, content_type: str) -> dict[
             pass
 
     club.logo_url = new_public_url
-
-    return {
-        "logo_url": new_public_url,
-        "logo_storage_path": new_object_path,
-    }

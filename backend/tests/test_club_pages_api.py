@@ -243,7 +243,7 @@ class ClubPhotoTests(ClubPageTestCase):
 class ClearEventFieldTests(ApiTestCase):
     def setUp(self):
         super().setUp()
-        patcher = patch("app.services.event_posters.delete_storage_object")
+        patcher = patch("app.services.event_images.delete_storage_object")
         self.delete_file = patcher.start()
         self.addCleanup(patcher.stop)
         self.saved = {"image_url": "https://x/poster", "payment_link": "https://x/pay", "location": "Hall", "tag": "TECH"}

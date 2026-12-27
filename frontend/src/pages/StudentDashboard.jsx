@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth-context';
 import calendarImage from '../assets/event-calendar.webp';
@@ -6,6 +6,7 @@ import StudentSidebar from '../components/student-dashboard/StudentSidebar';
 import AppShell from '../components/layout/AppShell';
 import AppTopBar from '../components/layout/AppTopBar';
 import { Button } from '../components/ui/button';
+import { Dropdown } from '../components/ui/dropdown';
 import { EmptyState } from '../components/ui/empty-state';
 import { Skeleton } from '../components/ui/skeleton';
 import { Toast } from '../components/ui/toast';
@@ -16,8 +17,6 @@ import StudentDashboardEventCardSkeleton from '../components/student-dashboard/S
 import { Reveal } from '../components/ui/reveal';
 import { fetchJsonWithRetry } from '../lib/fetchJsonWithRetry';
 import { warmPosterCacheForEvents } from '../lib/utils';
-
-const API = '';
 
 const FILTER_OPTIONS = [
   { value: 'all', label: 'All' },
@@ -50,8 +49,6 @@ const StudentDashboard = () => {
   const [loadingActivities, setLoadingActivities] = useState(true);
   const [actionError, setActionError] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [sortOpen, setSortOpen] = useState(false);
-  const sortMenuRef = useRef(null);
 
   // Debounce the search box so it doesn't refetch on every keystroke; filter
   // chips and sort still refetch immediately since they're discrete clicks.
@@ -64,13 +61,13 @@ const StudentDashboard = () => {
     if (!user?.id) return;
     setLoadingEvents(true);
     try {
-      const params = new URLSearchParams({ type: 'recommended', user_id: user.id, sort: sortMode });
+      const params = new URLSearchParams({ user_id: user.id, sort: sortMode });
       if (debouncedSearchQuery.trim()) params.set('search', debouncedSearchQuery.trim());
       if (activeFilter === 'TECH' || activeFilter === 'NON_TECH') params.set('tag', activeFilter);
       if (activeFilter === 'paid') params.set('is_paid', 'true');
       if (activeFilter === 'week') params.set('starts_within_days', '7');
 
-      const result = await fetchJsonWithRetry(`${API}/api/events/feed?${params.toString()}`, { signal });
+      const result = await fetchJsonWithRetry(`/api/events/feed?${params.toString()}`, { signal });
       if (signal?.aborted) return;
       if (result?.ok) {
         const { data } = result;
@@ -92,7 +89,7 @@ const StudentDashboard = () => {
   const fetchActivities = useCallback(async () => {
     setLoadingActivities(true);
     try {
-      const res = await fetch(`${API}/api/rsvp/rsvps/me/activity`);
+      const res = await fetch('/api/rsvp/rsvps/me/activity');
       if (res.ok) {
         setActivities(await res.json());
       }
@@ -116,36 +113,12 @@ const StudentDashboard = () => {
     return () => controller.abort();
   }, [user, loading, navigate, fetchEvents, fetchActivities]);
 
-  useEffect(() => {
-    if (!sortOpen) return undefined;
-
-    const handlePointerDown = (event) => {
-      if (sortMenuRef.current && !sortMenuRef.current.contains(event.target)) {
-        setSortOpen(false);
-      }
-    };
-
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        setSortOpen(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [sortOpen]);
-
   const handleRSVP = async (eventId, isRegistered) => {
     setActionError('');
     setPendingRsvpId(eventId);
     try {
       const method = isRegistered ? 'DELETE' : 'POST';
-      const res = await fetch(`${API}/api/rsvp/events/${eventId}/rsvp`, { method });
+      const res = await fetch(`/api/rsvp/events/${eventId}/rsvp`, { method });
       if (res.ok) {
         await fetchEvents();
       } else {
@@ -174,7 +147,6 @@ const StudentDashboard = () => {
 
   const name = user?.name || 'Student';
   const currentDate = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  const selectedSortLabel = SORT_OPTIONS.find((option) => option.value === sortMode)?.label || 'Recommended';
 
   const sidebarNode = <StudentSidebar mobileMenuOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />;
 
@@ -249,49 +221,15 @@ const StudentDashboard = () => {
                   <label htmlFor="event-sort" className="type-label text-text-secondary dark:text-text-dark-secondary">
                     Sort
                   </label>
-                  <div className="relative">
-                    <div ref={sortMenuRef} className="relative">
-                      <button
-                        id="event-sort"
-                        type="button"
-                        aria-haspopup="listbox"
-                        aria-expanded={sortOpen}
-                        aria-label="Sort events"
-                        onClick={() => setSortOpen((previous) => !previous)}
-                        className="interactive-press inline-flex h-11 min-w-42 items-center justify-between rounded-full border border-primary/45 bg-surface-panel px-4 text-sm font-bold text-text-primary shadow-soft-sm transition-colors hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 dark:bg-surface-elevated dark:text-white"
-                      >
-                        <span>{selectedSortLabel}</span>
-                        <span className={`material-symbols-outlined text-[18px] text-text-secondary transition-transform dark:text-text-dark-secondary ${sortOpen ? 'rotate-180' : ''}`}>
-                          expand_more
-                        </span>
-                      </button>
-
-                      {sortOpen ? (
-                        <div className="absolute right-0 z-60 mt-2 w-44 overflow-hidden rounded-xl border border-border-subtle bg-surface-panel shadow-soft-lg dark:border-border-strong dark:bg-surface-elevated">
-                          <ul role="listbox" aria-labelledby="event-sort" className="py-1">
-                            {SORT_OPTIONS.map((option) => (
-                              <li key={option.value} role="none">
-                                <button
-                                  type="button"
-                                  role="option"
-                                  aria-selected={sortMode === option.value}
-                                  onClick={() => {
-                                    setSortMode(option.value);
-                                    setSortOpen(false);
-                                  }}
-                                  className={`flex w-full items-center px-3 py-2 text-left text-sm font-semibold transition-colors ${sortMode === option.value
-                                    ? 'bg-primary/18 text-primary dark:bg-primary/24'
-                                    : 'text-text-primary hover:bg-surface-muted dark:text-white dark:hover:bg-border-strong/55'}`}
-                                >
-                                  {option.label}
-                                </button>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      ) : null}
-                    </div>
-                  </div>
+                  <Dropdown
+                    id="event-sort"
+                    ariaLabel="Sort events"
+                    value={sortMode}
+                    onChange={setSortMode}
+                    options={SORT_OPTIONS}
+                    buttonClassName="interactive-press h-11 min-w-42 rounded-full border-primary/45 px-4 font-bold hover:border-primary/60 focus-visible:ring-primary/30"
+                    menuClassName="left-auto right-0 z-60 mt-2 w-44 [&_button]:font-semibold [&_span]:leading-5"
+                  />
                 </div>
               </div>
             </div>

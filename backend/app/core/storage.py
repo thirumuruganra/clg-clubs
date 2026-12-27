@@ -4,16 +4,6 @@ from urllib.parse import quote, unquote
 import httpx
 
 
-def is_supabase_storage_configured() -> bool:
-    return all(
-        [
-            os.getenv("SUPABASE_URL", "").strip(),
-            os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip(),
-            os.getenv("SUPABASE_STORAGE_BUCKET", "").strip(),
-        ]
-    )
-
-
 def _get_storage_config() -> tuple[str, str, str]:
     supabase_url = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
     service_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()

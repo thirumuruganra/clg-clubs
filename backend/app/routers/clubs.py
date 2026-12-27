@@ -13,11 +13,10 @@ from app.models.user import User
 from app.schemas import ClubCreate, ClubMemberAdminAccessUpdate, ClubMemberCreate, ClubUpdate
 from app.core.security import get_current_user, get_optional_user
 from app.services.club_admin_access import require_club_admin_access, require_club_head
-from app.services.club_logos import MAX_LOGO_BYTES, replace_club_logo
+from app.services.club_logos import replace_club_logo
 from app.services.club_photos import add_club_photo, remove_club_photo
 from app.services.event_queries import event_rows_query
-from app.services.membership_sync import sync_user_joined_clubs_projection
-from app.services.payloads import event_payload
+from app.services.payloads import event_payload, student_payload
 from app.utils.common import current_ist_datetime, normalize_text
 from uuid import UUID
 import httpx
@@ -138,6 +137,17 @@ def _active_members(club_id: UUID, db: Session) -> tuple[int, set[UUID]]:
     return ACTIVE_MEMBER_EVENTS, {row.user_id for row in attendees}
 
 
+def _member_payload(membership: ClubMember, student: User) -> dict:
+    return {
+        "id": membership.id,
+        "club_id": membership.club_id,
+        "user_id": membership.user_id,
+        "created_at": membership.created_at.isoformat() if membership.created_at else None,
+        **student_payload(student),
+        "is_delegated_admin": bool(membership.is_delegated_admin),
+    }
+
+
 @router.get("/{club_id}/members")
 def get_club_members(
     club_id: UUID,
@@ -155,31 +165,15 @@ def get_club_members(
     )
     active_event_count, active_user_ids = _active_members(club_id, db)
 
-    members = []
-    for membership, student in member_rows:
-        members.append(
-            {
-                "id": membership.id,
-                "club_id": membership.club_id,
-                "user_id": membership.user_id,
-                "created_at": membership.created_at.isoformat() if membership.created_at else None,
-                "name": student.name,
-                "email": student.email,
-                "picture": student.picture,
-                "department": student.department,
-                "degree": student.degree,
-                "batch": student.batch,
-                "register_number": student.register_number,
-                "is_delegated_admin": bool(membership.is_delegated_admin),
-                "is_active": membership.user_id in active_user_ids,
-            }
-        )
+    members = [
+        {**_member_payload(membership, student), "is_active": membership.user_id in active_user_ids}
+        for membership, student in member_rows
+    ]
 
     members.sort(key=lambda member: (normalize_text(member.get("name") or member.get("email")), str(member["user_id"])))
 
     return {
         "club_id": club_id,
-        "member_count": len(members),
         "active_event_count": active_event_count,
         "members": members,
     }
@@ -211,24 +205,11 @@ def add_club_member(
 
     membership = ClubMember(club_id=club_id, user_id=payload.user_id)
     db.add(membership)
-    sync_user_joined_clubs_projection(db, student)
-
     db.commit()
     db.refresh(membership)
 
     return {
-        "id": membership.id,
-        "club_id": membership.club_id,
-        "user_id": membership.user_id,
-        "created_at": membership.created_at.isoformat() if membership.created_at else None,
-        "name": student.name,
-        "email": student.email,
-        "picture": student.picture,
-        "department": student.department,
-        "degree": student.degree,
-        "batch": student.batch,
-        "register_number": student.register_number,
-        "is_delegated_admin": False,
+        **_member_payload(membership, student),
         "is_active": membership.user_id in _active_members(club_id, db)[1],
     }
 
@@ -251,7 +232,6 @@ def remove_club_member(
     if not membership:
         raise HTTPException(status_code=404, detail="Student is not a member of this club")
 
-    student = db.query(User).filter(User.id == user_id).first()
     db.delete(membership)
 
     club_event_ids = db.query(Event.id).filter(Event.club_id == club_id).subquery()
@@ -259,9 +239,6 @@ def remove_club_member(
         EventWorker.user_id == user_id,
         EventWorker.event_id.in_(club_event_ids),
     ).delete(synchronize_session=False)
-
-    if student:
-        sync_user_joined_clubs_projection(db, student)
 
     db.commit()
     return None
@@ -292,20 +269,7 @@ def set_club_member_admin_access(
 
     student = db.query(User).filter(User.id == user_id).first()
 
-    return {
-        "id": membership.id,
-        "club_id": membership.club_id,
-        "user_id": membership.user_id,
-        "created_at": membership.created_at.isoformat() if membership.created_at else None,
-        "name": student.name if student else None,
-        "email": student.email if student else None,
-        "picture": student.picture if student else None,
-        "department": student.department if student else None,
-        "degree": student.degree if student else None,
-        "batch": student.batch if student else None,
-        "register_number": student.register_number if student else None,
-        "is_delegated_admin": bool(membership.is_delegated_admin),
-    }
+    return _member_payload(membership, student)
 
 
 @router.post("/")
@@ -386,7 +350,7 @@ def upload_club_logo(
         raise HTTPException(status_code=400, detail="Logo file is empty")
 
     try:
-        logo_payload = replace_club_logo(club, file_bytes, file.content_type or "")
+        replace_club_logo(club, file_bytes)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except RuntimeError as exc:
@@ -403,9 +367,7 @@ def upload_club_logo(
     return {
         "status": "success",
         "club_id": club.id,
-        "logo_url": logo_payload["logo_url"],
-        "logo_storage_path": logo_payload["logo_storage_path"],
-        "max_size_bytes": MAX_LOGO_BYTES,
+        "logo_url": club.logo_url,
         "club": _club_payload(club, follower_count=follower_count, is_following=False),
     }
 

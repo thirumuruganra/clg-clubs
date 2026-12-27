@@ -4,8 +4,7 @@ from app.core.security import GOOGLE_CALENDAR_SCOPE
 from app.models.club import Club
 from app.models.club_member import ClubMember
 from app.models.user import User
-from app.services.membership_sync import get_user_membership_clubs, project_joined_club_names
-from app.utils.common import safe_json_list
+from app.utils.common import normalize_text, safe_json_list, unique_non_empty_strings
 
 
 MIN_INTERESTS = 3
@@ -25,7 +24,31 @@ def is_profile_complete(user: User) -> bool:
     return all((value or "").strip() for value in required) and len(safe_json_list(user.interests)) >= MIN_INTERESTS
 
 
-def user_profile_payload(user: User) -> dict:
+def student_payload(student: User) -> dict:
+    """What club admins see about a student in member, follower and event team lists."""
+    return {
+        "name": student.name,
+        "email": student.email,
+        "picture": student.picture,
+        "department": student.department,
+        "degree": student.degree,
+        "batch": student.batch,
+        "register_number": student.register_number,
+    }
+
+
+def _joined_club_names(user: User, db: Session) -> list[str]:
+    rows = (
+        db.query(Club.name)
+        .join(ClubMember, Club.id == ClubMember.club_id)
+        .filter(ClubMember.user_id == user.id)
+        .order_by(Club.name)
+        .all()
+    )
+    return sorted(unique_non_empty_strings(row.name for row in rows), key=normalize_text)
+
+
+def user_profile_payload(user: User, db: Session) -> dict:
     return {
         "id": user.id,
         "email": user.email,
@@ -37,7 +60,7 @@ def user_profile_payload(user: User) -> dict:
         "degree": user.degree,
         "register_number": user.register_number,
         "section": user.section,
-        "joined_clubs": safe_json_list(user.joined_clubs),
+        "joined_clubs": _joined_club_names(user, db),
         "interests": safe_json_list(user.interests),
     }
 
@@ -92,18 +115,14 @@ def event_payload(event, club, rsvp_count: int, **extra) -> dict:
 
 
 def auth_me_payload(user: User, db: Session) -> dict:
-    payload = user_profile_payload(user)
-    granted_scopes_list = safe_json_list(user.google_scopes)
+    payload = user_profile_payload(user, db)
     managed_clubs = _resolve_managed_clubs(user, db)
     payload.update(
         {
-            "google_scopes": granted_scopes_list,
-            "has_google_calendar_access": GOOGLE_CALENDAR_SCOPE in granted_scopes_list,
+            "has_google_calendar_access": GOOGLE_CALENDAR_SCOPE in safe_json_list(user.google_scopes),
             "managed_club_id": managed_clubs[0]["id"] if managed_clubs else None,
             "managed_clubs": managed_clubs,
             "profile_complete": is_profile_complete(user),
-            # Read live: the stored copy goes stale when a club is renamed, and some old rows were never corrected.
-            "joined_clubs": project_joined_club_names(get_user_membership_clubs(db, user.id)),
         }
     )
     return payload

@@ -118,14 +118,6 @@ default_cors_origins = [
     "http://127.0.0.1:5173",
 ]
 cors_allow_origins = parse_csv_env("CORS_ALLOW_ORIGINS", default_cors_origins)
-cors_allow_methods = parse_csv_env(
-    "CORS_ALLOW_METHODS",
-    ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-)
-cors_allow_headers = parse_csv_env(
-    "CORS_ALLOW_HEADERS",
-    ["Authorization", "Content-Type", "Accept", "X-CSRF-Token"],
-)
 app_is_production = is_production_environment()
 session_same_site = os.getenv("SESSION_SAMESITE", "lax").strip().lower()
 if session_same_site not in {"lax", "strict", "none"}:
@@ -159,8 +151,8 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_allow_origins,
     allow_credentials=True,
-    allow_methods=cors_allow_methods,
-    allow_headers=cors_allow_headers,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "Accept", "X-CSRF-Token"],
 )
 
 app.add_middleware(GZipMiddleware, minimum_size=1024)

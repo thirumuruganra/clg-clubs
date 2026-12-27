@@ -1,14 +1,9 @@
-from pydantic import BaseModel, NaiveDatetime, StringConstraints
+from pydantic import BaseModel, NaiveDatetime, StringConstraints, field_validator
 from typing import Annotated, Optional, List, Literal
 from datetime import datetime
 from uuid import UUID
 from urllib.parse import urlparse
 import re
-
-try:
-    from pydantic import field_validator
-except ImportError:  # pragma: no cover
-    from pydantic import validator as field_validator
 
 
 INSTAGRAM_HANDLE_PATTERN = re.compile(r"^[A-Za-z0-9._]{1,30}$")
@@ -180,7 +175,6 @@ class EventFeedbackEntryResponse(BaseModel):
 
 class EventFeedbackListResponse(BaseModel):
     event_id: UUID
-    feedback_count: int
     responses: List[EventFeedbackEntryResponse]
 
 

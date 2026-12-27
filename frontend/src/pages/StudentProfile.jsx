@@ -12,8 +12,6 @@ import { SearchBar } from '../components/ui/search-bar';
 import { Select } from '../components/ui/select';
 import { getEffectiveAcademicYear } from '../lib/academicYear';
 
-const API = '';
-
 const PREDEFINED_INTERESTS = [
   'AI',
   'Machine Learning',
@@ -158,7 +156,7 @@ const StudentProfile = () => {
       });
       setFieldErrors(EMPTY_FIELD_ERRORS);
       setSaveError('');
-      fetch(`${API}/api/clubs/`).then(r => r.json()).then(setClubs).catch(() => {});
+      fetch('/api/clubs/').then(r => r.json()).then(setClubs).catch(() => {});
     }
   }, [user, loading, navigate]);
 
@@ -219,7 +217,7 @@ const StudentProfile = () => {
     setClubSearch('');
     setClubSearchOpen(false);
     try {
-      const res = await fetch(`${API}/api/follow/clubs/${clubId}/follow`, { method: 'POST' });
+      const res = await fetch(`/api/follow/clubs/${clubId}/follow`, { method: 'POST' });
       if (res.ok) {
         setClubFollowState(clubId, true);
       } else {
@@ -234,7 +232,7 @@ const StudentProfile = () => {
   const handleUnfollowClub = async (clubId) => {
     setFollowError('');
     try {
-      const res = await fetch(`${API}/api/follow/clubs/${clubId}/follow`, { method: 'DELETE' });
+      const res = await fetch(`/api/follow/clubs/${clubId}/follow`, { method: 'DELETE' });
       if (res.ok) {
         setClubFollowState(clubId, false);
       } else {
@@ -303,7 +301,7 @@ const StudentProfile = () => {
 
     setSaving(true);
     try {
-      const res = await fetch(`${API}/api/users/${user.id}`, {
+      const res = await fetch(`/api/users/${user.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

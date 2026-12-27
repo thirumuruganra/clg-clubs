@@ -21,20 +21,18 @@ from app.schemas import EventCreate, EventUpdate, EventWorkforceCreate, EventFee
 from app.core.security import get_current_user, get_optional_user
 from app.services.authz_rules import resolve_personalization_user_id
 from app.services.club_admin_access import require_club_admin_access
-from app.services.event_posters import (
-    MAX_POSTER_BYTES,
+from app.services.event_images import (
     cleanup_event_poster_overflow,
-    replace_event_poster,
-    clear_event_poster,
+    clear_event_image,
+    replace_event_image,
 )
-from app.services.event_payment_qrs import replace_event_payment_qr, clear_event_payment_qr
 from app.services.event_queries import (
     apply_event_filters,
     apply_event_search,
     apply_event_sort,
     event_rows_query,
 )
-from app.services.payloads import event_payload
+from app.services.payloads import event_payload, student_payload
 from app.utils.common import current_ist_datetime, safe_json_list
 from datetime import datetime, timedelta
 from typing import Optional, List
@@ -125,13 +123,7 @@ def _serialize_event_worker(assignment: EventWorker, worker: User) -> dict:
         "user_id": assignment.user_id,
         "role": assignment.role,
         "created_at": assignment.created_at.isoformat() if assignment.created_at else None,
-        "name": worker.name,
-        "email": worker.email,
-        "picture": worker.picture,
-        "department": worker.department,
-        "degree": worker.degree,
-        "batch": worker.batch,
-        "register_number": worker.register_number,
+        **student_payload(worker),
         "section": worker.section,
     }
 
@@ -168,7 +160,6 @@ def get_all_events(search: Optional[str] = Query(None), db: Session = Depends(ge
 
 @router.get("/feed")
 def get_event_feed(
-    type: str = Query("following", pattern="^(following|discover|recommended)$"),
     user_id: Optional[UUID] = Query(None),
     search: Optional[str] = Query(None),
     tag: Optional[str] = Query(None, pattern="^(TECH|NON_TECH)$"),
@@ -181,10 +172,8 @@ def get_event_feed(
     current_user: User | None = Depends(get_optional_user),
 ):
     """
-    Get event feed.
-    - type=following: events from clubs the user follows
-    - type=discover: events from clubs the user does NOT follow
-    - type=recommended: ranked mixed feed by user interests + recency
+    Get event feed: events that have not ended, ranked by user interests + recency.
+    Anonymous callers get every event, soonest first.
     - sort (soonest/popular) is applied in SQL; the default "recommended"
       sort keeps the current Python scoring pass, unchanged.
     """
@@ -201,36 +190,15 @@ def get_event_feed(
         if user:
             interest_tokens = _normalize_user_interests(safe_json_list(user.interests))
 
-    empty_envelope = {"events": [], "total": 0, "upcoming_week_count": 0, "registered_count": 0}
-
     query = event_rows_query(db, personalization_user_id=personalization_user_id)
-
-    if not personalization_user_id:
-        # If no user_id, return all events chronologically.
-        query = apply_event_search(query, search)
-        query = apply_event_filters(query, tag=tag, is_paid=is_paid, starts_within_days=starts_within_days)
-        effective_sort = "soonest"
+    query = apply_event_search(query, search)
+    query = apply_event_filters(query, tag=tag, is_paid=is_paid, starts_within_days=starts_within_days)
+    if personalization_user_id:
+        query = query.filter(Event.end_time >= current_ist_datetime())
     else:
-        if type == "following":
-            if not followed_club_ids:
-                return empty_envelope
-            query = query.filter(Event.club_id.in_(followed_club_ids))
-            query = apply_event_search(query, search)
-            query = apply_event_filters(query, tag=tag, is_paid=is_paid, starts_within_days=starts_within_days)
-            effective_sort = "soonest"
-        elif type == "discover":
-            if followed_club_ids:
-                query = query.filter(~Event.club_id.in_(followed_club_ids))
-            query = apply_event_search(query, search)
-            query = apply_event_filters(query, tag=tag, is_paid=is_paid, starts_within_days=starts_within_days)
-            effective_sort = "soonest"
-        else:  # recommended
-            query = query.filter(Event.end_time >= current_ist_datetime())
-            query = apply_event_search(query, search)
-            query = apply_event_filters(query, tag=tag, is_paid=is_paid, starts_within_days=starts_within_days)
-            effective_sort = sort
+        sort = "soonest"
 
-    if effective_sort == "recommended":
+    if sort == "recommended":
         # Recommendation scoring only exists in Python, so fetch the full
         # filtered set, score-sort it, then slice for pagination.
         rows = query.all()
@@ -247,7 +215,7 @@ def get_event_feed(
             rows = rows[start: start + limit] if limit is not None else rows[start:]
     else:
         total = query.count()
-        sorted_query = apply_event_sort(query, effective_sort)
+        sorted_query = apply_event_sort(query, sort)
         if offset is not None:
             sorted_query = sorted_query.offset(offset)
         if limit is not None:
@@ -262,8 +230,7 @@ def get_event_feed(
         recommendation_score = 0.0
         if personalization_user_id:
             is_rsvped = row.personal_attended is not None
-            if type == "recommended":
-                recommendation_score = _calculate_recommendation_score(event, interest_tokens, is_from_followed_club)
+            recommendation_score = _calculate_recommendation_score(event, interest_tokens, is_from_followed_club)
 
         result.append(event_payload(
             event, club, rsvp_count,
@@ -372,7 +339,7 @@ def upload_event_poster(
         raise HTTPException(status_code=400, detail="Poster file is empty")
 
     try:
-        poster_payload = replace_event_poster(event, file_bytes, file.content_type or "")
+        image_url = replace_event_image(event, "poster", file_bytes)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except RuntimeError as exc:
@@ -393,9 +360,7 @@ def upload_event_poster(
     return {
         "status": "success",
         "event_id": event_id,
-        "image_url": poster_payload["image_url"],
-        "poster_storage_path": poster_payload["poster_storage_path"],
-        "max_size_bytes": MAX_POSTER_BYTES,
+        "image_url": image_url,
     }
 
 
@@ -414,7 +379,7 @@ def upload_event_payment_qr(
         raise HTTPException(status_code=400, detail="Payment QR file is empty")
 
     try:
-        qr_payload = replace_event_payment_qr(event, file_bytes, file.content_type or "")
+        payment_qr_url = replace_event_image(event, "payment_qr", file_bytes)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except RuntimeError as exc:
@@ -429,9 +394,7 @@ def upload_event_payment_qr(
     return {
         "status": "success",
         "event_id": event.id,
-        "payment_qr_url": qr_payload["payment_qr_url"],
-        "payment_qr_storage_path": qr_payload["payment_qr_storage_path"],
-        "max_size_bytes": qr_payload["max_size_bytes"],
+        "payment_qr_url": payment_qr_url,
     }
 
 
@@ -448,7 +411,7 @@ def delete_event_payment_qr(
         return {"status": "success", "event_id": event.id, "payment_qr_url": None}
 
     try:
-        clear_event_payment_qr(event)
+        clear_event_image(event, "payment_qr")
     except RuntimeError as exc:
         raise HTTPException(status_code=502, detail=f"Failed to delete payment QR: {exc}") from exc
 
@@ -496,13 +459,13 @@ def update_event(event_id: UUID, event_update: EventUpdate, db: Session = Depend
             pass
         elif not normalized_image_url:
             try:
-                clear_event_poster(event)
+                clear_event_image(event, "poster")
             except (RuntimeError, httpx.HTTPError) as exc:
                 raise HTTPException(status_code=502, detail=f"Failed to delete existing poster: {exc}") from exc
         else:
             if event.poster_storage_path:
                 try:
-                    clear_event_poster(event)
+                    clear_event_image(event, "poster")
                 except RuntimeError as exc:
                     raise HTTPException(status_code=502, detail=f"Failed to delete existing poster: {exc}") from exc
                 event.poster_deleted_at = None
@@ -543,7 +506,6 @@ def get_event_short_link(event_id: UUID, db: Session = Depends(get_db), current_
     return {
         "event_id": event.id,
         "short_code": event.short_code,
-        "short_url": f"{FRONTEND_CHECKIN_BASE_URL}/e/{event.short_code}",
     }
 
 
@@ -629,7 +591,6 @@ def get_event_feedback(event_id: UUID, db: Session = Depends(get_db), current_us
 
     return {
         "event_id": event.id,
-        "feedback_count": len(responses),
         "responses": responses,
     }
 
@@ -655,14 +616,9 @@ def get_event_workforce(event_id: UUID, db: Session = Depends(get_db), current_u
         )
     )
 
-    member_count = sum(1 for row in workers if row.get("role") == WORKFORCE_ROLE_MEMBER)
-    volunteer_count = sum(1 for row in workers if row.get("role") == WORKFORCE_ROLE_VOLUNTEER)
-
     return {
         "event_id": event_id,
         "club_id": event.club_id,
-        "member_count": member_count,
-        "volunteer_count": volunteer_count,
         "workers": workers,
     }
 
@@ -748,12 +704,12 @@ def delete_event(event_id: UUID, db: Session = Depends(get_db), current_user: Us
 
     if event.poster_storage_path or event.image_url:
         try:
-            clear_event_poster(event)
+            clear_event_image(event, "poster")
         except RuntimeError as exc:
             raise HTTPException(status_code=502, detail=f"Failed to delete event poster from storage: {exc}") from exc
     if event.payment_qr_storage_path or event.payment_qr_url:
         try:
-            clear_event_payment_qr(event)
+            clear_event_image(event, "payment_qr")
         except RuntimeError as exc:
             raise HTTPException(status_code=502, detail=f"Failed to delete payment QR from storage: {exc}") from exc
 
@@ -764,25 +720,3 @@ def delete_event(event_id: UUID, db: Session = Depends(get_db), current_user: Us
     db.commit()
 
     return {"status": "success", "message": "Event deleted"}
-
-
-@router.get("/{event_id}/activity")
-def get_event_activity(event_id: UUID, db: Session = Depends(get_db)):
-    """Get live activity for an event (RSVP count in the last hour)."""
-    event = db.query(Event).filter(Event.id == event_id).first()
-    if not event:
-        raise HTTPException(status_code=404, detail="Event not found")
-
-    one_hour_ago = datetime.utcnow() - timedelta(hours=1)
-    recent_count = db.query(RSVP).filter(
-        RSVP.event_id == event_id,
-        RSVP.created_at >= one_hour_ago
-    ).count()
-
-    total_count = db.query(RSVP).filter(RSVP.event_id == event_id).count()
-
-    return {
-        "event_id": event_id,
-        "recent_rsvps": recent_count,
-        "total_rsvps": total_count,
-    }

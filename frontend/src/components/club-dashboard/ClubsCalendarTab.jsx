@@ -9,8 +9,6 @@ import { SearchBar } from '../ui/search-bar';
 import { Skeleton } from '../ui/skeleton';
 import { EventDetailPanel } from '../event/event-detail-panel';
 
-const API = '';
-
 const SEARCH_FIELDS = ['title', 'description', 'tag'];
 
 const ClubsCalendarTab = ({
@@ -38,7 +36,7 @@ const ClubsCalendarTab = ({
 
   const fetchAllEvents = async () => {
     try {
-      const res = await fetch(`${API}/api/events/all`);
+      const res = await fetch('/api/events/all');
       if (res.ok) {
         const eventRows = await res.json();
         warmPosterCacheForEvents(eventRows);
@@ -53,7 +51,7 @@ const ClubsCalendarTab = ({
 
     try {
       setLoadingEventDetail(true);
-      const res = await fetch(`${API}/api/events/${eventId}?user_id=${user.id}`);
+      const res = await fetch(`/api/events/${eventId}?user_id=${user.id}`);
       if (res.ok) {
         const eventDetail = await res.json();
         warmPosterImageCache(eventDetail?.image_url);

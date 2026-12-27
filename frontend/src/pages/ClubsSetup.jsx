@@ -7,10 +7,8 @@ import { FieldMessage } from '../components/ui/field-message';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { ClubLogoDropzone } from '../components/ui/club-logo-dropzone';
-import { useLogoUpload } from '../lib/useLogoUpload';
+import { useLogoUpload } from '../lib/useImagePicker';
 import { getErrorMessage } from '../lib/utils';
-
-const API = '';
 
 const ClubsSetup = () => {
   const { user, loading, logout, refetchUser } = useAuth();
@@ -51,7 +49,7 @@ const ClubsSetup = () => {
         category: formData.category,
       };
 
-      const res = await fetch(`${API}/api/clubs/`, {
+      const res = await fetch('/api/clubs/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -115,15 +113,8 @@ const ClubsSetup = () => {
           ) : null}
           {/* Logo Upload Area */}
           <ClubLogoDropzone
-            dragActive={logo.dragActive}
-            onDragEnter={logo.handleDragEnter}
-            onDragOver={logo.handleDragOver}
-            onDragLeave={logo.handleDragLeave}
-            onDrop={logo.handleDrop}
-            inputRef={logo.inputRef}
-            onSelectFile={logo.setSelectedFile}
+            {...logo.dropzoneProps}
             previewSrc={logo.preview || user?.picture}
-            fileName={logo.file?.name}
             title="Upload Club Logo"
             description="If you skip upload, your Google profile picture will be used. JPG, PNG, WebP up to 2 MB."
             buttonLabel="Select File"

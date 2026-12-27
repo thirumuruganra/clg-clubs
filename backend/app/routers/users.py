@@ -161,7 +161,7 @@ def read_user(
         raise HTTPException(status_code=404, detail="User not found")
 
     log_security_event("authz.user_profile.read", actor_user_id=current_user.id, target_user_id=user_id)
-    return user_profile_payload(user)
+    return user_profile_payload(user, db)
 
 @router.put("/{user_id}")
 def update_user(
@@ -194,4 +194,4 @@ def update_user(
     db.refresh(user)
 
     log_security_event("authz.user_profile.updated", actor_user_id=current_user.id, target_user_id=user_id)
-    return user_profile_payload(user)
+    return user_profile_payload(user, db)
