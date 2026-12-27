@@ -41,7 +41,8 @@ if not DATABASE_URL.startswith("postgresql"):
     )
 
 # Also the size of the request gate in main.py. Every gated request can hold one
-# connection, so the two must stay equal. The production plan allows 20.
+# connection, so the two must stay equal. The production plan allows 20, and every
+# worker process gets its own pool, so the Procfile runs exactly one.
 DB_POOL_SIZE = 15
 
 try:
