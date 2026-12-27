@@ -21,9 +21,9 @@ const CreateEventTab = ({
 }) => {
   return (
     <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
-      <div className="mx-auto max-w-4xl">
-        <div className="dashboard-hero enter-rise-settle mb-8 p-6 sm:p-8 lg:mb-12">
-          <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="dashboard-hero hero-bleed hero-bleed-tab mb-8 py-6 sm:py-8 lg:mb-12">
+        <div className="enter-rise-settle relative z-10 mx-auto max-w-4xl">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <span className="kicker-label border-white/30 bg-white/10 text-white">Publishing Console</span>
               <h1 className="mt-4 font-display text-3xl font-bold text-white sm:text-4xl">Create New Event</h1>
@@ -33,14 +33,16 @@ const CreateEventTab = ({
               type="button"
               variant="secondary"
               onClick={() => setActiveTab('dashboard')}
-              className="w-full bg-white/12 text-white hover:bg-white/20 sm:w-auto"
+              className="w-full shrink-0 whitespace-nowrap bg-white/12 text-white hover:bg-white/20 sm:w-auto"
             >
               <span className="material-symbols-outlined icon-sm">arrow_back</span>
               Back to Overview
             </Button>
           </div>
         </div>
+      </div>
 
+      <div className="mx-auto max-w-4xl">
         <form onSubmit={handleCreateEvent} onKeyDown={submitOnEnter} className="space-y-4 sm:space-y-6">
           {createError ? <Toast tone="error" title="Unable to create event" description={createError} /> : null}
 

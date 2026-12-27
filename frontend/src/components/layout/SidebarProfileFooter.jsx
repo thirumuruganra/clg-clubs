@@ -20,7 +20,7 @@ const SidebarProfileFooter = ({
   const showAvatarImage = Boolean(normalizedAvatarUrl) && !avatarFailed;
 
   return (
-    <div className="flex items-center gap-2 rounded-xl border border-border-subtle bg-surface-panel p-1 transition-colors hover:bg-surface-muted dark:border-border-strong dark:bg-surface-elevated">
+    <div className="flex items-center gap-2 rounded-xl border border-border-subtle p-1 transition-colors hover:bg-surface-muted dark:border-border-strong">
       <button
         type="button"
         onClick={onProfileClick}

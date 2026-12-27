@@ -1303,7 +1303,7 @@ const ClubsDashboard = () => {
   }, [studentResults]);
 
   if ((!user && loading) || loadingData) return (
-    <div className="flex min-h-dvh items-center justify-center bg-background-dark text-white">
+    <div className="ambient-light flex min-h-dvh items-center justify-center text-text-secondary">
       <div className="animate-pulse text-base">Loading club dashboard...</div>
     </div>
   );
@@ -1353,8 +1353,8 @@ const ClubsDashboard = () => {
           <div className="atmosphere-grid"></div>
         </div>
 
-        <header className="relative z-30 flex h-20 shrink-0 items-center gap-2 border-b border-border-subtle bg-surface-panel px-4 sm:px-6 dark:border-border-strong dark:bg-surface-elevated lg:hidden">
-          <IconButton ariaLabel="Open sidebar" onClick={() => setMobileMenuOpen(true)}>
+        <header className="glass-chrome relative z-30 flex h-20 shrink-0 items-center gap-2 border-b px-4 sm:px-6 lg:hidden">
+          <IconButton ariaLabel="Open sidebar" className="text-text-primary" onClick={() => setMobileMenuOpen(true)}>
             <span className="material-symbols-outlined" aria-hidden="true">menu</span>
           </IconButton>
           <p className="truncate font-display text-base font-semibold">{activeTabLabel}</p>
@@ -1494,8 +1494,8 @@ const ClubsDashboard = () => {
       )}
 
       {qrModal.open && (
-        <div className="fixed inset-y-0 left-0 right-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 safe-area-y lg:left-64" onClick={closeQrModal}>
-          <div className="bg-white dark:bg-[#1a2632] rounded-2xl shadow-2xl w-full max-w-lg border border-border-subtle dark:border-border-strong flex flex-col" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-y-0 left-0 right-0 z-50 flex items-center justify-center bg-black/60 p-4 safe-area-y lg:left-64" onClick={closeQrModal}>
+          <div className="glass-overlay rounded-2xl w-full max-w-lg flex flex-col" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between gap-4 p-4 sm:p-6 border-b border-border-subtle dark:border-border-strong">
               <div>
                 <h2 className="text-xl font-bold">Attendance QR</h2>
@@ -1545,7 +1545,7 @@ const ClubsDashboard = () => {
                   onClick={() => toggleQrAttendance(true)}
                   disabled={qrModal.loading}
                   variant="secondary"
-                  className="bg-green-600/15 text-success hover:bg-green-600/25"
+                  className="bg-green-600/10 text-success hover:bg-green-600/20"
                 >
                   <span className="material-symbols-outlined icon-sm">play_arrow</span>
                   Open QR
@@ -1554,7 +1554,7 @@ const ClubsDashboard = () => {
                   onClick={() => toggleQrAttendance(false)}
                   disabled={qrModal.loading}
                   variant="secondary"
-                  className="bg-red-600/15 text-danger hover:bg-red-600/20"
+                  className="bg-red-600/10 text-danger hover:bg-red-600/15"
                 >
                   <span className="material-symbols-outlined icon-sm">stop</span>
                   Close QR
@@ -1575,8 +1575,8 @@ const ClubsDashboard = () => {
       )}
 
       {feedbackModal.open && (
-        <div className="fixed inset-y-0 left-0 right-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 safe-area-y lg:left-64" onClick={closeFeedbackModal}>
-          <div className="bg-white dark:bg-[#1a2632] rounded-2xl shadow-2xl w-full max-w-3xl max-h-[80vh] border border-border-subtle dark:border-border-strong flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-y-0 left-0 right-0 z-50 flex items-center justify-center bg-black/60 p-4 safe-area-y lg:left-64" onClick={closeFeedbackModal}>
+          <div className="glass-overlay rounded-2xl w-full max-w-3xl max-h-[80vh] flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between gap-4 p-4 sm:p-6 border-b border-border-subtle dark:border-border-strong shrink-0">
               <div>
                 <h2 className="text-xl font-bold">Attendee Feedback</h2>
@@ -1627,8 +1627,8 @@ const ClubsDashboard = () => {
 
       {/* RSVP / Attendance Modal */}
       {rsvpModal.open && (
-        <div className="fixed inset-y-0 left-0 right-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 safe-area-y lg:left-64" onClick={closeRsvpModal}>
-          <div className="bg-white dark:bg-[#1a2632] rounded-2xl shadow-2xl w-full max-w-6xl border border-border-subtle dark:border-border-strong flex flex-col modal-panel" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-y-0 left-0 right-0 z-50 flex items-center justify-center bg-black/60 p-4 safe-area-y lg:left-64" onClick={closeRsvpModal}>
+          <div className="glass-overlay rounded-2xl w-full max-w-6xl flex flex-col modal-panel" onClick={e => e.stopPropagation()}>
             <div className="relative flex flex-col gap-4 border-b border-border-subtle p-4 sm:p-6 dark:border-border-strong lg:flex-row lg:items-center lg:justify-between">
               <div className="min-w-0 pr-12 lg:pr-0">
                 <h2 className="text-xl font-bold wrap-break-word">{rsvpModal.event?.title || 'Event'}</h2>

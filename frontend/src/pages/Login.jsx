@@ -2,6 +2,7 @@ import React from 'react';
 import { useLocation } from 'react-router-dom';
 import wavcIcon from '../assets/WAVC-edit.png';
 import { Button } from '../components/ui/button';
+import { CampusPhoto } from '../components/ui/campus-photo';
 import { Card } from '../components/ui/card';
 import { FieldMessage } from '../components/ui/field-message';
 
@@ -21,14 +22,15 @@ const Login = () => {
 
   return (
     <div className="relative flex min-h-dvh w-full items-center justify-center overflow-hidden bg-slate-50 font-body dark:bg-surface-panel">
+      <CampusPhoto alt="" />
       <div className="relative z-10 w-full max-w-md p-4 sm:p-6">
-        <Card elevated className="flex flex-col items-center rounded-2xl border-white/20 bg-white/75 p-6 text-center shadow-soft-xl backdrop-blur-xl dark:bg-surface-elevated/75 sm:p-8">
+        <Card elevated className="glass-overlay flex flex-col items-center rounded-2xl p-6 text-center sm:p-8">
           <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
             <img src={wavcIcon} alt="WAVC Logo" className="h-10 w-10 object-contain" />
           </div>
 
           <h1 className="type-page-title mb-2 text-balance text-slate-900 dark:text-white">Welcome Back</h1>
-          <p className="type-body mb-8 max-w-xs text-slate-500 dark:text-slate-400">
+          <p className="type-body mb-8 max-w-xs text-slate-600 dark:text-slate-300">
             Sign in to access your clubs, events, and community dashboard.
           </p>
 

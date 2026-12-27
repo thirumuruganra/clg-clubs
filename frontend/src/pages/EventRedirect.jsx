@@ -37,7 +37,7 @@ function GuestEventCard({ eventId }) {
   const isFinished = event?.end_time ? new Date(event.end_time) < new Date() : false;
 
   return (
-    <div className="relative flex min-h-dvh w-full items-center justify-center overflow-hidden bg-slate-50 px-4 py-8 sm:px-6 dark:bg-surface-panel">
+    <div className="ambient-light relative flex min-h-dvh w-full items-center justify-center overflow-hidden px-4 py-8 sm:px-6">
       <div className="w-full max-w-3xl">
         {status === 'loading' ? (
           <div className="overflow-hidden rounded-2xl border border-border-subtle bg-white shadow-soft-sm dark:border-border-strong dark:bg-[#1a2632] md:flex md:aspect-2/1">

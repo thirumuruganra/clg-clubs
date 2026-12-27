@@ -151,15 +151,15 @@ const ClubsProfile = () => {
 
   if (loading || loadingClub) {
     return (
-      <div className="min-h-dvh flex items-center justify-center bg-background-dark text-white">
+      <div className="ambient-light min-h-dvh flex items-center justify-center text-text-secondary">
         <div className="animate-pulse text-base">Loading club profile...</div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-dvh bg-background-light font-body text-slate-900 dark:bg-background-dark dark:text-white">
-      <header className="flex h-20 items-center justify-between px-4 sm:px-6 lg:px-8 border-b border-border-subtle dark:border-border-strong bg-white dark:bg-surface-panel">
+    <div className="ambient-light min-h-dvh font-body text-slate-900 dark:text-white">
+      <header className="flex h-20 items-center justify-between px-4 sm:px-6 lg:px-8 border-b border-border-subtle dark:border-border-strong">
         <div className="flex items-center gap-3">
           <div className="size-8"><img src={wavcIcon} alt="WAVC" className="w-full h-full object-contain" /></div>
           <span className="text-xl font-bold">WAVC</span>

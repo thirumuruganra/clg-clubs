@@ -13,7 +13,11 @@ const ClubsCalendar = () => {
     }
   }, [user, loading, navigate]);
 
-  return <ClubsCalendarTab />;
+  return (
+    <div className="ambient-light min-h-dvh">
+      <ClubsCalendarTab />
+    </div>
+  );
 };
 
 export default ClubsCalendar;

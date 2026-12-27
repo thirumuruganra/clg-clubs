@@ -31,7 +31,7 @@ const ClubDashboardSidebar = ({
 
   const sidebarHeader = (
     <div className="space-y-4">
-      <div className="aura-panel flex items-center gap-2 rounded-xl border border-border-subtle bg-surface-panel px-2 py-3 shadow-soft-sm dark:border-border-strong dark:bg-surface-elevated">
+      <div className="aura-panel flex items-center gap-2 rounded-xl border border-border-subtle px-2 py-3 shadow-soft-sm dark:border-border-strong">
         {clubIconUrl ? (
           <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-primary/30 bg-primary/10">
             <img src={clubIconUrl} alt={club?.name || 'Club'} className="h-full w-full object-cover" referrerPolicy="no-referrer" />

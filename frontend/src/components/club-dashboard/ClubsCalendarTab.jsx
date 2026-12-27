@@ -134,8 +134,8 @@ const ClubsCalendarTab = ({
   const isToday = (day) => today.getFullYear() === year && today.getMonth() === month && today.getDate() === day;
 
   return (
-    <div className="flex flex-col h-full bg-white dark:bg-surface-panel">
-      <div className="flex h-20 shrink-0 items-center justify-between border-b border-border-subtle bg-surface-panel px-4 sm:px-6 lg:px-8">
+    <div className="flex flex-col h-full">
+      <div className="flex h-20 shrink-0 items-center justify-between border-b border-border-subtle px-4 sm:px-6 lg:px-8">
         <h1 className="truncate text-balance text-xl font-semibold text-text-primary">{monthName}</h1>
 
         <div className="ml-2 flex min-w-0 flex-1 items-center justify-end gap-2">
@@ -248,8 +248,8 @@ const ClubsCalendarTab = ({
       ) : null}
 
       {loadingEventDetail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white dark:bg-[#1a2632] rounded-2xl shadow-2xl w-full max-w-md border border-border-subtle dark:border-border-strong p-8 flex flex-col items-center gap-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="glass-overlay rounded-2xl w-full max-w-md p-8 flex flex-col items-center gap-4">
             <span className="material-symbols-outlined animate-spin text-primary icon-lg">progress_activity</span>
             <p className="text-sm text-text-secondary dark:text-text-dark-secondary">Loading event details...</p>
           </div>
@@ -257,9 +257,9 @@ const ClubsCalendarTab = ({
       )}
 
       {selectedEvent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 safe-area-y" onClick={() => { setSelectedEvent(null); setShareCopied(false); }}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 safe-area-y" onClick={() => { setSelectedEvent(null); setShareCopied(false); }}>
           <div
-            className="bg-white dark:bg-[#1a2632] rounded-2xl shadow-2xl w-full max-w-2xl modal-panel overflow-y-auto md:overflow-hidden border border-border-subtle dark:border-border-strong"
+            className="glass-overlay rounded-2xl w-full max-w-2xl modal-panel overflow-y-auto md:overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <EventDetailPanel
@@ -299,9 +299,9 @@ const ClubsCalendarTab = ({
       )}
 
       {dayEventsModal.open ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm safe-area-y" onClick={() => setDayEventsModal({ open: false, day: null, events: [] })}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 safe-area-y" onClick={() => setDayEventsModal({ open: false, day: null, events: [] })}>
           <div
-            className="w-full max-w-md rounded-2xl border border-border-subtle bg-white p-4 shadow-2xl sm:p-6 dark:border-border-strong dark:bg-[#1a2632]"
+            className="glass-overlay w-full max-w-md rounded-2xl p-4 sm:p-6"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between gap-2">

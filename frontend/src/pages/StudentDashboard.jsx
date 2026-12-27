@@ -135,7 +135,7 @@ const StudentDashboard = () => {
 
   if (loading) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-background-light dark:bg-background-dark">
+      <div className="ambient-light flex min-h-dvh items-center justify-center">
         <div className="w-full max-w-sm space-y-4 px-4">
           <Skeleton className="h-6 w-2/3" />
           <Skeleton className="h-20 w-full" />
@@ -169,37 +169,37 @@ const StudentDashboard = () => {
         </div>
 
         <div className="layout-container relative z-10 flex min-w-0 flex-col">
-          <div className="flex justify-center overflow-x-hidden px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-            <div className="layout-content-container flex w-full max-w-240 min-w-0 flex-col pb-8 md:pb-12">
-
-            <div className="min-w-0">
-              <Reveal className="dashboard-hero p-6 sm:p-8" distance={18}>
-                <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-                  <div className="min-w-0">
-                    <p className="flex items-center gap-2 text-sm font-medium text-white/78">
-                      <span className="material-symbols-outlined icon-sm">calendar_today</span>
-                      <span>{currentDate}</span>
-                    </p>
-                    <h2 className="wrap-break-word type-page-title mt-2 text-white">Welcome back, {name}!</h2>
-                    <p className="type-lead mt-2 text-white/84">Track campus buzz, pick your next event, and keep your momentum visible.</p>
+          <div className="dashboard-hero hero-bleed py-6 sm:py-8">
+            <Reveal className="relative z-10 px-4 sm:px-6 lg:px-8" distance={18}>
+              <div className="mx-auto flex max-w-240 flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-2 text-sm font-medium text-white/78">
+                    <span className="material-symbols-outlined icon-sm">calendar_today</span>
+                    <span>{currentDate}</span>
+                  </p>
+                  <h2 className="wrap-break-word type-page-title mt-2 text-white">Welcome back, {name}!</h2>
+                  <p className="type-lead mt-2 text-white/84">Track campus buzz, pick your next event, and keep your momentum visible.</p>
+                </div>
+                <div className="grid grid-cols-[repeat(3,auto)] gap-2 text-white sm:gap-4">
+                  <div className="flex h-full flex-col items-center justify-center rounded-xl border border-white/15 bg-black/26 px-1 py-3 text-center sm:px-2">
+                    <p className="type-metric text-white">{forYouEvents.length}</p>
+                    <p className="type-label mt-1 whitespace-nowrap text-white/75">Matches</p>
                   </div>
-                  <div className="grid grid-cols-[repeat(3,auto)] gap-2 text-white sm:gap-4">
-                    <div className="flex h-full flex-col items-center justify-center rounded-xl border border-white/15 bg-black/26 px-1 py-3 text-center sm:px-2 backdrop-blur-sm">
-                      <p className="type-metric text-white">{forYouEvents.length}</p>
-                      <p className="type-label mt-1 whitespace-nowrap text-white/75">Matches</p>
-                    </div>
-                    <div className="flex h-full flex-col items-center justify-center rounded-xl border border-white/15 bg-black/26 px-1 py-3 text-center sm:px-2 backdrop-blur-sm">
-                      <p className="type-metric text-white">{upcomingWeekCount}</p>
-                      <p className="type-label mt-1 whitespace-nowrap text-white/75">This Week</p>
-                    </div>
-                    <div className="flex h-full flex-col items-center justify-center rounded-xl border border-white/15 bg-black/26 px-1 py-3 text-center sm:px-2 backdrop-blur-sm">
-                      <p className="type-metric text-white">{registeredCount}</p>
-                      <p className="type-label mt-1 whitespace-nowrap text-white/75">Registered</p>
-                    </div>
+                  <div className="flex h-full flex-col items-center justify-center rounded-xl border border-white/15 bg-black/26 px-1 py-3 text-center sm:px-2">
+                    <p className="type-metric text-white">{upcomingWeekCount}</p>
+                    <p className="type-label mt-1 whitespace-nowrap text-white/75">This Week</p>
+                  </div>
+                  <div className="flex h-full flex-col items-center justify-center rounded-xl border border-white/15 bg-black/26 px-1 py-3 text-center sm:px-2">
+                    <p className="type-metric text-white">{registeredCount}</p>
+                    <p className="type-label mt-1 whitespace-nowrap text-white/75">Registered</p>
                   </div>
                 </div>
-              </Reveal>
-            </div>
+              </div>
+            </Reveal>
+          </div>
+
+          <div className="flex justify-center overflow-x-hidden px-4 pb-6 sm:px-6 lg:px-8 lg:pb-8">
+            <div className="layout-content-container flex w-full max-w-240 min-w-0 flex-col pb-8 md:pb-12">
 
             <Reveal as="section" className="mt-8 lg:mt-12" delay={120} threshold={0}>
               <div className="flex items-start justify-between gap-2 pb-4">
@@ -216,7 +216,7 @@ const StudentDashboard = () => {
                     onClick={() => setActiveFilter(option.value)}
                     variant={activeFilter === option.value ? 'primary' : 'secondary'}
                     size="sm"
-                    className="h-8 rounded-full border border-transparent px-3 text-xs font-semibold titlecase"
+                    className="h-8 rounded-full px-3 text-xs font-semibold titlecase"
                     aria-pressed={activeFilter === option.value}
                     aria-label={`Filter events: ${option.label}`}
                   >

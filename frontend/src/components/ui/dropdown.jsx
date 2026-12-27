@@ -82,7 +82,7 @@ export function Dropdown({
       </button>
 
       {open ? (
-        <div className={cn('absolute left-0 top-full z-80 mt-1 w-full overflow-hidden rounded-xl border border-border-subtle bg-surface-panel shadow-soft-lg dark:border-border-strong dark:bg-surface-elevated', menuClassName)}>
+        <div className={cn('glass-overlay absolute left-0 top-full z-80 mt-1 w-full overflow-hidden rounded-xl', menuClassName)}>
           <ul role="listbox" aria-labelledby={id} className="max-h-56 overflow-y-auto py-1">
             {normalizedOptions.map((option) => (
               <li key={option.value} role="none">
@@ -99,7 +99,7 @@ export function Dropdown({
                   className={cn(
                     'flex min-h-10 w-full items-center px-3 py-2 text-left text-sm font-medium transition-colors',
                     normalizedValue === option.value
-                      ? 'bg-primary/18 text-primary dark:bg-primary/25'
+                      ? 'bg-primary/12 text-primary'
                       : 'text-text-primary hover:bg-surface-muted dark:text-white dark:hover:bg-border-strong/55',
                     option.disabled && 'cursor-not-allowed opacity-55',
                   )}

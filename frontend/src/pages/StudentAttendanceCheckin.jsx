@@ -243,7 +243,7 @@ const StudentAttendanceCheckin = () => {
   };
 
   return (
-    <div className="min-h-dvh bg-background-light px-4 py-8 sm:px-6 font-body dark:bg-background-dark flex items-center justify-center">
+    <div className="ambient-light min-h-dvh px-4 py-8 sm:px-6 font-body flex items-center justify-center">
       <div className="w-full max-w-lg rounded-2xl border border-border-subtle bg-white p-6 sm:p-8 shadow-lg space-y-4 dark:border-border-strong dark:bg-[#1a2632]">
         <div>
           <h1 className="type-page-title text-slate-900 dark:text-white">Event Attendance Check-In</h1>

@@ -136,6 +136,18 @@
 
 :root {
   color-scheme: light;
+  /* Top light catching the edge: the same material at every level. */
+  --edge-highlight: inset 0 1px 0 color-mix(in oklab, white 80%, transparent);
+  --glass-edge: color-mix(in oklab, var(--color-border-subtle) 80%, transparent);
+  --glass-chrome-fill: color-mix(in oklab, var(--color-surface-panel) 85%, transparent);
+  --glass-overlay-solid: var(--color-surface-panel);
+  --glass-overlay-fill: color-mix(in oklab, var(--glass-overlay-solid) 94%, transparent);
+  --glass-tile-fill: oklch(0.2 0.04 252 / 0.4);
+  --glass-chrome-blur: blur(20px) saturate(150%);
+  --glass-overlay-blur: blur(28px) saturate(150%);
+  --glass-tile-blur: blur(12px);
+  --ambient-cool: 12%;
+  --ambient-warm: 7%;
 }
 
 .dark {
@@ -159,6 +171,35 @@
   --shadow-soft-md: 0 16px 36px color-mix(in oklab, oklch(0.04 0.012 255) 52%, transparent);
   --shadow-soft-lg: 0 28px 56px color-mix(in oklab, oklch(0.04 0.012 255) 62%, transparent);
   --shadow-soft-xl: 0 40px 80px color-mix(in oklab, oklch(0.04 0.012 255) 72%, transparent);
+  --edge-highlight: inset 0 1px 0 color-mix(in oklab, white 6%, transparent);
+  --glass-edge: color-mix(in oklab, white 12%, transparent);
+  --glass-chrome-fill: color-mix(in oklab, var(--color-surface-panel) 72%, transparent);
+  --glass-overlay-solid: var(--color-surface-elevated);
+  --glass-overlay-fill: color-mix(in oklab, var(--glass-overlay-solid) 92%, transparent);
+  --ambient-cool: 19%;
+  --ambient-warm: 10%;
+}
+
+/* Glass turned off or unsupported: the same surfaces, solid. */
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  .dark {
+    --glass-chrome-fill: var(--color-surface-panel);
+    --glass-overlay-fill: var(--glass-overlay-solid);
+    --glass-tile-fill: oklch(0.2 0.04 252);
+    --glass-chrome-blur: none;
+    --glass-overlay-blur: none;
+    --glass-tile-blur: none;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root,
+  .dark {
+    --glass-chrome-fill: var(--color-surface-panel);
+    --glass-overlay-fill: var(--glass-overlay-solid);
+    --glass-tile-fill: oklch(0.2 0.04 252);
+  }
 }
 
 @layer base {
@@ -234,7 +275,7 @@
     background: var(--color-surface-panel);
     border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-soft-sm);
+    box-shadow: var(--edge-highlight), var(--shadow-soft-sm);
     padding: var(--space-4);
 
     @media (width >= 40rem) {
@@ -244,7 +285,7 @@
 
   .bento-card-elevated {
     background: var(--color-surface-elevated);
-    box-shadow: var(--shadow-soft-md);
+    box-shadow: var(--edge-highlight), var(--shadow-soft-md);
   }
 
   .bento-card-interactive {
@@ -256,7 +297,7 @@
   .bento-card-interactive:focus-visible {
     transform: translateY(-2px);
     border-color: color-mix(in srgb, var(--color-primary) 30%, var(--color-border-subtle));
-    box-shadow: var(--shadow-soft-lg);
+    box-shadow: var(--edge-highlight), var(--shadow-soft-lg);
   }
 
   .bento-card-interactive:active {
@@ -386,6 +427,38 @@
     text-transform: uppercase;
   }
 
+  /* One light for every page, as in the heroes: cool from the top left, warm from the right.
+     A viewport layer under the content, so it does not stretch or scroll away. Eased stops: no edge, no band. */
+  .ambient-light {
+    background-color: var(--color-surface-canvas);
+    isolation: isolate;
+  }
+
+  .ambient-light::before {
+    background-image:
+      radial-gradient(
+        ellipse 75vmax 65vmax at 0% 0%,
+        color-mix(in oklab, var(--color-primary) var(--ambient-cool), transparent),
+        color-mix(in oklab, var(--color-primary) calc(var(--ambient-cool) * 0.7), transparent) 30%,
+        color-mix(in oklab, var(--color-primary) calc(var(--ambient-cool) * 0.25), transparent) 65%,
+        transparent
+      ),
+      radial-gradient(
+        ellipse 48vmax 48vmax at 100% 60%,
+        color-mix(in oklab, var(--color-accent) var(--ambient-warm), transparent),
+        color-mix(in oklab, var(--color-accent) calc(var(--ambient-warm) * 0.7), transparent) 30%,
+        color-mix(in oklab, var(--color-accent) calc(var(--ambient-warm) * 0.25), transparent) 65%,
+        transparent
+      );
+    content: "";
+    /* Screen height, not inset: 0: stays put while the route animates in and when a phone's address bar hides. */
+    height: 100lvh;
+    inset: 0 0 auto;
+    pointer-events: none;
+    position: fixed;
+    z-index: -1;
+  }
+
   .atmosphere-grid {
     background-image:
       linear-gradient(
@@ -407,40 +480,61 @@
   }
 
   .aura-panel {
-    position: relative;
-    overflow: hidden;
-  }
-
-  .aura-panel::before,
-  .aura-panel::after {
-    border-radius: var(--radius-full);
-    content: "";
-    filter: blur(48px);
-    pointer-events: none;
-    position: absolute;
-  }
-
-  .aura-panel::before {
-    background: color-mix(in oklab, var(--color-primary) 32%, transparent);
-    height: 14rem;
-    left: -4.2rem;
-    top: -5.2rem;
-    width: 14rem;
-  }
-
-  .aura-panel::after {
-    background: color-mix(in oklab, var(--color-accent) 28%, transparent);
-    height: 13rem;
-    right: -4.2rem;
-    top: 58%;
-    width: 13rem;
+    background-image:
+      radial-gradient(circle at 0% 0%, color-mix(in oklab, var(--color-primary) calc(var(--ambient-cool) * 0.75), transparent), transparent 70%),
+      radial-gradient(circle at 100% 100%, color-mix(in oklab, var(--color-accent) calc(var(--ambient-warm) * 0.75), transparent), transparent 60%);
   }
 
   .feature-card {
     background: var(--color-surface-panel);
     border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-xl);
-    box-shadow: var(--shadow-soft-sm);
+    box-shadow: var(--edge-highlight), var(--shadow-soft-sm);
+  }
+
+  thead th {
+    box-shadow: var(--edge-highlight);
+  }
+
+  /* Glass means "this floats above something". After the card classes, so it wins on a card. */
+  .glass-chrome {
+    background-color: var(--glass-chrome-fill);
+    border-color: var(--glass-edge);
+    box-shadow: var(--edge-highlight), var(--shadow-soft-sm);
+    -webkit-backdrop-filter: var(--glass-chrome-blur);
+    backdrop-filter: var(--glass-chrome-blur);
+  }
+
+  /* The sidebar is a drawer over the page below lg: fill it more (about 90% in light) so its secondary text holds. */
+  @media (width < 64rem) {
+    aside.glass-chrome {
+      background-color: color-mix(in oklab, var(--color-surface-panel) 40%, var(--glass-chrome-fill));
+    }
+  }
+
+  .glass-overlay {
+    background-color: var(--glass-overlay-fill);
+    border: 1px solid var(--glass-edge);
+    box-shadow: var(--edge-highlight), var(--shadow-soft-lg);
+    -webkit-backdrop-filter: var(--glass-overlay-blur);
+    backdrop-filter: var(--glass-overlay-blur);
+  }
+
+  /* Glass inside glass cannot blur the page: a menu in the sidebar or a pop-up is solid. */
+  .glass-chrome .glass-overlay,
+  .glass-overlay .glass-overlay {
+    background-color: var(--glass-overlay-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  /* Over the campus photo, both themes. */
+  .glass-tile {
+    background-color: var(--glass-tile-fill);
+    border: 1px solid color-mix(in oklab, white 18%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, white 14%, transparent), var(--shadow-soft-sm);
+    -webkit-backdrop-filter: var(--glass-tile-blur);
+    backdrop-filter: var(--glass-tile-blur);
   }
 
   /* Dark in both themes: everything on it is white. */
@@ -467,6 +561,69 @@
     inset: 0;
     pointer-events: none;
     position: absolute;
+  }
+
+  .hero-bleed {
+    border-radius: 0;
+    border-width: 0 0 1px;
+    box-shadow: none;
+    /* Lets the light below show. Without corners there is nothing to clip. */
+    overflow: visible;
+  }
+
+  /* The hero's light spills onto the page, so it fades in instead of stopping at the edge. Behind the content. */
+  .hero-bleed::before {
+    background-image:
+      radial-gradient(
+        55% 100% at 8% 0%,
+        color-mix(in oklab, var(--color-primary) 11%, transparent),
+        color-mix(in oklab, var(--color-primary) 5%, transparent) 45%,
+        transparent
+      ),
+      radial-gradient(
+        45% 100% at 92% 0%,
+        color-mix(in oklab, var(--color-accent) 8%, transparent),
+        color-mix(in oklab, var(--color-accent) 4%, transparent) 45%,
+        transparent
+      );
+    content: "";
+    height: 10rem;
+    inset-inline: 0;
+    pointer-events: none;
+    position: absolute;
+    top: calc(100% + 1px);
+    z-index: -1;
+  }
+
+  /* Cancels a club tab's p-4 sm:p-6 lg:p-8: the hero meets the edges, its text still lines up with the content below. */
+  .hero-bleed-tab {
+    --page-pad: 1rem;
+    margin-top: calc(-1 * var(--page-pad));
+    margin-inline: calc(-1 * var(--page-pad));
+    padding-inline: var(--page-pad);
+
+    @media (width >= 40rem) {
+      --page-pad: 1.5rem;
+    }
+
+    @media (width >= 64rem) {
+      --page-pad: 2rem;
+    }
+  }
+
+  /* Over the campus photo, in both themes: heavy where text sits (left and bottom), light on sky, trees and path. */
+  .photo-scrim {
+    background:
+      /* rem stops: the text is bottom-aligned, so the shade follows it on short screens too. */
+      linear-gradient(to top, oklch(0.17 0.04 252 / 0.84), oklch(0.17 0.04 252 / 0.55) 20rem, oklch(0.17 0.04 252 / 0.42) 30rem, transparent 42rem),
+      linear-gradient(to right, oklch(0.17 0.04 252 / 0.7), oklch(0.17 0.04 252 / 0.5) 45%, transparent 76%);
+
+    /* The text covers less of a wide hero, so more of the picture can stay clear. */
+    @media (width >= 64rem) {
+      background:
+        linear-gradient(to top, oklch(0.17 0.04 252 / 0.82), oklch(0.17 0.04 252 / 0.4) 20rem, oklch(0.17 0.04 252 / 0.2) 30rem, transparent 40rem),
+        linear-gradient(to right, oklch(0.17 0.04 252 / 0.7), oklch(0.17 0.04 252 / 0.48) 45%, transparent 72%);
+    }
   }
 
   .enter-rise {
@@ -517,6 +674,7 @@
   }
 
   .interactive-field {
+    box-shadow: var(--edge-highlight);
     transition:
       transform var(--motion-base) var(--ease-out-quart),
       border-color var(--motion-base) var(--ease-standard),
@@ -530,8 +688,8 @@
   }
 
   .route-transition {
-    animation: route-enter var(--motion-route-enter) var(--ease-out-quint) both;
-    will-change: opacity, transform;
+    /* backwards, no will-change: once in, the wrapper has no transform, so position: fixed means the viewport. */
+    animation: route-enter var(--motion-route-enter) var(--ease-out-quint) backwards;
   }
 
   .reveal-block {
@@ -622,6 +780,7 @@
   outline: none;
   height: 3rem;
   padding: 0.5rem 1rem;
+  box-shadow: var(--edge-highlight);
 }
 
 .modern-datetime-input:focus {
@@ -668,18 +827,26 @@
 }
 
 .react-datepicker.modern-datepicker-calendar {
-  background-color: var(--color-surface-elevated) !important;
-  border: 1px solid var(--color-border-subtle) !important;
+  background-color: var(--glass-overlay-fill) !important;
+  -webkit-backdrop-filter: var(--glass-overlay-blur);
+  backdrop-filter: var(--glass-overlay-blur);
+  border: 1px solid var(--glass-edge) !important;
   border-radius: var(--radius-lg) !important;
-  box-shadow: 0 22px 50px rgba(2, 8, 18, 0.5) !important;
+  box-shadow: var(--edge-highlight), var(--shadow-soft-lg) !important;
   color: var(--color-text-primary);
   font-family: var(--font-body);
   font-size: var(--text-sm);
   overflow: hidden;
 }
 
+.glass-overlay .react-datepicker.modern-datepicker-calendar {
+  background-color: var(--glass-overlay-solid) !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 .react-datepicker.modern-datepicker-calendar .react-datepicker__header {
-  background: var(--color-surface-panel);
+  background: transparent;
   border-bottom: 1px solid var(--color-border-subtle);
   border-top-left-radius: var(--radius-lg);
   border-top-right-radius: var(--radius-lg);
@@ -692,11 +859,11 @@
 .react-datepicker.modern-datepicker-calendar .react-datepicker__time,
 .react-datepicker.modern-datepicker-calendar .react-datepicker__time-box,
 .react-datepicker.modern-datepicker-calendar .react-datepicker__time-list {
-  background: var(--color-surface-elevated);
+  background: transparent;
 }
 
 .react-datepicker.modern-datepicker-calendar .react-datepicker__input-time-container {
-  background: var(--color-surface-panel);
+  background: transparent;
   border-top: 1px solid var(--color-border-subtle);
   margin: 0;
   padding: 1rem;
@@ -838,8 +1005,8 @@
 }
 
 .modern-datepicker-popper .react-datepicker__triangle {
-  fill: var(--color-surface-panel) !important;
-  color: var(--color-surface-panel) !important;
+  fill: var(--glass-overlay-solid) !important;
+  color: var(--glass-overlay-solid) !important;
   stroke: var(--color-border-subtle) !important;
 }
 
@@ -875,7 +1042,8 @@ html,
 body,
 #root {
   min-height: 100%;
-  overflow-x: hidden;
+  /* clip, not hidden: hidden makes body and #root scroll containers, which stops position: sticky. */
+  overflow-x: clip;
 }
 
 #root {

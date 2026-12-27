@@ -85,8 +85,8 @@ const EditEventModal = ({ event, onClose, onSaved }) => {
   };
 
   return (
-    <div className="fixed inset-y-0 left-0 right-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 safe-area-y lg:left-64" onClick={onClose}>
-      <div className="bg-white dark:bg-[#1a2632] rounded-2xl shadow-2xl w-full max-w-lg border border-border-subtle dark:border-border-strong overflow-y-auto modal-panel" onClick={e => e.stopPropagation()}>
+    <div className="fixed inset-y-0 left-0 right-0 z-50 flex items-center justify-center bg-black/60 p-4 safe-area-y lg:left-64" onClick={onClose}>
+      <div className="glass-overlay rounded-2xl w-full max-w-lg overflow-y-auto modal-panel" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between gap-4 p-4 sm:p-6 border-b border-border-subtle dark:border-border-strong">
           <h2 className="text-xl font-bold">Edit Event</h2>
           <IconButton ariaLabel="Close edit event dialog" onClick={onClose} size="sm">

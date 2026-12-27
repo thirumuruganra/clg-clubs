@@ -99,7 +99,7 @@ const StudentClubs = () => {
 
   if (loading) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-background-light dark:bg-background-dark">
+      <div className="ambient-light flex min-h-dvh items-center justify-center">
         <div className="w-full max-w-sm space-y-4 px-4">
           <Skeleton className="h-6 w-2/3" />
           <Skeleton className="h-20 w-full" />

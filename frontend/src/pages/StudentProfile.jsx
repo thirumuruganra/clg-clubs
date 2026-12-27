@@ -324,7 +324,7 @@ const StudentProfile = () => {
   };
 
   if (loading) return (
-    <div className="min-h-dvh flex items-center justify-center bg-background-light dark:bg-background-dark text-white">
+    <div className="ambient-light min-h-dvh flex items-center justify-center text-text-secondary">
       <div className="animate-pulse">Loading profile...</div>
     </div>
   );
@@ -343,8 +343,8 @@ const StudentProfile = () => {
     .slice(0, 8);
 
   return (
-    <div className="min-h-dvh bg-background-light font-body text-slate-900 dark:bg-background-dark dark:text-white">
-      <header className="flex h-20 items-center justify-between px-4 sm:px-6 lg:px-8 border-b border-border-subtle dark:border-border-strong bg-white dark:bg-[#111a22]">
+    <div className="ambient-light min-h-dvh font-body text-slate-900 dark:text-white">
+      <header className="flex h-20 items-center justify-between px-4 sm:px-6 lg:px-8 border-b border-border-subtle dark:border-border-strong">
         <div className="flex items-center gap-3">
           <div className="size-8"><img src={wavcIcon} alt="WAVC" className="w-full h-full object-contain" /></div>
           <span className="text-xl font-bold">WAVC</span>
@@ -601,7 +601,7 @@ const StudentProfile = () => {
                 />
 
                 {clubSearchOpen && (
-                  <div className="absolute z-50 mt-1 w-full rounded-xl bg-white dark:bg-[#1a2632] border border-border-subtle dark:border-border-strong shadow-xl max-h-60 overflow-y-auto">
+                  <div className="glass-overlay absolute z-50 mt-1 w-full rounded-xl max-h-60 overflow-y-auto">
                     {availableClubs.length === 0 && (
                       <p className="px-4 py-3 text-sm text-text-secondary dark:text-text-dark-secondary italic">You're already following every club</p>
                     )}

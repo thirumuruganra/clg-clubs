@@ -29,7 +29,7 @@ export function SearchBar({
     <label
       htmlFor={id}
       className={cn(
-        'flex h-12 w-full items-stretch rounded-2xl border border-border-subtle bg-surface-muted shadow-soft-sm transition-colors hover:border-border-strong focus-within:border-border-strong focus-within:shadow-soft-md',
+        'flex h-12 w-full items-stretch rounded-2xl border border-border-subtle bg-surface-muted [box-shadow:var(--edge-highlight),var(--shadow-soft-sm)] transition-colors hover:border-border-strong focus-within:border-border-strong focus-within:[box-shadow:var(--edge-highlight),var(--shadow-soft-md)]',
         className,
       )}
     >

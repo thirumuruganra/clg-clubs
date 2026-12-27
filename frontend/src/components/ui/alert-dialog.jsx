@@ -28,7 +28,7 @@ export function AlertDialogContent({ className, ...props }) {
       <AlertDialogOverlay />
       <AlertDialogPrimitive.Content
         className={cn(
-          'fixed left-1/2 top-1/2 z-50 w-[min(92vw,32rem)] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border-subtle bg-white p-4 text-slate-900 sm:p-6 shadow-xl dark:border-border-strong dark:bg-[#1a2632] dark:text-white',
+          'glass-overlay fixed left-1/2 top-1/2 z-50 w-[min(92vw,32rem)] -translate-x-1/2 -translate-y-1/2 rounded-2xl p-4 text-text-primary sm:p-6',
           className,
         )}
         {...props}

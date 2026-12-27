@@ -22,13 +22,13 @@ export function ActionToast({ message, tone = 'success', className }) {
 
   return (
     <div className={cn('fixed inset-x-0 bottom-4 z-1200 flex justify-center px-4 sm:bottom-6', className)}>
-      <div className="enter-rise inline-flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full bg-white px-4 py-2 shadow-soft-lg">
+      <div className="enter-rise inline-flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full px-4 py-2 glass-overlay">
         <span className={cn('flex h-5 w-5 shrink-0 items-center justify-center rounded-full', tone === 'error' ? 'bg-red-500' : 'bg-emerald-500')}>
           <span className="material-symbols-outlined icon-xs font-bold text-white">
             {tone === 'error' ? 'close' : 'check'}
           </span>
         </span>
-        <p className="text-sm font-semibold text-slate-900">{message}</p>
+        <p className="text-sm font-semibold text-text-primary">{message}</p>
       </div>
     </div>
   );

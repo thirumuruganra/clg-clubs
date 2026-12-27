@@ -199,7 +199,7 @@ const StudentCalendar = () => {
 
   if (loading) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-background-light dark:bg-background-dark">
+      <div className="ambient-light flex min-h-dvh items-center justify-center">
         <div className="w-full max-w-sm space-y-4 px-4">
           <Skeleton className="h-6 w-2/3" />
           <Skeleton className="h-20 w-full" />
@@ -439,9 +439,9 @@ const StudentCalendar = () => {
         </section>
 
         {selectedEvent ? createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm safe-area-y" onClick={() => { setSelectedEvent(null); setShareCopied(false); }}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 safe-area-y" onClick={() => { setSelectedEvent(null); setShareCopied(false); }}>
           <div
-            className="modal-panel w-full max-w-2xl overflow-y-auto rounded-2xl border border-border-subtle bg-white shadow-2xl dark:border-border-strong dark:bg-[#1a2632] md:overflow-hidden"
+            className="glass-overlay modal-panel w-full max-w-2xl overflow-y-auto rounded-2xl md:overflow-hidden"
             onClick={(event) => event.stopPropagation()}
           >
             <EventDetailPanel
@@ -478,9 +478,9 @@ const StudentCalendar = () => {
         ) : null}
 
         {dayEventsModal.open ? createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm safe-area-y" onClick={() => setDayEventsModal({ open: false, date: null, events: [] })}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 safe-area-y" onClick={() => setDayEventsModal({ open: false, date: null, events: [] })}>
           <div
-            className="w-full max-w-md rounded-2xl border border-border-subtle bg-white p-4 shadow-2xl sm:p-6 dark:border-border-strong dark:bg-[#1a2632]"
+            className="glass-overlay w-full max-w-md rounded-2xl p-4 sm:p-6"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between gap-2">

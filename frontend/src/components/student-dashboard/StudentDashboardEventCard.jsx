@@ -30,12 +30,12 @@ const StudentDashboardEventCard = ({ event, pendingRsvpId, onToggleRsvp }) => {
         ) : (
           <EventPosterFallback title={event.title} className="px-8" />
         )}
-        <div className="absolute right-2 top-2 whitespace-nowrap rounded-lg border border-white/15 bg-black/70 px-2 py-1 text-center backdrop-blur-sm">
+        <div className="absolute right-2 top-2 whitespace-nowrap rounded-lg border border-white/15 bg-black/70 px-2 py-1 text-center">
           <p className="text-xs font-bold uppercase text-white">{month}</p>
           <p className="text-xl font-bold text-white">{day}</p>
         </div>
         <div className="absolute bottom-2 left-2">
-          <StatusBadge className="bg-black/70 text-white backdrop-blur-sm">{event.club_name || 'Club'}</StatusBadge>
+          <StatusBadge className="bg-black/70 text-white">{event.club_name || 'Club'}</StatusBadge>
         </div>
       </div>
       <CardContent className="flex flex-1 flex-col p-4 sm:p-6">

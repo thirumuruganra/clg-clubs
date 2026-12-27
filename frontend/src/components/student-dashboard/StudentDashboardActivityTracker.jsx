@@ -47,7 +47,7 @@ const StudentDashboardActivityTracker = ({ loadingActivities, activities, onBrow
                   onClick={() => setRoleFilter(role)}
                   variant={roleFilter === role ? 'primary' : 'secondary'}
                   size="sm"
-                  className="h-8 rounded-full border border-transparent px-3 text-xs font-semibold"
+                  className="h-8 rounded-full px-3 text-xs font-semibold"
                   aria-pressed={roleFilter === role}
                 >
                   {ROLES[role]?.label || 'All'} ({byRole(role).length})
