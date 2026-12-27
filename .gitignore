@@ -6,7 +6,8 @@
 .github/prompts/
 .github/copilot-instructions.md
 performance_testing/
-.claude/
+.claude/*
+!.claude/skills/
 graphify-out/
 
 # Logs
