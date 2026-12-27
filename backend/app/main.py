@@ -23,6 +23,7 @@ from app.models.event_worker import EventWorker
 from app.models.rsvp import RSVP
 from app.models.follow import Follow
 from app.models.club_member import ClubMember
+from app.models.club_photo import ClubPhoto
 
 load_dotenv()
 

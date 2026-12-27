@@ -1,0 +1,41 @@
+info:
+  name: Upload Club Photo
+  type: http
+  seq: 11
+  tags:
+    - clubs
+    - supabase
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/clubs/:club_id/photos"
+  params:
+    - name: club_id
+      value: "{{club_id}}"
+      type: path
+  body:
+    type: multipart-form
+    data:
+      - name: file
+        type: file
+        value: []
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("photo_id", res.body.id);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Add a photo to the club page, stored in Supabase Storage under club_photos/club-<id>/.

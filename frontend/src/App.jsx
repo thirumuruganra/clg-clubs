@@ -8,6 +8,7 @@ const StudentDashboard = lazy(() => import('./pages/StudentDashboard'));
 const StudentProfile = lazy(() => import('./pages/StudentProfile'));
 const StudentCalendar = lazy(() => import('./pages/StudentCalendar'));
 const StudentClubs = lazy(() => import('./pages/StudentClubs'));
+const ClubPage = lazy(() => import('./pages/ClubPage'));
 const StudentAttendanceCheckin = lazy(() => import('./pages/StudentAttendanceCheckin'));
 const ClubsDashboard = lazy(() => import('./pages/ClubsDashboard'));
 const ClubsSetup = lazy(() => import('./pages/ClubsSetup'));
@@ -226,6 +227,14 @@ function AppRoutes() {
           element={(
             <ProtectedRoute allowRoles={['STUDENT']}>
               <StudentClubs />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/student/clubs/:clubId"
+          element={(
+            <ProtectedRoute allowRoles={['STUDENT']}>
+              <ClubPage />
             </ProtectedRoute>
           )}
         />

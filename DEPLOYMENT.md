@@ -8,7 +8,7 @@ WAVC is deployed as a single Heroku app. The frontend is built during deployment
 - A Heroku app.
 - Heroku Postgres attached to the app.
 - Google OAuth credentials for the production domain.
-- A Supabase Storage bucket for club logos, event posters, and payment QR assets.
+- A Supabase Storage bucket for club logos, club photos, event posters, and payment QR assets.
 
 ## Deployment Model
 
@@ -99,6 +99,17 @@ git push heroku main:main
 ```
 
 Indexes always go first, before the code that depends on them: they're additive (`CREATE INDEX CONCURRENTLY IF NOT EXISTS`, no write lock, safe against a running app) and speed up the *current* code too, so there's no reason to sequence them any other way. `essential-0` has no fork/follower support, so rehearse against a `heroku pg:pull` clone in local Postgres rather than against Heroku itself.
+
+### 002: club pages (run before merging)
+
+`002_club_pages.sql` adds columns that every club query in the new code reads. Merging to `main` deploys, and without the columns every request that loads a club fails. Startup cannot fix it: `create_all()` creates the new `club_photos` table but not the new `clubs` columns. So run it on production **before** merging:
+
+```bash
+heroku pg:backups:capture -a your-app-name
+heroku pg:psql -a your-app-name -f backend/migrations/002_club_pages.sql
+```
+
+The last line must say `COMMIT`. `ROLLBACK` means nothing changed (usually the 5 second lock timeout), so run it again. It is safe to run twice and while the old version is live, which ignores the new columns. Any other existing database, such as your local one, needs it too.
 
 ## 6. What Heroku Builds
 

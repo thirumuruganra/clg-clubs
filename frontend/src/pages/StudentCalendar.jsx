@@ -46,7 +46,7 @@ const StudentCalendar = () => {
     if (!user?.id) return;
 
     try {
-      const res = await fetch(`${API}/api/clubs/?user_id=${user.id}`);
+      const res = await fetch(`${API}/api/clubs/`);
       if (res.ok) setClubs(await res.json());
     } catch (err) {
       console.error(err);

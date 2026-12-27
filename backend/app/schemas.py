@@ -90,6 +90,10 @@ class ClubUpdate(BaseModel):
     category: Optional[ClubCategory] = None
     logo_url: Optional[_text(500)] = None
     instagram_handle: Optional[str] = None
+    motto: Optional[_text(255)] = None
+    department: Optional[_text(100)] = None
+    student_coordinators: Optional[_text(1000)] = None     # One name per line
+    faculty_coordinators: Optional[_text(1000)] = None     # One name per line
 
     @field_validator("logo_url")
     @classmethod

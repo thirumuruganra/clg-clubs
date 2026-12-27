@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth-context';
-import { getClubIconUrl, getClubInitial } from '../lib/utils';
+import { getClubIconUrl, getClubInitial, getInstagramUrl } from '../lib/utils';
 import StudentSidebar from '../components/student-dashboard/StudentSidebar';
 import AppShell from '../components/layout/AppShell';
 import AppTopBar from '../components/layout/AppTopBar';
@@ -35,7 +35,7 @@ const StudentClubs = () => {
 
     setLoadingClubs(true);
     try {
-      const res = await fetch(`${API}/api/clubs/?user_id=${user.id}`);
+      const res = await fetch(`${API}/api/clubs/`);
       if (res.ok) {
         setClubs(await res.json());
       }
@@ -96,12 +96,7 @@ const StudentClubs = () => {
   const openInstagram = (club) => {
     if (!club.instagram_handle) return;
 
-    const handle = club.instagram_handle
-      .replace(/^@/, '')
-      .replace(/^https?:\/\/(www\.)?instagram\.com\//, '')
-      .replace(/\/$/, '');
-
-    window.open(`https://www.instagram.com/${handle}`, '_blank', 'noopener,noreferrer');
+    window.open(getInstagramUrl(club), '_blank', 'noopener,noreferrer');
   };
 
   if (loading) {
@@ -224,7 +219,7 @@ const StudentClubs = () => {
               const clubIconUrl = getClubIconUrl(club);
 
               return (
-                <Card key={club.id} className="flex h-full flex-col gap-3" elevated interactive>
+                <Card key={club.id} className="relative flex h-full flex-col gap-3" elevated interactive>
                   <div className="flex items-center gap-3">
                     <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 ring-1 ring-primary/20">
                       {clubIconUrl ? (
@@ -242,14 +237,22 @@ const StudentClubs = () => {
                     </div>
 
                     <div className="min-w-0 flex-1">
-                      <h3 className="truncate text-base font-semibold text-text-primary">{club.name}</h3>
+                      <h3 className="truncate text-base font-semibold text-text-primary">
+                        {/* The link's ::after covers the card, so all of it opens the club page. The buttons sit above it. */}
+                        <Link
+                          to={`/student/clubs/${club.id}`}
+                          className="after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary"
+                        >
+                          {club.name}
+                        </Link>
+                      </h3>
                       <p className="text-sm text-text-secondary">
                         {club.follower_count} follower{club.follower_count !== 1 ? 's' : ''} · {club.category === 'TECH' ? 'Tech' : 'Non-Tech'}
                       </p>
                     </div>
                   </div>
 
-                  <div className="mt-auto flex flex-wrap gap-2">
+                  <div className="relative mt-auto flex flex-wrap gap-2 self-start">
                     <Button
                       type="button"
                       size="sm"

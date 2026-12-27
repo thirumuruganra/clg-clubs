@@ -56,7 +56,7 @@ The frontend is a React 19 SPA built with Vite.
 ### Frontend Route Groups
 
 - Public routes: landing page and login.
-- Student routes: dashboard, profile, calendar, clubs, attendance check-in.
+- Student routes: dashboard, profile, calendar, clubs, club page (`/student/clubs/:clubId`), attendance check-in.
 - Club admin routes: dashboard, setup, profile, calendar.
 
 ### Frontend Data Flow
@@ -92,7 +92,7 @@ The backend is a FastAPI application organized around routers, models, and servi
 
 ### Runtime Schema Compatibility
 
-The backend currently includes startup-time schema compatibility helpers in `app/main.py`. These add missing columns for older databases before the app starts serving traffic.
+At startup `create_all()` creates missing tables. It never adds columns or indexes to a table that already exists; those need a file in `backend/migrations/`, run by hand before the deploy (see DEPLOYMENT.md).
 
 ## API Domain Structure
 
@@ -113,11 +113,13 @@ The backend currently includes startup-time schema compatibility helpers in `app
 
 ### `clubs`
 
-- Club creation and updates.
-- Club detail retrieval.
+- Club creation and updates. In club and event updates, an empty optional field clears it and a missing one stays unchanged.
+- Club detail retrieval, with the page details (motto, department, coordinators) and photos. The club list leaves those out.
+- `is_following` comes from the login cookie, never from a parameter, so nobody can look up what another user follows.
 - Club logo upload.
+- Club photos, at most 8 per club. Only the club's own admin can change them, as with the profile and logo.
 - Club member management. A member is active if they attended both of the club's last 2 finished events, skipping events where nobody was marked.
-- Club-specific event listing.
+- Club-specific event listing. `is_finished` compares end times in IST, so pages do not depend on the device's timezone.
 
 ### `follow`
 
@@ -148,7 +150,8 @@ The backend currently includes startup-time schema compatibility helpers in `app
 Core entities:
 
 - `User`: identity, role, profile details, joined clubs, interests, granted Google scopes.
-- `Club`: club metadata, admin ownership, logo, category, Instagram handle.
+- `Club`: club metadata, admin ownership, logo, category, Instagram handle, motto, department, student and faculty coordinators (one name per line).
+- `ClubPhoto`: a club page photo, deleted with its club.
 - `Event`: event details, poster metadata, payment metadata, attendance QR state. Start and end times are stored as IST without a timezone, so compare them with `current_ist_datetime()` from `app/utils/common.py`, not UTC.
 - `RSVP`: event registration, attendance status, payment status.
 - `Follow`: student-to-club follow relationship.
@@ -182,11 +185,12 @@ Core entities:
 
 ### Asset Flow
 
-1. Club logos, event posters, and payment QR images are uploaded through API endpoints.
+1. Club logos, club photos, event posters, and payment QR images are uploaded through API endpoints.
 2. The backend validates uploads by inspecting file content, not the client-supplied `Content-Type` header.
 3. The backend stores them in Supabase Storage.
 4. Public asset URLs are saved in PostgreSQL.
 5. FastAPI returns those URLs for frontend rendering.
+6. For club photos the file is uploaded before its row is saved, and the row is deleted before its file. A failure can leave an unused file, but never a broken photo on the page.
 
 ### Poster Cleanup Flow
 

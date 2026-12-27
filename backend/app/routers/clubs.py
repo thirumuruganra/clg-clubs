@@ -1,24 +1,26 @@
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 from app.database import get_db
 from app.models.club import Club
 from app.models.club_member import ClubMember
+from app.models.club_photo import ClubPhoto
 from app.models.event import Event
 from app.models.event_worker import EventWorker
 from app.models.follow import Follow
 from app.models.rsvp import RSVP
 from app.models.user import User
 from app.schemas import ClubCreate, ClubMemberAdminAccessUpdate, ClubMemberCreate, ClubUpdate
-from app.core.security import get_current_user
+from app.core.security import get_current_user, get_optional_user
 from app.services.club_admin_access import require_club_admin_access, require_club_head
 from app.services.club_logos import MAX_LOGO_BYTES, replace_club_logo
+from app.services.club_photos import add_club_photo, remove_club_photo
 from app.services.event_queries import event_rows_query
 from app.services.membership_sync import sync_user_joined_clubs_projection
 from app.services.payloads import event_payload
 from app.utils.common import current_ist_datetime, normalize_text
-from typing import Optional
 from uuid import UUID
+import httpx
 
 router = APIRouter()
 
@@ -43,18 +45,36 @@ def _club_payload(club: Club, follower_count: int, is_following: bool = False):
         "is_following": is_following,
     }
 
+
+def _club_detail_payload(club: Club, follower_count: int, is_following: bool, db: Session):
+    photos = (
+        db.query(ClubPhoto)
+        .filter(ClubPhoto.club_id == club.id)
+        .order_by(ClubPhoto.created_at, ClubPhoto.id)
+        .all()
+    )
+    return {
+        **_club_payload(club, follower_count, is_following),
+        "motto": club.motto,
+        "department": club.department,
+        "student_coordinators": club.student_coordinators,
+        "faculty_coordinators": club.faculty_coordinators,
+        "photos": [{"id": photo.id, "url": photo.url} for photo in photos],
+    }
+
+
 def _follower_count_subquery():
     return select(func.count(Follow.id)).where(Follow.club_id == Club.id).correlate(Club).scalar_subquery()
 
 
 @router.get("/")
-def get_all_clubs(user_id: Optional[UUID] = Query(None), db: Session = Depends(get_db)):
+def get_all_clubs(db: Session = Depends(get_db), current_user: User | None = Depends(get_optional_user)):
     """Get all clubs with follower count and follow status for current user."""
     columns = [Club, _follower_count_subquery().label("follower_count")]
-    if user_id:
+    if current_user:
         is_following_count = (
             select(func.count(Follow.id))
-            .where(Follow.club_id == Club.id, Follow.user_id == user_id)
+            .where(Follow.club_id == Club.id, Follow.user_id == current_user.id)
             .correlate(Club)
             .scalar_subquery()
         )
@@ -63,26 +83,30 @@ def get_all_clubs(user_id: Optional[UUID] = Query(None), db: Session = Depends(g
     rows = db.query(*columns).options(joinedload(Club.admin)).all()
 
     return [
-        _club_payload(row.Club, row.follower_count, bool(row.is_following_count) if user_id else False)
+        _club_payload(row.Club, row.follower_count, bool(row.is_following_count) if current_user else False)
         for row in rows
     ]
 
 
 @router.get("/{club_id}")
-def get_club(club_id: UUID, user_id: Optional[UUID] = Query(None), db: Session = Depends(get_db)):
-    """Get a single club by ID."""
+def get_club(
+    club_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User | None = Depends(get_optional_user),
+):
+    """Get a single club by ID, with its page details and photos."""
     club = db.query(Club).options(joinedload(Club.admin)).filter(Club.id == club_id).first()
     if not club:
         raise HTTPException(status_code=404, detail="Club not found")
 
     follower_count = db.query(func.count(Follow.id)).filter(Follow.club_id == club.id).scalar()
     is_following = False
-    if user_id:
+    if current_user:
         is_following = db.query(Follow).filter(
-            Follow.user_id == user_id, Follow.club_id == club.id
+            Follow.user_id == current_user.id, Follow.club_id == club.id
         ).first() is not None
 
-    return _club_payload(club, follower_count, is_following)
+    return _club_detail_payload(club, follower_count, is_following, db)
 
 
 def _active_members(club_id: UUID, db: Session) -> tuple[int, set[UUID]]:
@@ -325,19 +349,22 @@ def update_club(club_id: UUID, club_update: ClubUpdate, db: Session = Depends(ge
         club.name = club_update.name
     if club_update.category is not None:
         club.category = club_update.category
-    if club_update.logo_url is not None:
+    # Sent but empty clears the field; not sent leaves it alone.
+    sent = club_update.model_fields_set
+    if "logo_url" in sent:
         normalized_logo_url = (club_update.logo_url or "").strip()
         fallback_logo_url = (current_user.picture or "").strip()
         club.logo_url = normalized_logo_url or fallback_logo_url or None
-    if club_update.instagram_handle is not None:
-        club.instagram_handle = club_update.instagram_handle
+    for field in ("instagram_handle", "motto", "department", "student_coordinators", "faculty_coordinators"):
+        if field in sent:
+            setattr(club, field, getattr(club_update, field) or None)
 
     db.commit()
     db.refresh(club)
 
     follower_count = db.query(Follow).filter(Follow.club_id == club.id).count()
 
-    return _club_payload(club, follower_count=follower_count, is_following=False)
+    return _club_detail_payload(club, follower_count, False, db)
 
 
 @router.post("/{club_id}/logo")
@@ -383,6 +410,56 @@ def upload_club_logo(
     }
 
 
+def _require_own_club(club_id: UUID, current_user: User, db: Session) -> None:
+    """Same check as the club profile and logo: the club's own admin, not delegated admins."""
+    club = db.query(Club).filter(Club.id == club_id).first()
+    if not club:
+        raise HTTPException(status_code=404, detail="Club not found")
+    if club.admin_id != current_user.id:
+        raise HTTPException(status_code=403, detail="You can only update your own club photos")
+
+
+@router.post("/{club_id}/photos", status_code=status.HTTP_201_CREATED)
+def upload_club_photo(
+    club_id: UUID,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Add a photo to the club page, stored in Supabase Storage under club_photos/club-<id>/."""
+    _require_own_club(club_id, current_user, db)
+
+    try:
+        photo = add_club_photo(db, club_id, file.file.read())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except (RuntimeError, httpx.HTTPError) as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Photo upload failed. Verify Supabase bucket settings. {exc}",
+        ) from exc
+
+    return {"id": photo.id, "url": photo.url}
+
+
+@router.delete("/{club_id}/photos/{photo_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_club_photo(
+    club_id: UUID,
+    photo_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Remove a photo from the club page and delete its file."""
+    _require_own_club(club_id, current_user, db)
+
+    photo = db.query(ClubPhoto).filter(ClubPhoto.id == photo_id, ClubPhoto.club_id == club_id).first()
+    if not photo:
+        raise HTTPException(status_code=404, detail="Photo not found")
+
+    remove_club_photo(db, photo)
+    return None
+
+
 @router.get("/{club_id}/events")
 def get_club_events(club_id: UUID, db: Session = Depends(get_db)):
     """Get all events for a specific club."""
@@ -390,6 +467,7 @@ def get_club_events(club_id: UUID, db: Session = Depends(get_db)):
     if not club:
         raise HTTPException(status_code=404, detail="Club not found")
 
+    now = current_ist_datetime()
     rows = (
         event_rows_query(db, with_attended=True)
         .filter(Event.club_id == club_id)
@@ -397,6 +475,10 @@ def get_club_events(club_id: UUID, db: Session = Depends(get_db)):
         .all()
     )
     return [
-        event_payload(event, club, rsvp_count, attended_count=attended_count)
+        event_payload(
+            event, club, rsvp_count,
+            attended_count=attended_count,
+            is_finished=event.end_time < now,
+        )
         for event, _club, rsvp_count, attended_count in rows
     ]

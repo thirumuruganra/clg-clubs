@@ -158,7 +158,7 @@ const StudentProfile = () => {
       });
       setFieldErrors(EMPTY_FIELD_ERRORS);
       setSaveError('');
-      fetch(`${API}/api/clubs/?user_id=${user.id}`).then(r => r.json()).then(setClubs).catch(() => {});
+      fetch(`${API}/api/clubs/`).then(r => r.json()).then(setClubs).catch(() => {});
     }
   }, [user, loading, navigate]);
 
