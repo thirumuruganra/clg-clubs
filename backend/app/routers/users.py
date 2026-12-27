@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.club_member import ClubMember
@@ -7,12 +8,13 @@ from app.schemas import UserUpdate
 from app.core.audit import log_security_event
 from app.core.security import get_current_user
 from app.services.authz_rules import require_self_access
+from app.services.club_admin_access import manages_any_club
 import json
 import re
 from typing import List
 from uuid import UUID
 from app.services.payloads import DEGREE_WITHOUT_SECTIONS, MIN_INTERESTS, user_profile_payload
-from app.utils.common import normalize_compact, normalize_text, unique_non_empty_strings
+from app.utils.common import normalize_text, unique_non_empty_strings
 from app.utils.academic_year import (
     get_effective_academic_year as _get_effective_academic_year,
     calculate_year_label as _calculate_year_label,
@@ -85,74 +87,66 @@ def list_registered_students(
     department: str | None = Query(default=None),
     year: str | None = Query(default=None),
     exclude_club_id: UUID | None = Query(default=None),
-    limit: int = Query(default=200, ge=1, le=500),
+    limit: int = Query(default=50, ge=1, le=500),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """List registered student users for member-add flow with search and filters."""
-    if current_user.role != "CLUB_ADMIN":
-        raise HTTPException(status_code=403, detail="Only CLUB_ADMIN users can list students")
+    """Search registered students, to add as club members or event volunteers. For anyone who manages a club."""
+    if not manages_any_club(current_user, db):
+        raise HTTPException(status_code=403, detail="Only club admins can list students")
 
     normalized_query = normalize_text(q)
     normalized_department = normalize_text(department)
     normalized_year = _normalize_year_filter(year)
 
-    excluded_user_ids = set()
+    query = db.query(
+        User.id,
+        User.name,
+        User.email,
+        User.picture,
+        User.department,
+        User.degree,
+        User.batch,
+        User.register_number,
+        User.section,
+    ).filter(User.role == "STUDENT")
+
     if exclude_club_id is not None:
-        excluded_rows = db.query(ClubMember.user_id).filter(ClubMember.club_id == exclude_club_id).all()
-        excluded_user_ids = {row[0] for row in excluded_rows}
+        query = query.filter(User.id.not_in(select(ClubMember.user_id).where(ClubMember.club_id == exclude_club_id)))
+    if normalized_department:
+        query = query.filter(func.lower(func.trim(User.department)) == normalized_department)
+    if normalized_query:
+        compact_register_number = func.regexp_replace(User.register_number, "[^[:alnum:]]", "", "g")
+        searchable_columns = [User.name, User.email, User.register_number, compact_register_number, User.department]
+        # autoescape: "%" and "_" in the search text match only themselves.
+        query = query.filter(or_(*(column.icontains(normalized_query, autoescape=True) for column in searchable_columns)))
 
-    students = db.query(User).filter(User.role == "STUDENT").all()
+    # COLLATE "C" gives the same order whatever locale the database was created with.
+    sort_name = func.lower(func.trim(func.coalesce(func.nullif(User.name, ""), User.email)))
+    query = query.order_by(sort_name.collate("C"), User.id)
 
-    filtered_students = []
-    for student in students:
-        if student.id in excluded_user_ids:
-            continue
+    if normalized_year:
+        # The year depends on today's date, so it is worked out here and the limit applies after it.
+        matches = [
+            student
+            for student in query
+            if _calculate_year_label(student.batch, student.degree, student.register_number) == normalized_year
+        ]
+        total = len(matches)
+        students = matches[:limit]
+    else:
+        total = query.order_by(None).count()
+        students = query.limit(limit).all()
 
-        student_year = _calculate_year_label(student.batch, student.degree, student.register_number)
-
-        if normalized_department and normalize_text(student.department) != normalized_department:
-            continue
-        if normalized_year and student_year != normalized_year:
-            continue
-
-        if normalized_query:
-            searchable_values = [
-                normalize_text(student.name),
-                normalize_text(student.email),
-                normalize_text(student.register_number),
-                normalize_compact(student.register_number),
-                normalize_text(student.department),
-            ]
-            if not any(normalized_query in value for value in searchable_values):
-                continue
-
-        filtered_students.append(
-            {
-                "id": student.id,
-                "name": student.name,
-                "email": student.email,
-                "picture": student.picture,
-                "department": student.department,
-                "degree": student.degree,
-                "batch": student.batch,
-                "register_number": student.register_number,
-                "section": student.section,
-                "year": student_year,
-            }
-        )
-
-    filtered_students.sort(
-        key=lambda student: (
-            normalize_text(student.get("name") or student.get("email")),
-            str(student["id"]),
-        )
-    )
-
-    total = len(filtered_students)
     return {
         "total": total,
-        "students": filtered_students[:limit],
+        "students": [
+            {
+                **student._mapping,
+                "year": _calculate_year_label(student.batch, student.degree, student.register_number),
+            }
+            for student in students
+        ],
     }
 
 @router.get("/{user_id}")

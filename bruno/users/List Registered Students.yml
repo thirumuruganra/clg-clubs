@@ -46,4 +46,4 @@ settings:
   maxRedirects: 5
   forwardAuthorizationHeader: false
 
-docs: List registered student users for member-add flow with search and filters.
+docs: Search registered students, to add as club members or event volunteers. For anyone who manages a club.

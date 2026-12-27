@@ -6,6 +6,7 @@ from sqlalchemy import event as sa_event
 
 from api_test_case import ApiTestCase
 from app.models.club import Club
+from app.models.club_member import ClubMember
 from app.models.rsvp import RSVP
 from app.utils.common import current_ist_datetime
 
@@ -63,6 +64,20 @@ class StudentHistoryApiTests(ApiTestCase):
         self.assertEqual(joined(), ["New Name"])
         self._send("DELETE", self.admin, f"{members}/{student.id}", None)
         self.assertEqual(joined(), [])
+
+    # Clubs a user manages
+
+    def test_managed_clubs_have_a_fixed_order(self):
+        owned = [Club(id=uuid4(), name=name, category="TECH", admin_id=self.admin.id) for name in ("Zebra", "Alpha")]
+        self.db.add_all(owned)
+        self.db.flush()
+        delegate = self._add_user()
+        self.db.add_all([ClubMember(club_id=club.id, user_id=delegate.id, is_delegated_admin=True) for club in owned])
+        self.db.flush()
+
+        managed = lambda user: [club["name"] for club in self._get(user, "/api/auth/me")["managed_clubs"]]
+        self.assertEqual(managed(self.admin), ["Alpha", "Test Club", "Zebra"])
+        self.assertEqual(managed(delegate), ["Alpha", "Zebra"])
 
     # Active members
 

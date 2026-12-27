@@ -25,6 +25,14 @@ def has_club_admin_access(user: User, club: Club, db: Session) -> bool:
     return is_club_head(user, club) or has_delegated_admin_access(user.id, club.id, db)
 
 
+def manages_any_club(user: User, db: Session) -> bool:
+    """A club admin account, or a member with delegated admin access to at least one club."""
+    return user.role == "CLUB_ADMIN" or db.query(ClubMember).filter(
+        ClubMember.user_id == user.id,
+        ClubMember.is_delegated_admin == True,
+    ).first() is not None
+
+
 def require_club_head(club_id: UUID, current_user: User, db: Session) -> Club:
     """Strict: only the club head. Use for settings, member add/remove, and granting access itself."""
     club = db.query(Club).filter(Club.id == club_id).first()
