@@ -13,7 +13,7 @@ WAVC is deployed as a single Heroku app. The frontend is built during deployment
 ## Deployment Model
 
 - `frontend/` is built with Vite.
-- The root `heroku-postbuild` script copies `frontend/dist` into `backend/app/static`.
+- The root `postbuild` script builds the frontend and copies `frontend/dist` into `backend/app/static`.
 - `Procfile` starts `uvicorn` from `backend/`.
 - FastAPI serves `/api/*` routes and the built frontend from `/`.
 
@@ -58,6 +58,9 @@ Notes:
 - `DATABASE_URL` is supplied automatically by Heroku Postgres.
 - `FRONTEND_ORIGIN` must be a valid absolute URL because attendance QR links use it.
 - `GOOGLE_REDIRECT_URI` is optional. If not set, the backend derives the callback URL automatically.
+- `JWT_SECRET_KEY` is optional. It signs login cookies and defaults to `SECRET_KEY`.
+- `CLUB_ADMIN_EMAIL_ALLOWLIST` is optional: comma-separated club mailboxes, besides the seeded ones, that become club admins on first login.
+- `DEV_TESTING_CLUB_EMAIL_ALLOWLIST` is for local testing and is ignored in production.
 
 Optional tuning:
 
@@ -79,13 +82,17 @@ In Google Cloud Console, add:
 
 ## 5. Deploy
 
-From the repository root:
+Pushing to `main` deploys. `.github/workflows/heroku-deploy.yml` builds the frontend, commits the output and force-pushes to the Heroku app named by `HEROKU_APP` in that file. It needs the `HEROKU_API_KEY` repository secret.
+
+To deploy by hand, build and commit the frontend first, on a throwaway branch. Heroku does not build it from a plain push:
 
 ```bash
-git push heroku main:main
+git checkout -b heroku-release
+npm run postbuild
+git add -f backend/app/static
+git commit -m "Deploy: bundle frontend build"
+git push heroku HEAD:main --force
 ```
-
-If your deployment branch is different, push that branch to Heroku `main`.
 
 ## Database migrations
 
@@ -95,7 +102,7 @@ The app has no migration framework and no boot-time schema migrations — `Base.
 # Back up first — see the migration file's own header for the full sequence
 # (heroku pg:backups:capture/download, then heroku pg:pull for a local rehearsal).
 heroku pg:psql -a your-app-name -f backend/migrations/00N_description.sql
-git push heroku main:main
+# then merge to main, which deploys
 ```
 
 Indexes always go first, before the code that depends on them: they're additive (`CREATE INDEX CONCURRENTLY IF NOT EXISTS`, no write lock, safe against a running app) and speed up the *current* code too, so there's no reason to sequence them any other way. `essential-0` has no fork/follower support, so rehearse against a `heroku pg:pull` clone in local Postgres rather than against Heroku itself.
@@ -142,9 +149,9 @@ heroku pg:backups:capture -a your-app-name
 heroku pg:psql -a your-app-name -f backend/migrations/005_one_club_per_admin.sql
 ```
 
-## 6. What Heroku Builds
+## 6. What the Build Does
 
-During deployment, Heroku runs the root `heroku-postbuild` script:
+The root `postbuild` script, run by the deploy workflow:
 
 ```bash
 npm --prefix frontend install --include=dev

@@ -18,7 +18,8 @@ WAVC is a campus clubs platform for SSN students and club admins. It helps stude
 - Calendar view for upcoming club events.
 - Club browsing with follow and unfollow support.
 - Event RSVP flow for quick registration.
-- Attendance check-in through event QR links.
+- Attendance check-in through event QR links, with optional event feedback.
+- Share events with short links.
 - Activity history for attended events.
 - Event details for both free and paid events, including fees, payment links, and payment QR codes.
 - Add event details to Google Calendar from the student event view.
@@ -33,6 +34,7 @@ WAVC is a campus clubs platform for SSN students and club admins. It helps stude
 - Attendance QR generation and open/close controls for check-in.
 - RSVP monitoring for each event.
 - Attendance tracking and payment status updates for registered students.
+- Collect and read attendee feedback.
 - Bulk payment status updates for event participants.
 - Club follower visibility.
 - Club member management.

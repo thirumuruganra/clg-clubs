@@ -57,7 +57,7 @@ The frontend is a React 19 SPA built with Vite.
 
 ### Frontend Route Groups
 
-- Public routes: landing page and login.
+- Public routes: landing page, login, and shared event links (`/event?id=`).
 - Student routes: dashboard, profile, calendar, clubs, club page (`/student/clubs/:clubId`), attendance check-in.
 - Club admin routes: dashboard, setup, profile, calendar.
 
@@ -106,7 +106,9 @@ At startup `create_all()` creates missing tables. It never adds columns or index
 - JWT cookie issuance, signed with PyJWT (HS256) using a dedicated `JWT_SECRET_KEY`, falling back to the session `SECRET_KEY` if unset.
 - Server-side JWT revocation via a per-user `token_version` column: logout increments it, and token verification rejects tokens minted before the current version.
 - Current-user lookup and logout.
-- Role assignment based on SSN email patterns.
+- Only verified `@ssn.edu.in` accounts can sign in (plus the dev testing allowlist outside production).
+- A role is set once, when the account is created: register-number addresses are students, seeded or allowlisted club mailboxes are club admins, and everyone else is a student.
+- Accounts are matched by Google account id (`users.google_sub`) before email, so a reissued address cannot take over the old account.
 
 ### `users`
 
@@ -140,12 +142,14 @@ At startup `create_all()` creates missing tables. It never adds columns or index
 - Payment QR upload and removal.
 - Attendance QR generation and check-in URL support.
 - Event workforce assignment for club members and volunteers.
+- Short share links: `/e/{code}` redirects to `/event?id=`.
+- Attendee feedback list for the owning admin, on events that collect it.
 
 ### `rsvp`
 
 - RSVP and cancel RSVP.
 - Event RSVP list for admins.
-- Attendance marking.
+- Attendance marking, and QR check-in with optional feedback.
 - Bulk payment updates.
 - Student attended-event activity history, with the role held at each event (`rsvps.attendance_role`; empty means participant).
 
@@ -154,7 +158,7 @@ At startup `create_all()` creates missing tables. It never adds columns or index
 Core entities:
 
 - `User`: identity, role, profile details, interests, granted Google scopes.
-- `Club`: club metadata, admin ownership, logo, category, Instagram handle, motto, department, student and faculty coordinators (one name per line).
+- `Club`: club metadata, admin ownership (one club per admin), logo, category, Instagram handle, motto, department, student and faculty coordinators (one name per line).
 - `ClubPhoto`: a club page photo, deleted with its club.
 - `Event`: event details, poster metadata, payment metadata, attendance QR state. Start and end times are stored as IST without a timezone, so compare them with `current_ist_datetime()` from `app/utils/common.py`, not UTC.
 - `RSVP`: event registration, attendance status, payment status.
