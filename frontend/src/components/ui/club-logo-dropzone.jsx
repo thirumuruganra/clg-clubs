@@ -24,13 +24,13 @@ export function ClubLogoDropzone({
   const avatar = previewSrc ? (
     <img src={previewSrc} alt="Club logo preview" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
   ) : (
-    <span className="material-symbols-outlined text-[40px] text-text-secondary/50">photo_camera</span>
+    <span className="material-symbols-outlined icon-lg text-text-secondary/50">photo_camera</span>
   );
 
   return (
     <div
       className={cn(
-        'rounded-xl border border-dashed p-5 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center gap-5 sm:gap-8 transition-colors',
+        'rounded-xl border border-dashed p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6 transition-colors',
         dragActive ? 'border-primary bg-primary/5' : 'border-border-subtle dark:border-border-strong',
       )}
       onDragEnter={onDragEnter}
@@ -42,19 +42,19 @@ export function ClubLogoDropzone({
         <button
           type="button"
           onClick={onPreviewClick}
-          className="w-28 h-28 rounded-full border-2 border-dashed border-text-secondary/30 flex items-center justify-center shrink-0 bg-surface-muted dark:bg-border-strong overflow-hidden cursor-pointer hover:scale-[1.02] transition-transform"
+          className="w-24 h-24 rounded-full border-2 border-dashed border-text-secondary/30 flex items-center justify-center shrink-0 bg-surface-muted dark:bg-border-strong overflow-hidden cursor-pointer hover:scale-[1.02] transition-transform"
           aria-label="Choose club logo"
         >
           {avatar}
         </button>
       ) : (
-        <div className="w-28 h-28 rounded-full border-2 border-dashed border-text-secondary/30 flex items-center justify-center shrink-0 bg-surface-muted dark:bg-border-strong overflow-hidden">
+        <div className="w-24 h-24 rounded-full border-2 border-dashed border-text-secondary/30 flex items-center justify-center shrink-0 bg-surface-muted dark:bg-border-strong overflow-hidden">
           {avatar}
         </div>
       )}
       <div className="flex-1">
-        <h3 className="text-xl font-semibold mb-1">{title}</h3>
-        <p className="type-body text-text-secondary dark:text-text-dark-secondary mb-3">{description}</p>
+        <h2 className="text-xl font-semibold mb-1">{title}</h2>
+        <p className="type-body text-text-secondary dark:text-text-dark-secondary mb-4">{description}</p>
         <input
           ref={inputRef}
           type="file"
@@ -65,9 +65,9 @@ export function ClubLogoDropzone({
           }}
           className="hidden"
         />
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <Button type="button" onClick={() => inputRef.current?.click()} variant="secondary" size="sm" className="border border-border-subtle">
-            <span className="material-symbols-outlined text-[18px]">upload</span>
+            <span className="material-symbols-outlined icon-sm">upload</span>
             {buttonLabel}
           </Button>
           {extraButton}

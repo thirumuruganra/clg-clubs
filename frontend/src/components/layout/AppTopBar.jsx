@@ -44,18 +44,18 @@ export default function AppTopBar({
 
   return (
     <>
-      <header className="relative z-30 flex items-center justify-between border-b border-border-subtle bg-surface-panel px-4 py-4 lg:px-8">
+      <header className="relative z-30 flex h-20 shrink-0 items-center justify-between border-b border-border-subtle bg-surface-panel px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-2">
           <IconButton ariaLabel="Open sidebar" className="lg:hidden" onClick={onOpenMenu}>
-            <span className="material-symbols-outlined text-[24px]" aria-hidden="true">menu</span>
+            <span className="material-symbols-outlined" aria-hidden="true">menu</span>
           </IconButton>
           <h1 className="truncate text-balance text-xl font-semibold text-text-primary">{title}</h1>
         </div>
 
-        <div className="ml-3 flex min-w-0 flex-1 items-center justify-end gap-3">
+        <div className="ml-2 flex min-w-0 flex-1 items-center justify-end gap-2">
           {showSearch ? (
             <>
-              <div className="hidden md:flex md:w-full md:max-w-xl md:ml-3">
+              <div className="hidden md:flex md:w-full md:max-w-xl md:ml-2">
                 <SearchBar
                   id={desktopSearchId}
                   value={searchQuery}
@@ -72,12 +72,10 @@ export default function AppTopBar({
                 className="md:hidden"
                 onClick={() => setMobileSearchOpen(true)}
               >
-                <span className="material-symbols-outlined text-subheading" aria-hidden="true">search</span>
+                <span className="material-symbols-outlined icon-sm" aria-hidden="true">search</span>
               </IconButton>
             </>
-          ) : (
-            <div className="h-10 w-0" aria-hidden="true" />
-          )}
+          ) : null}
 
           {actions ? <div className="hidden items-center gap-2 md:flex">{actions}</div> : null}
         </div>
@@ -91,7 +89,7 @@ export default function AppTopBar({
             onClick={() => setMobileSearchOpen(false)}
             aria-label="Close search panel"
           />
-          <div className="relative border-b border-border-subtle bg-surface-panel px-4 pb-4 pt-4 shadow-soft-lg">
+          <div className="relative border-b border-border-subtle bg-surface-panel p-4 shadow-soft-lg sm:px-6">
             <SearchBar
               inputRef={mobileSearchInputRef}
               id={mobileSearchId}

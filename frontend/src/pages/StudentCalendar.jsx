@@ -200,7 +200,7 @@ const StudentCalendar = () => {
   if (loading) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-background-light dark:bg-background-dark">
-        <div className="w-full max-w-sm space-y-3 px-4">
+        <div className="w-full max-w-sm space-y-4 px-4">
           <Skeleton className="h-6 w-2/3" />
           <Skeleton className="h-20 w-full" />
           <Skeleton className="h-20 w-full" />
@@ -211,17 +211,17 @@ const StudentCalendar = () => {
 
   const sidebarContent = (
     <>
-      <div className="my-3 h-px bg-border-subtle" aria-hidden="true" />
+      <div className="my-4 h-px bg-border-subtle" aria-hidden="true" />
 
       <section className="mb-8">
         <div className="mb-4 flex items-center justify-between">
           <span className="text-sm font-bold text-text-primary">{monthName}</span>
           <div className="flex gap-1">
             <IconButton ariaLabel="Previous month" size="sm" variant="soft" onClick={prevMonth}>
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_left</span>
+              <span className="material-symbols-outlined icon-sm" aria-hidden="true">chevron_left</span>
             </IconButton>
             <IconButton ariaLabel="Next month" size="sm" variant="soft" onClick={nextMonth}>
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_right</span>
+              <span className="material-symbols-outlined icon-sm" aria-hidden="true">chevron_right</span>
             </IconButton>
           </div>
         </div>
@@ -238,7 +238,7 @@ const StudentCalendar = () => {
             return (
               <div
                 key={`${dayItem.day}-${index}`}
-                className={`relative cursor-pointer rounded-full py-1.5 text-xs transition-colors
+                className={`relative cursor-pointer rounded-full py-2 text-xs transition-colors
                 ${!dayItem.current ? 'text-text-secondary/40' : ''}
                 ${dayItem.current && isToday(dayItem.day) ? 'bg-primary font-bold text-white' : ''}
                 ${dayItem.current && !isToday(dayItem.day) ? 'hover:bg-border-strong/20' : ''}`}
@@ -252,15 +252,15 @@ const StudentCalendar = () => {
       </section>
 
       <section className="mb-8">
-        <h3 className="type-label mb-3 text-text-secondary">My Schedule</h3>
-        <div className="flex items-center gap-3 px-3 py-2 text-sm text-text-secondary">
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">event_available</span>
+        <h2 className="type-label mb-2 text-text-secondary">My Schedule</h2>
+        <div className="flex h-10 items-center gap-3 px-3 text-sm text-text-secondary">
+          <span className="material-symbols-outlined icon-sm" aria-hidden="true">event_available</span>
           {myScheduleCount} events this week
         </div>
       </section>
 
       <section className="mb-8">
-        <h3 className="type-label mb-3 text-text-secondary">Club Categories</h3>
+        <h2 className="type-label mb-2 text-text-secondary">Club Categories</h2>
         <div className="space-y-1">
           {categoryLegend.map((category) => (
             <button
@@ -268,7 +268,7 @@ const StudentCalendar = () => {
               type="button"
               onClick={() => setCategoryFilter(category.value)}
               aria-pressed={categoryFilter === category.value}
-              className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
+              className={`flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm transition-colors ${
                 categoryFilter === category.value ? 'bg-border-strong text-white' : 'text-text-secondary hover:bg-border-strong/20'
               }`}
             >
@@ -280,18 +280,18 @@ const StudentCalendar = () => {
       </section>
 
       <section className="mb-8">
-        <h3 className="type-label mb-3 text-text-secondary">Clubs</h3>
+        <h2 className="type-label mb-2 text-text-secondary">Clubs</h2>
         <div className="max-h-48 space-y-1 overflow-y-auto pr-1">
           <button
             type="button"
             onClick={() => setSelectedClubId(null)}
             aria-pressed={selectedClubId === null}
-            className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors ${
+            className={`flex h-10 w-full shrink-0 items-center gap-2 rounded-lg px-3 text-left text-sm transition-colors ${
               selectedClubId === null ? 'bg-border-strong text-white' : 'text-text-secondary hover:bg-border-strong/20'
             }`}
           >
-            <div className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary">
-              <span className="material-symbols-outlined text-xs leading-none" aria-hidden="true">groups</span>
+            <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary">
+              <span className="material-symbols-outlined icon-xs" aria-hidden="true">groups</span>
             </div>
             <span className="flex-1 truncate">All Clubs</span>
           </button>
@@ -309,7 +309,7 @@ const StudentCalendar = () => {
                 type="button"
                 onClick={() => setSelectedClubId(club.id)}
                 aria-pressed={selectedClubId === club.id}
-                className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors ${
+                className={`flex h-10 w-full shrink-0 items-center gap-2 rounded-lg px-3 text-left text-sm transition-colors ${
                   selectedClubId === club.id ? 'bg-border-strong text-white' : 'text-text-secondary hover:bg-border-strong/20'
                 }`}
               >
@@ -331,14 +331,14 @@ const StudentCalendar = () => {
 
   const topbarActions = (
     <>
-      <IconButton ariaLabel="Previous month" variant="soft" size="sm" onClick={prevMonth}>
-        <span className="material-symbols-outlined text-subheading" aria-hidden="true">chevron_left</span>
+      <IconButton ariaLabel="Previous month" variant="soft" onClick={prevMonth}>
+        <span className="material-symbols-outlined icon-sm" aria-hidden="true">chevron_left</span>
       </IconButton>
-      <IconButton ariaLabel="Next month" variant="soft" size="sm" onClick={nextMonth}>
-        <span className="material-symbols-outlined text-subheading" aria-hidden="true">chevron_right</span>
+      <IconButton ariaLabel="Next month" variant="soft" onClick={nextMonth}>
+        <span className="material-symbols-outlined icon-sm" aria-hidden="true">chevron_right</span>
       </IconButton>
-      <IconButton ariaLabel="Notifications" variant="soft" size="sm">
-        <span className="material-symbols-outlined text-subheading" aria-hidden="true">notifications</span>
+      <IconButton ariaLabel="Notifications" variant="soft">
+        <span className="material-symbols-outlined icon-sm" aria-hidden="true">notifications</span>
       </IconButton>
     </>
   );
@@ -371,7 +371,7 @@ const StudentCalendar = () => {
           <div className="atmosphere-grid"></div>
         </div>
 
-        <section className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3 sm:p-4 md:p-6">
+        <section className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4 sm:p-6 lg:p-8">
         <div className="mb-2 grid grid-cols-7">
           {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
             <div key={day} className="py-2 text-center text-xs font-medium text-text-secondary">{day}</div>
@@ -401,7 +401,7 @@ const StudentCalendar = () => {
                     key={event.id}
                     type="button"
                     onClick={() => openEventDetail(event.id)}
-                    className={`mb-0.5 w-full truncate rounded px-1.5 py-0.5 text-left text-xs font-medium transition-colors ${getEventPillClass(event)}`}
+                    className={`mb-0.5 w-full truncate rounded px-1 py-0.5 text-left text-xs font-medium transition-colors ${getEventPillClass(event)}`}
                   >
                     {event.title}
                   </button>
@@ -449,23 +449,23 @@ const StudentCalendar = () => {
               onClose={() => { setSelectedEvent(null); setShareCopied(false); }}
               showRecentActivity
               actions={(
-                <div className="mb-4 space-y-3">
+                <div className="mb-4 space-y-2">
                   <Button
                     type="button"
-                    variant={selectedEvent.is_rsvped ? 'danger' : 'primary'}
+                    variant={selectedEvent.is_rsvped ? 'danger' : isSelectedEventFinished ? 'secondary' : 'primary'}
                     onClick={() => handleRSVP(selectedEvent.id, selectedEvent.is_rsvped)}
                     disabled={isSelectedEventFinished && !selectedEvent.is_rsvped}
-                    className={selectedEvent.is_rsvped ? 'w-full bg-red-500/10 text-red-500 hover:bg-red-500/20' : 'w-full'}
+                    className="w-full"
                   >
                     {selectedEvent.is_rsvped ? 'Unregister' : isSelectedEventFinished ? 'Event Ended' : 'Register'}
                   </Button>
-                  <div className="flex items-center gap-3">
-                    <Button type="button" variant="secondary" onClick={addToGoogleCalendar} className="h-auto min-h-11 flex-1 border border-border-subtle py-2 text-center leading-tight">
-                      <span className="material-symbols-outlined text-[20px]" aria-hidden="true">calendar_month</span>
+                  <div className="flex items-center gap-2">
+                    <Button type="button" variant="secondary" onClick={addToGoogleCalendar} className="h-auto min-h-12 flex-1 whitespace-nowrap border border-border-subtle px-2 py-2 text-center">
+                      <span className="material-symbols-outlined icon-sm" aria-hidden="true">calendar_month</span>
                       Add to Calendar
                     </Button>
-                    <Button type="button" variant="secondary" onClick={() => shareEvent(selectedEvent)} className="h-auto min-h-11 flex-1 border border-border-subtle py-2 text-center leading-tight">
-                      <span className="material-symbols-outlined text-[20px]" aria-hidden="true">{shareCopied ? 'check' : 'share'}</span>
+                    <Button type="button" variant="secondary" onClick={() => shareEvent(selectedEvent)} className="h-auto min-h-12 flex-1 whitespace-nowrap border border-border-subtle px-2 py-2 text-center">
+                      <span className="material-symbols-outlined icon-sm" aria-hidden="true">{shareCopied ? 'check' : 'share'}</span>
                       {shareCopied ? 'Link Copied!' : 'Share Event'}
                     </Button>
                   </div>
@@ -480,13 +480,13 @@ const StudentCalendar = () => {
         {dayEventsModal.open ? createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm safe-area-y" onClick={() => setDayEventsModal({ open: false, date: null, events: [] })}>
           <div
-            className="w-full max-w-md rounded-2xl border border-border-subtle bg-white p-4 shadow-2xl dark:border-border-strong dark:bg-[#1a2632]"
+            className="w-full max-w-md rounded-2xl border border-border-subtle bg-white p-4 shadow-2xl sm:p-6 dark:border-border-strong dark:bg-[#1a2632]"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-lg font-semibold">Events on {dayEventsModal.date ? dayEventsModal.date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : ''}</h3>
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <h2 className="text-xl font-semibold">Events on {dayEventsModal.date ? dayEventsModal.date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : ''}</h2>
               <IconButton ariaLabel="Close day events" variant="soft" size="sm" onClick={() => setDayEventsModal({ open: false, date: null, events: [] })}>
-                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+                <span className="material-symbols-outlined icon-sm" aria-hidden="true">close</span>
               </IconButton>
             </div>
             <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
@@ -498,7 +498,7 @@ const StudentCalendar = () => {
                     setDayEventsModal({ open: false, date: null, events: [] });
                     void openEventDetail(event.id);
                   }}
-                  className="w-full rounded-xl border border-border-subtle bg-surface-muted px-3 py-2 text-left transition-colors hover:border-primary/40 hover:bg-surface-muted/80 dark:border-border-strong"
+                  className="w-full rounded-xl border border-border-subtle bg-surface-muted px-4 py-2 text-left transition-colors hover:border-primary/40 hover:bg-surface-muted/80 dark:border-border-strong"
                 >
                   <p className="text-sm font-semibold">{event.title}</p>
                   <p className="mt-0.5 text-xs text-text-secondary">

@@ -57,7 +57,7 @@ function LoadingRouteFallback() {
 function ServerUnreachable() {
   return (
     <main role="alert" className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-surface-canvas px-6 text-center">
-      <h1 className="type-page-title text-balance text-text-primary sm:text-4xl">Could not reach the server</h1>
+      <h1 className="type-page-title text-balance text-text-primary">Could not reach the server</h1>
       <p className="type-body max-w-md text-pretty text-text-secondary">
         It is busy or your connection dropped. If you scanned an attendance QR, you are NOT marked yet.
       </p>
@@ -124,7 +124,7 @@ function NotFound() {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-surface-canvas px-6 text-center">
       <p className="type-label text-text-secondary">404</p>
-      <h1 className="type-page-title text-balance text-text-primary sm:text-4xl">Page not found</h1>
+      <h1 className="type-page-title text-balance text-text-primary">Page not found</h1>
       <p className="type-body max-w-md text-pretty text-text-secondary">
         Route missing. Use dashboard navigation to continue.
       </p>
@@ -151,7 +151,7 @@ class AppErrorBoundary extends React.Component {
       return (
         <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-surface-canvas px-6 text-center">
           <p className="type-label text-text-secondary">Application error</p>
-          <h1 className="type-page-title text-balance text-text-primary sm:text-4xl">Something broke on this page</h1>
+          <h1 className="type-page-title text-balance text-text-primary">Something broke on this page</h1>
           <p className="type-body max-w-md text-pretty text-text-secondary">
             Retry by refreshing. If this continues, contact maintainers.
           </p>

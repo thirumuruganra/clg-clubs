@@ -14,7 +14,7 @@ export default function SideNavShell({
   widthClass = 'w-64',
   mobileOnly = false,
 }) {
-  const navClassName = 'p-3 sm:p-4 space-y-1';
+  const navClassName = 'p-4 space-y-1';
 
   return (
     <>
@@ -40,11 +40,11 @@ export default function SideNavShell({
                   key={item.key}
                   onClick={() => onNavSelect(item)}
                   className={cn(
-                    'interactive-press touch-target flex w-full items-center gap-3 rounded-full px-4 py-2.5 text-left text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
+                    'interactive-press flex h-12 w-full items-center gap-3 rounded-full px-4 text-left text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
                     item.active ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'text-text-secondary hover:bg-surface-muted',
                   )}
                 >
-                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">{item.icon}</span>
+                  <span className="material-symbols-outlined icon-sm" aria-hidden="true">{item.icon}</span>
                   <span className="truncate">{item.label}</span>
                 </button>
               ))}
@@ -54,7 +54,7 @@ export default function SideNavShell({
           </div>
 
           {footer ? (
-            <div className="shrink-0 border-t border-border-subtle bg-surface-panel p-3 sm:p-4" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
+            <div className="shrink-0 border-t border-border-subtle bg-surface-panel p-4" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
               {footer}
             </div>
           ) : null}

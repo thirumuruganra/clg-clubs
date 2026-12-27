@@ -46,9 +46,9 @@ export function FileDropzone({
         }}
         className="hidden"
       />
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="secondary" onClick={() => inputRef.current?.click()}>
-          <span className="material-symbols-outlined text-[18px]">{buttonIcon}</span>
+          <span className="material-symbols-outlined icon-sm">{buttonIcon}</span>
           {buttonLabel}
         </Button>
         <span className="max-w-64 truncate text-xs text-text-secondary dark:text-text-dark-secondary">{fileName || emptyLabel}</span>

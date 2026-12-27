@@ -13,8 +13,8 @@ const SIZE_CLASS = {
     showLabel: true,
   },
   thumb: {
-    wrapper: 'px-2 py-1.5',
-    title: 'text-[9px]',
+    wrapper: 'px-2 py-1',
+    title: 'text-xs',
     showLabel: false,
   },
 };
@@ -25,8 +25,8 @@ export function EventPosterFallback({ title, size = 'default', className }) {
   return (
     <div className={cn('flex h-full w-full items-center justify-center bg-[#0f1720] p-2 text-center text-white', className)}>
       <div className={cn('w-full rounded-lg border border-white/15 bg-black/20', resolved.wrapper)}>
-        <p className={cn('line-clamp-3 text-balance font-black uppercase leading-tight', resolved.title)}>{title || 'Untitled Event'}</p>
-        {resolved.showLabel ? <p className="mt-1 text-[10px] font-medium text-white/75">Poster unavailable</p> : null}
+        <p className={cn('line-clamp-3 text-balance font-bold uppercase', resolved.title)}>{title || 'Untitled Event'}</p>
+        {resolved.showLabel ? <p className="mt-1 text-xs font-medium text-white/75">Poster unavailable</p> : null}
       </div>
     </div>
   );

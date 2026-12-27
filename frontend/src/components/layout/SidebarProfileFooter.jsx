@@ -45,7 +45,7 @@ const SidebarProfileFooter = ({
         </div>
       </button>
       <IconButton ariaLabel="Sign out" onClick={onLogout}>
-        <span className="material-symbols-outlined text-[20px]" aria-hidden="true">logout</span>
+        <span className="material-symbols-outlined icon-sm" aria-hidden="true">logout</span>
       </IconButton>
     </div>
   );

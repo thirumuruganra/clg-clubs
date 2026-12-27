@@ -19,7 +19,7 @@ export function FieldMessage({ id, tone = 'neutral', children, className }) {
       id={id}
       role={isError ? 'alert' : undefined}
       aria-live={isError ? 'assertive' : politeAnnouncement ? 'polite' : undefined}
-      className={cn('text-xs leading-normal', tones[tone], className)}
+      className={cn('text-xs', tones[tone], className)}
     >
       {children}
     </p>

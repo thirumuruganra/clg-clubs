@@ -117,7 +117,7 @@ const ClubPage = () => {
 
     return (
       <>
-        <Card elevated className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-7">
+        <Card className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:gap-6 sm:p-8">
           <div className="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 ring-1 ring-primary/20">
             {iconUrl ? (
               <img src={iconUrl} alt={`${club.name} logo`} className="h-full w-full object-cover" referrerPolicy="no-referrer" />
@@ -141,7 +141,6 @@ const ClubPage = () => {
                 variant={club.is_following ? 'secondary' : 'primary'}
                 aria-busy={followPending}
                 onClick={toggleFollow}
-                className={club.is_following ? 'text-primary' : ''}
               >
                 {club.is_following ? 'Following' : 'Follow'}
               </Button>
@@ -150,10 +149,10 @@ const ClubPage = () => {
                   href={getInstagramUrl(club)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="interactive-press inline-flex h-9 items-center gap-1.5 rounded-full border border-border-subtle px-3 text-sm font-medium text-text-secondary transition-colors hover:bg-surface-muted hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="interactive-press inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium text-text-secondary transition-colors hover:bg-surface-muted hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   Instagram
-                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">open_in_new</span>
+                  <span className="material-symbols-outlined icon-xs" aria-hidden="true">open_in_new</span>
                 </a>
               ) : null}
             </div>
@@ -163,7 +162,7 @@ const ClubPage = () => {
         {followError ? <Toast tone="error" title="Club action failed" description={followError} /> : null}
 
         {coordinators.length > 0 ? (
-          <Card className="grid gap-5 p-5 sm:grid-cols-2 sm:p-7">
+          <Card className="grid gap-4 sm:grid-cols-2 sm:gap-6">
             {coordinators.map((group) => (
               <div key={group.title} className="min-w-0">
                 <h3 className="type-label text-text-secondary">{group.title}</h3>
@@ -177,8 +176,8 @@ const ClubPage = () => {
 
         {club.photos.length > 0 ? (
           <section aria-labelledby="club-gallery-title">
-            <h3 id="club-gallery-title" className="section-title mb-4">Gallery</h3>
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            <h2 id="club-gallery-title" className="section-title mb-4">Gallery</h2>
+            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
               {club.photos.map((photo, index) => (
                 <li key={photo.id}>
                   <a
@@ -213,7 +212,7 @@ const ClubPage = () => {
         ) : null}
         {eventSections.map((section) => (
           <section key={section.title}>
-            <h3 className="section-title mb-4">{section.title}</h3>
+            <h2 className="section-title mb-4">{section.title}</h2>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {section.items.map((event) => (
                 <StudentDashboardDiscoverItem
@@ -241,9 +240,9 @@ const ClubPage = () => {
           <div className="atmosphere-grid"></div>
         </div>
 
-        <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 pb-10 sm:px-6 sm:pb-12 lg:px-10 lg:pb-14">
-          <Link to="/student/clubs" className="inline-flex items-center gap-1 self-start rounded-lg text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+        <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-6 pb-10 sm:px-6 sm:pb-12 lg:gap-12 lg:px-8 lg:py-8">
+          <Link to="/student/clubs" className="-mb-4 inline-flex items-center gap-1 self-start rounded-lg lg:-mb-8 text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span className="material-symbols-outlined icon-sm" aria-hidden="true">arrow_back</span>
             All clubs
           </Link>
           {renderClub()}

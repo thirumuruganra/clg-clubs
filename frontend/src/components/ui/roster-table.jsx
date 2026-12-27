@@ -22,38 +22,38 @@ export function RosterTable({
 
   return (
     <>
-      <div className="space-y-3 p-3 md:hidden">
+      <div className="space-y-2 p-2 md:hidden">
         {rows.map((row) => {
           const initial = getPersonInitial(row);
           return (
-            <article key={row.id} className="rounded-xl border border-border-subtle bg-surface-panel p-3 shadow-soft-sm dark:border-border-strong dark:bg-surface-canvas/65">
+            <article key={row.id} className="rounded-xl border border-border-subtle bg-surface-panel p-4 shadow-soft-sm dark:border-border-strong dark:bg-surface-canvas/65">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
                   {row.picture ? (
-                    <img src={row.picture} alt={row.name || 'Student'} className="h-9 w-9 rounded-full object-cover" referrerPolicy="no-referrer" />
+                    <img src={row.picture} alt={row.name || 'Student'} className="h-10 w-10 rounded-full object-cover" referrerPolicy="no-referrer" />
                   ) : (
-                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">{initial}</div>
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">{initial}</div>
                   )}
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold" title={row.name || 'Unnamed student'}>{row.name || 'Unnamed student'}</p>
+                    <p className="truncate text-sm font-bold" title={row.name || 'Unnamed student'}>{row.name || 'Unnamed student'}</p>
                     <p className="truncate text-xs text-text-secondary dark:text-text-dark-secondary" title={row.email || '-'}>{row.email || '-'}</p>
                     {renderBadge?.(row)}
                   </div>
                 </div>
                 {mobileTopRight ? mobileTopRight(row) : null}
               </div>
-              <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
-                <div className="rounded-lg bg-surface-muted px-2 py-1.5 dark:bg-border-strong/55">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-text-secondary">Year</p>
-                  <p className="mt-1 font-semibold">{calculateYear ? calculateYear(row.batch, row.degree, row.register_number) : (row.year || '-')}</p>
+              <div className="mt-2 grid grid-cols-3 gap-2 text-xs">
+                <div className="rounded-lg bg-surface-muted px-2 py-1 dark:bg-border-strong/55">
+                  <p className="type-label text-text-secondary">Year</p>
+                  <p className="mt-1 text-text-secondary">{calculateYear ? calculateYear(row.batch, row.degree, row.register_number) : (row.year || '-')}</p>
                 </div>
-                <div className="rounded-lg bg-surface-muted px-2 py-1.5 dark:bg-border-strong/55">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-text-secondary">Dept</p>
-                  <p className="mt-1 truncate font-semibold">{row.department || '-'}</p>
+                <div className="rounded-lg bg-surface-muted px-2 py-1 dark:bg-border-strong/55">
+                  <p className="type-label text-text-secondary">Dept</p>
+                  <p className="mt-1 truncate text-text-secondary">{row.department || '-'}</p>
                 </div>
-                <div className="rounded-lg bg-surface-muted px-2 py-1.5 dark:bg-border-strong/55">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-text-secondary">Reg No</p>
-                  <p className="mt-1 truncate font-semibold" title={row.register_number || '-'}>{row.register_number || '-'}</p>
+                <div className="rounded-lg bg-surface-muted px-2 py-1 dark:bg-border-strong/55">
+                  <p className="type-label text-text-secondary">Reg No</p>
+                  <p className="mt-1 truncate text-text-secondary" title={row.register_number || '-'}>{row.register_number || '-'}</p>
                 </div>
               </div>
               {mobileFooter ? mobileFooter(row) : null}
@@ -77,7 +77,7 @@ export function RosterTable({
               {['Student', 'Email', 'Year', 'Department', 'Register No', ...extraColumns.map((column) => column.label)].map((header) => (
                 <th
                   key={header}
-                  className={`px-5 py-3.5 text-xs font-bold uppercase tracking-[0.12em] text-text-secondary dark:text-text-dark-secondary ${extraColumns.some((column) => column.label === header) ? 'text-center' : 'text-left'}`}
+                  className={`px-4 py-3 type-label text-text-secondary dark:text-text-dark-secondary ${extraColumns.some((column) => column.label === header) ? 'text-center' : 'text-left'}`}
                 >
                   {header}
                 </th>
@@ -89,29 +89,29 @@ export function RosterTable({
               const initial = getPersonInitial(row);
               return (
                 <tr key={row.id} className="border-b border-border-subtle transition-colors hover:bg-surface-muted dark:border-border-strong dark:hover:bg-border-strong/50">
-                  <td className="px-5 py-4 align-middle">
+                  <td className="px-4 py-3 align-middle">
                     <div className="flex items-center gap-3">
                       {row.picture ? (
-                        <img src={row.picture} alt={row.name || 'Student'} className="h-9 w-9 rounded-full object-cover" referrerPolicy="no-referrer" />
+                        <img src={row.picture} alt={row.name || 'Student'} className="h-10 w-10 rounded-full object-cover" referrerPolicy="no-referrer" />
                       ) : (
-                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">{initial}</div>
+                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">{initial}</div>
                       )}
                       <div className="min-w-0">
-                        <span className="block truncate text-sm font-semibold" title={row.name || 'Unnamed student'}>{row.name || 'Unnamed student'}</span>
+                        <span className="block truncate text-sm font-bold" title={row.name || 'Unnamed student'}>{row.name || 'Unnamed student'}</span>
                         {renderBadge?.(row)}
                       </div>
                     </div>
                   </td>
-                  <td className="px-5 py-4 align-middle text-sm text-text-secondary dark:text-text-dark-secondary">
+                  <td className="px-4 py-3 align-middle text-sm text-text-secondary dark:text-text-dark-secondary">
                     <span className="block truncate" title={row.email || '-'}>{row.email || '-'}</span>
                   </td>
-                  <td className="px-5 py-4 align-middle text-sm">{calculateYear ? calculateYear(row.batch, row.degree, row.register_number) : (row.year || '-')}</td>
-                  <td className="px-5 py-4 align-middle text-sm">{row.department || '-'}</td>
-                  <td className="px-5 py-4 align-middle text-sm">
+                  <td className="px-4 py-3 align-middle text-sm text-text-secondary dark:text-text-dark-secondary">{calculateYear ? calculateYear(row.batch, row.degree, row.register_number) : (row.year || '-')}</td>
+                  <td className="px-4 py-3 align-middle text-sm text-text-secondary dark:text-text-dark-secondary">{row.department || '-'}</td>
+                  <td className="px-4 py-3 align-middle text-sm text-text-secondary dark:text-text-dark-secondary">
                     <span className="block truncate" title={row.register_number || '-'}>{row.register_number || '-'}</span>
                   </td>
                   {extraColumns.map((column) => (
-                    <td key={column.label} className="px-5 py-4 align-middle text-center">{column.render(row)}</td>
+                    <td key={column.label} className="px-4 py-3 align-middle text-center">{column.render(row)}</td>
                   ))}
                 </tr>
               );

@@ -33,19 +33,44 @@
   --font-display: "Bricolage Grotesque", "Public Sans", sans-serif;
 
   --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
   --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
   --text-base: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.375rem;
-  --text-2xl: 1.6875rem;
-  --text-3xl: 2.0625rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: initial;
+  --text-lg--line-height: initial;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 2rem;
+  --text-3xl--line-height: 2.5rem;
+  --text-4xl: 2.5rem;
+  --text-4xl--line-height: 3rem;
+  --text-5xl: initial;
+  --text-5xl--line-height: initial;
+  --text-6xl: initial;
+  --text-6xl--line-height: initial;
+  --text-7xl: initial;
+  --text-7xl--line-height: initial;
+  --text-8xl: initial;
+  --text-8xl--line-height: initial;
+  --text-9xl: initial;
+  --text-9xl--line-height: initial;
 
   --text-caption: var(--text-xs);
+  --text-caption--line-height: var(--text-xs--line-height);
   --text-secondary: var(--text-sm);
+  --text-secondary--line-height: var(--text-sm--line-height);
   --text-body: var(--text-base);
+  --text-body--line-height: var(--text-base--line-height);
   --text-subheading: var(--text-xl);
+  --text-subheading--line-height: var(--text-xl--line-height);
   --text-heading: var(--text-2xl);
+  --text-heading--line-height: var(--text-2xl--line-height);
   --text-display: var(--text-3xl);
+  --text-display--line-height: var(--text-3xl--line-height);
 
   --weight-regular: 400;
   --weight-medium: 500;
@@ -54,26 +79,24 @@
   --weight-extrabold: 800;
 
   --leading-display: 1.08;
-  --leading-tight: 1.2;
   --leading-normal: 1.5;
-  --leading-relaxed: 1.65;
 
   --tracking-tight: -0.02em;
   --tracking-label: 0.11em;
 
   --radius: 0.5rem;
-  --radius-sm: 0.375rem;
-  --radius-md: 0.75rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
   --radius-lg: 1rem;
   --radius-xl: 1.5rem;
+  --radius-2xl: 1.5rem;
+  --radius-3xl: 2rem;
   --radius-full: 9999px;
 
-  --spacing-unit: 0.25rem;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
   --space-4: 1rem;
-  --space-5: 1.25rem;
   --space-6: 1.5rem;
   --space-8: 2rem;
   --space-10: 2.5rem;
@@ -153,35 +176,32 @@
   h6 {
     font-family: var(--font-heading);
     font-weight: var(--weight-bold);
-    line-height: var(--leading-tight);
     text-wrap: balance;
   }
 
   h1 {
     font-size: var(--text-display);
     letter-spacing: var(--tracking-tight);
-    line-height: var(--leading-display);
+    line-height: var(--text-display--line-height);
   }
 
   h2 {
     font-size: var(--text-heading);
+    line-height: var(--text-heading--line-height);
   }
 
-  h3 {
-    font-size: var(--text-subheading);
-  }
-
+  h3,
   h4,
   h5,
   h6 {
-    font-size: var(--text-lg);
+    font-size: var(--text-subheading);
+    line-height: var(--text-subheading--line-height);
   }
 
   p,
   li,
   span,
   label {
-    line-height: var(--leading-relaxed);
     text-wrap: pretty;
   }
 
@@ -208,6 +228,10 @@
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-soft-sm);
     padding: var(--space-4);
+
+    @media (width >= 40rem) {
+      padding: var(--space-6);
+    }
   }
 
   .bento-card-elevated {
@@ -249,7 +273,7 @@
     align-items: center;
     gap: var(--space-2);
     font-size: var(--text-xs);
-    line-height: var(--leading-normal);
+    line-height: var(--text-xs--line-height);
     font-weight: 600;
   }
 
@@ -277,7 +301,7 @@
     font-family: var(--font-heading);
     font-size: var(--text-heading);
     font-weight: var(--weight-bold);
-    line-height: var(--leading-tight);
+    line-height: var(--text-heading--line-height);
     letter-spacing: -0.01em;
     color: var(--color-text-primary);
     text-wrap: balance;
@@ -285,44 +309,54 @@
 
   .type-body {
     font-size: var(--text-body);
-    line-height: var(--leading-relaxed);
+    line-height: var(--text-body--line-height);
   }
 
   .type-lead {
-    font-size: var(--text-lg);
-    line-height: var(--leading-relaxed);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
     font-weight: var(--weight-medium);
     max-width: 62ch;
+
+    @media (width >= 40rem) {
+      font-size: var(--text-xl);
+      line-height: var(--text-xl--line-height);
+    }
   }
 
   .type-page-title {
     font-family: var(--font-display);
-    font-size: var(--text-display);
+    font-size: var(--text-3xl);
     font-weight: var(--weight-extrabold);
-    line-height: var(--leading-display);
+    line-height: var(--text-3xl--line-height);
     letter-spacing: var(--tracking-tight);
     text-wrap: balance;
+
+    @media (width >= 40rem) {
+      font-size: var(--text-4xl);
+      line-height: var(--text-4xl--line-height);
+    }
   }
 
   .type-label {
     font-size: var(--text-caption);
     font-weight: var(--weight-semibold);
     letter-spacing: var(--tracking-label);
-    line-height: 1.1;
+    line-height: var(--text-xs--line-height);
     text-transform: uppercase;
   }
 
   .type-metric {
     font-family: var(--font-display);
-    font-size: var(--text-xl);
+    font-size: var(--text-2xl);
     font-weight: var(--weight-bold);
-    line-height: 1;
+    line-height: var(--text-2xl--line-height);
     font-variant-numeric: tabular-nums;
   }
 
   .headline-display {
     font-family: var(--font-display);
-    font-size: clamp(2rem, 5vw, 4.4rem);
+    font-size: clamp(2.5rem, 5vw, 4rem);
     font-weight: var(--weight-extrabold);
     line-height: var(--leading-display);
     letter-spacing: var(--tracking-tight);
@@ -339,8 +373,8 @@
     font-size: var(--text-caption);
     font-weight: var(--weight-bold);
     letter-spacing: var(--tracking-label);
-    line-height: 1;
-    padding: 0.4rem 0.8rem;
+    line-height: var(--text-xs--line-height);
+    padding: 0.25rem 0.75rem;
     text-transform: uppercase;
   }
 
@@ -356,7 +390,7 @@
         color-mix(in oklab, var(--color-border-subtle) 38%, transparent) 1px,
         transparent 1px
       );
-    background-size: 38px 38px;
+    background-size: 40px 40px;
     background-position: center;
     mask-image: radial-gradient(circle at center, black 28%, transparent 78%);
     pointer-events: none;
@@ -395,28 +429,21 @@
   }
 
   .feature-card {
-    background: color-mix(in oklab, var(--color-surface-panel) 86%, var(--color-primary));
-    border: 1px solid color-mix(in oklab, var(--color-border-subtle) 88%, var(--color-primary));
+    background: var(--color-surface-panel);
+    border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-xl);
     box-shadow: var(--shadow-soft-sm);
-    transition: transform var(--motion-base) var(--ease-out), box-shadow var(--motion-base) var(--ease-out), border-color var(--motion-base) var(--ease-standard);
   }
 
-  .feature-card:hover,
-  .feature-card:focus-within {
-    border-color: color-mix(in oklab, var(--color-primary) 45%, var(--color-border-subtle));
-    box-shadow: var(--shadow-soft-lg);
-    transform: translateY(-4px);
-  }
-
+  /* Dark in both themes: everything on it is white. */
   .dashboard-hero {
     background:
       radial-gradient(circle at 8% 18%, color-mix(in oklab, var(--color-primary) 35%, transparent), transparent 40%),
       radial-gradient(circle at 89% 10%, color-mix(in oklab, var(--color-accent) 28%, transparent), transparent 36%),
-      linear-gradient(135deg, color-mix(in oklab, var(--color-surface-panel) 92%, black), color-mix(in oklab, var(--color-surface-elevated) 88%, black));
-    border: 1px solid color-mix(in oklab, var(--color-primary) 25%, var(--color-border-subtle));
+      linear-gradient(135deg, oklch(0.19 0.026 252), oklch(0.224 0.026 252));
+    border: 1px solid color-mix(in oklab, var(--color-primary) 25%, oklch(0.37 0.032 252));
     border-radius: var(--radius-xl);
-    box-shadow: var(--shadow-soft-lg);
+    box-shadow: var(--shadow-soft-sm);
     overflow: hidden;
     position: relative;
   }
@@ -425,7 +452,7 @@
     background: linear-gradient(
       110deg,
       transparent,
-      color-mix(in oklab, var(--color-text-inverse) 8%, transparent),
+      color-mix(in oklab, white 4%, transparent),
       transparent
     );
     content: "";
@@ -580,12 +607,13 @@
 .modern-datetime-input {
   background: var(--color-surface-muted);
   border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-xl);
   color: var(--color-text-primary);
-  font-size: var(--text-secondary);
-  line-height: var(--leading-normal);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
   outline: none;
-  padding: 0.5rem 0.75rem;
+  height: 3rem;
+  padding: 0.5rem 1rem;
 }
 
 .modern-datetime-input:focus {
@@ -636,8 +664,9 @@
   border: 1px solid var(--color-border-subtle) !important;
   border-radius: var(--radius-lg) !important;
   box-shadow: 0 22px 50px rgba(2, 8, 18, 0.5) !important;
-  color: #e8f0fa;
+  color: var(--color-text-primary);
   font-family: var(--font-body);
+  font-size: var(--text-sm);
   overflow: hidden;
 }
 
@@ -646,7 +675,7 @@
   border-bottom: 1px solid var(--color-border-subtle);
   border-top-left-radius: var(--radius-lg);
   border-top-right-radius: var(--radius-lg);
-  padding: 0.875rem 3rem 0.75rem;
+  padding: 1rem 3rem 0.5rem;
 }
 
 .react-datepicker.modern-datepicker-calendar .react-datepicker__month-container,
@@ -668,7 +697,7 @@
   display: flex !important;
   align-items: center;
   justify-content: center;
-  gap: 0.75rem;
+  gap: 0.5rem;
   float: none;
   width: auto;
   clear: both;
@@ -695,18 +724,17 @@
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
   color: var(--color-text-primary);
-  color-scheme: dark;
   font-weight: 600;
   padding: 0.5rem 0.75rem;
   outline: none;
   font-family: inherit;
-  font-size: 0.875rem;
-  width: 110px;
+  font-size: var(--text-sm);
+  height: 2.5rem;
+  width: 112px;
   transition: all 0.2s;
 }
 
 .react-datepicker.modern-datepicker-calendar .react-datepicker-time__input-container .react-datepicker-time__input input[type="time"]::-webkit-calendar-picker-indicator {
-  filter: invert(1);
   cursor: pointer;
   opacity: 0.7;
 }
@@ -724,7 +752,7 @@
 .react-datepicker.modern-datepicker-calendar .react-datepicker__time-name,
 .react-datepicker.modern-datepicker-calendar .react-datepicker__time-list-item,
 .react-datepicker.modern-datepicker-calendar .react-datepicker__navigation-icon::before {
-  color: #e8f0fa;
+  color: var(--color-text-primary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -734,12 +762,13 @@
   align-items: center;
   justify-content: center;
   min-height: 2rem;
-  line-height: 1.25;
-  margin-bottom: 0.625rem;
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+  margin-bottom: 0.5rem;
 }
 
 .react-datepicker.modern-datepicker-calendar .react-datepicker__navigation {
-  top: 0.875rem;
+  top: 1rem;
   width: 2rem;
   height: 2rem;
   border-radius: 999px;
@@ -752,6 +781,7 @@
 .react-datepicker.modern-datepicker-calendar .react-datepicker__navigation-icon::before {
   top: 50%;
   margin-top: -0.28125rem;
+  border-color: var(--color-text-secondary);
 }
 
 .react-datepicker.modern-datepicker-calendar .react-datepicker__navigation--previous {
@@ -763,7 +793,7 @@
 }
 
 .react-datepicker.modern-datepicker-calendar .react-datepicker__navigation:hover {
-  background: rgba(232, 240, 250, 0.08);
+  background: var(--color-surface-muted);
 }
 
 .react-datepicker.modern-datepicker-calendar .react-datepicker__day-name,
@@ -779,13 +809,14 @@
   border-radius: 0.5rem;
 }
 
-.react-datepicker.modern-datepicker-calendar .react-datepicker__day:hover,
-.react-datepicker.modern-datepicker-calendar .react-datepicker__time-list-item:hover {
+.react-datepicker.modern-datepicker-calendar .react-datepicker__day:not(.react-datepicker__day--selected, .react-datepicker__day--keyboard-selected):hover,
+.react-datepicker.modern-datepicker-calendar .react-datepicker__time-list-item:not(.react-datepicker__time-list-item--selected):hover {
   background: var(--color-surface-muted);
   border-radius: 0.5rem;
 }
 
-.react-datepicker.modern-datepicker-calendar .react-datepicker__day--outside-month {
+.react-datepicker.modern-datepicker-calendar .react-datepicker__day--outside-month,
+.react-datepicker.modern-datepicker-calendar .react-datepicker__day--disabled {
   color: var(--color-text-tertiary);
 }
 
@@ -795,7 +826,7 @@
 }
 
 .react-datepicker.modern-datepicker-calendar .react-datepicker__time-box {
-  width: 110px;
+  width: 112px;
 }
 
 .modern-datepicker-popper .react-datepicker__triangle {
@@ -819,6 +850,19 @@
   color: var(--color-text-secondary);
 }
 
+/* Unlayered on purpose: Google's .material-symbols-outlined rule is unlayered, so layered utilities lose to it. 24px is its default. */
+.material-symbols-outlined.icon-xs {
+  font-size: 16px;
+}
+
+.material-symbols-outlined.icon-sm {
+  font-size: 20px;
+}
+
+.material-symbols-outlined.icon-lg {
+  font-size: 40px;
+}
+
 html,
 body,
 #root {
@@ -831,8 +875,8 @@ body,
 }
 
 .touch-target {
-  min-height: 44px;
-  min-width: 44px;
+  min-height: 48px;
+  min-width: 48px;
 }
 
 .safe-area-y {

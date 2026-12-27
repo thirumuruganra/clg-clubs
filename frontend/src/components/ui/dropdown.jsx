@@ -69,14 +69,14 @@ export function Dropdown({
           if (!disabled) setOpen((prev) => !prev);
         }}
         className={cn(
-          'inline-flex h-10 w-full items-center justify-between rounded-xl border border-primary/50 bg-surface-panel px-3 text-left text-sm font-semibold text-text-primary shadow-soft-sm transition-colors hover:border-primary/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-surface-elevated dark:text-white',
+          'inline-flex h-12 w-full items-center justify-between rounded-xl border border-primary/50 bg-surface-panel px-3 text-left text-sm font-semibold text-text-primary shadow-soft-sm transition-colors hover:border-primary/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-surface-elevated dark:text-white',
           buttonClassName,
         )}
       >
         <span className={cn('truncate', selectedOption ? 'text-text-primary dark:text-white' : 'text-text-secondary dark:text-text-dark-secondary')}>
           {selectedOption ? selectedOption.label : placeholder}
         </span>
-        <span className={cn('material-symbols-outlined text-[18px] text-text-secondary transition-transform dark:text-text-dark-secondary', open ? 'rotate-180' : '')}>
+        <span className={cn('material-symbols-outlined icon-sm text-text-secondary transition-transform dark:text-text-dark-secondary', open ? 'rotate-180' : '')}>
           expand_more
         </span>
       </button>
@@ -97,7 +97,7 @@ export function Dropdown({
                     setOpen(false);
                   }}
                   className={cn(
-                    'flex w-full items-center px-3 py-2 text-left text-sm font-medium transition-colors',
+                    'flex min-h-10 w-full items-center px-3 py-2 text-left text-sm font-medium transition-colors',
                     normalizedValue === option.value
                       ? 'bg-primary/18 text-primary dark:bg-primary/25'
                       : 'text-text-primary hover:bg-surface-muted dark:text-white dark:hover:bg-border-strong/55',

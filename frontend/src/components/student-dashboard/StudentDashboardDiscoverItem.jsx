@@ -22,16 +22,16 @@ const StudentDashboardDiscoverItem = ({ event, onMoreInfo }) => {
           <EventPosterFallback title={event.title} size="compact" />
         )}
       </div>
-      <div className="flex w-full flex-col justify-between gap-3 p-4 sm:w-2/3">
+      <div className="flex w-full flex-col justify-between gap-2 p-4 sm:w-2/3 sm:p-6">
         <div>
           <div className="flex items-start justify-between gap-2">
-            <span className="mb-1 text-xs font-bold uppercase tracking-wider text-primary">{event.club_name || 'Club'}</span>
-            <span className="rounded bg-surface-muted px-2 py-0.5 text-xs font-semibold text-text-secondary dark:bg-border-strong dark:text-text-dark-secondary">{month} {day}</span>
+            <span className="mb-1 text-xs font-bold uppercase tracking-label text-primary">{event.club_name || 'Club'}</span>
+            <span className="shrink-0 whitespace-nowrap rounded bg-surface-muted px-2 py-0.5 text-xs font-semibold text-text-secondary dark:bg-border-strong dark:text-text-dark-secondary">{month} {day}</span>
           </div>
-          <h3 className="text-lg font-bold leading-tight text-text-primary dark:text-white">{event.title}</h3>
+          <h3 className="line-clamp-2 text-xl font-bold text-text-primary dark:text-white">{event.title}</h3>
           {event.location && (
             <div className="mt-2 flex items-center gap-1 text-text-secondary dark:text-text-dark-secondary">
-              <span className="material-symbols-outlined text-body">location_on</span>
+              <span className="material-symbols-outlined icon-xs">location_on</span>
               <span className="text-xs">{event.location}</span>
             </div>
           )}
@@ -44,7 +44,6 @@ const StudentDashboardDiscoverItem = ({ event, onMoreInfo }) => {
             }}
             variant="secondary"
             size="sm"
-            className="h-9"
           >
             More Info
           </Button>
