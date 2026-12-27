@@ -1,0 +1,30 @@
+info:
+  name: Get Event Rsvps
+  type: http
+  seq: 2
+  tags:
+    - rsvp
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/rsvp/events/:event_id/rsvps"
+  params:
+    - name: event_id
+      value: "{{event_id}}"
+      type: path
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Get all RSVPs for an event (owning club admin only).

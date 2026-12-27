@@ -1,0 +1,37 @@
+info:
+  name: Upload Event Payment Qr
+  type: http
+  seq: 9
+  tags:
+    - events
+    - supabase
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/events/:event_id/payment-qr"
+  params:
+    - name: event_id
+      value: "{{event_id}}"
+      type: path
+  body:
+    type: multipart-form
+    data:
+      - name: file
+        type: file
+        value: []
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Upload or replace an event payment QR in Supabase Storage bucket.

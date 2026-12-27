@@ -1,0 +1,41 @@
+info:
+  name: Add Event Workforce Member
+  type: http
+  seq: 11
+  tags:
+    - events
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/events/:event_id/workforce"
+  params:
+    - name: event_id
+      value: "{{event_id}}"
+      type: path
+  body:
+    type: json
+    data: |-
+      {
+        "user_id": "{{student_id}}",
+        "role": "VOLUNTEER"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("assignment_id", res.body.id);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Assign a club member or volunteer to an event.

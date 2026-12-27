@@ -1,0 +1,33 @@
+info:
+  name: Remove Club Member
+  type: http
+  seq: 10
+  tags:
+    - clubs
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/clubs/:club_id/members/:user_id"
+  params:
+    - name: club_id
+      value: "{{club_id}}"
+      type: path
+    - name: user_id
+      value: "{{student_id}}"
+      type: path
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "204"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Remove a student from club members. Only the owning CLUB_ADMIN can access this.

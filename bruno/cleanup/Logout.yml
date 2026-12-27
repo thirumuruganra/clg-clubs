@@ -1,0 +1,26 @@
+info:
+  name: Logout
+  type: http
+  seq: 2
+  tags:
+    - auth
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/auth/logout"
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "302"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Revoke the current token server-side and clear the JWT cookie.

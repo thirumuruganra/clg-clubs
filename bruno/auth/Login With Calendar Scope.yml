@@ -1,0 +1,27 @@
+info:
+  name: Login With Calendar Scope
+  type: http
+  seq: 3
+  tags:
+    - auth
+    - google
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/auth/login/calendar"
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "302"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Request Google Calendar scope incrementally after initial sign-in.

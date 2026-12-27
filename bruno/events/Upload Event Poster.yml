@@ -1,0 +1,37 @@
+info:
+  name: Upload Event Poster
+  type: http
+  seq: 8
+  tags:
+    - events
+    - supabase
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/events/:event_id/poster"
+  params:
+    - name: event_id
+      value: "{{event_id}}"
+      type: path
+  body:
+    type: multipart-form
+    data:
+      - name: file
+        type: file
+        value: []
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Upload or replace an event poster in Supabase Storage bucket.

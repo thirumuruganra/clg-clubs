@@ -1,0 +1,31 @@
+info:
+  name: Get Me
+  type: http
+  seq: 1
+  tags:
+    - auth
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/auth/me"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("user_id", res.body.id);
+        bru.setVar("club_id", res.body.managed_club_id);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Get the currently authenticated user's info.

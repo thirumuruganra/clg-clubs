@@ -1,0 +1,43 @@
+info:
+  name: Update User
+  type: http
+  seq: 3
+  tags:
+    - users
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/users/:user_id"
+  params:
+    - name: user_id
+      value: "{{user_id}}"
+      type: path
+  body:
+    type: json
+    data: |-
+      {
+        "batch": "2030",
+        "department": "IT",
+        "degree": "B.Tech",
+        "register_number": "3122000000000",
+        "section": "A",
+        "interests": [
+          "AI",
+          "Music",
+          "Film"
+        ]
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

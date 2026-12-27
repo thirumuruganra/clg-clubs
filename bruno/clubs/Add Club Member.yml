@@ -1,0 +1,36 @@
+info:
+  name: Add Club Member
+  type: http
+  seq: 8
+  tags:
+    - clubs
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/clubs/:club_id/members"
+  params:
+    - name: club_id
+      value: "{{club_id}}"
+      type: path
+  body:
+    type: json
+    data: |-
+      {
+        "user_id": "{{student_id}}"
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Add a student as a club member. Only the owning CLUB_ADMIN can access this.

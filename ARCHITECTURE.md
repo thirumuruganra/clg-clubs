@@ -18,6 +18,7 @@ WAVC is a monorepo full-stack web application with a React frontend and a FastAP
 │   │   └── main.py
 │   ├── requirements.txt
 │   └── tests/
+├── bruno/            # one API request per endpoint, see bruno/README.md
 ├── frontend/
 │   ├── src/
 │   │   ├── components/
@@ -163,7 +164,7 @@ Core entities:
 1. User starts Google OAuth from the frontend. A logged-out visitor to a protected page goes to `/login?next=<page>`, which passes `next` to `/api/auth/login`.
 2. FastAPI handles the OAuth callback.
 3. The backend upserts the user, resolves the role, and sets a JWT cookie.
-4. The user returns to the `next` page (frontend origins only), or to the student or club-admin experience. Students without a section complete their profile first, then continue to that page.
+4. The user returns to the `next` page (frontend origins only), or to the student or club-admin experience. Students with an incomplete profile are sent to the profile page first, then continue to that page. The rule is `is_profile_complete` in `backend/app/services/payloads.py`; `/api/auth/me` returns it as `profile_complete`.
 
 ### Event Discovery Flow
 

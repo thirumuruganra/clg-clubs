@@ -1,0 +1,35 @@
+info:
+  name: Get Club
+  type: http
+  seq: 2
+  tags:
+    - clubs
+    - public
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/clubs/:club_id"
+  params:
+    - name: club_id
+      value: "{{any_club_id}}"
+      type: path
+    - name: user_id
+      value: ""
+      type: query
+      disabled: true
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Get a single club by ID.

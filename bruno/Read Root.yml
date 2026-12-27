@@ -1,0 +1,24 @@
+info:
+  name: Read Root
+  type: http
+  seq: 1
+  tags:
+    - public
+
+http:
+  method: GET
+  url: "{{baseUrl}}/"
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

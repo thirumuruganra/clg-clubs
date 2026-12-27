@@ -1,0 +1,35 @@
+info:
+  name: Get Event
+  type: http
+  seq: 4
+  tags:
+    - events
+    - public
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/events/:event_id"
+  params:
+    - name: event_id
+      value: "{{any_event_id}}"
+      type: path
+    - name: user_id
+      value: ""
+      type: query
+      disabled: true
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Get a single event by ID.

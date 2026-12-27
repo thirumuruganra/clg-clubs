@@ -1,0 +1,30 @@
+info:
+  name: Cancel Rsvp
+  type: http
+  seq: 8
+  tags:
+    - rsvp
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/rsvp/events/:event_id/rsvp"
+  params:
+    - name: event_id
+      value: "{{event_id}}"
+      type: path
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Cancel an RSVP. Requires authentication.

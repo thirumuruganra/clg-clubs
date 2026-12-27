@@ -1,0 +1,34 @@
+info:
+  name: Create Club
+  type: http
+  seq: 4
+  tags:
+    - clubs
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/clubs/"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Bruno Test Club",
+        "category": "TECH",
+        "instagram_handle": "bruno_test"
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: in
+      value: "200, 400"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Create a new club. Only CLUB_ADMIN users can create clubs.

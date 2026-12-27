@@ -1,0 +1,34 @@
+info:
+  name: Rsvp To Event
+  type: http
+  seq: 1
+  tags:
+    - rsvp
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/rsvp/events/:event_id/rsvp"
+  params:
+    - name: event_id
+      value: "{{event_id}}"
+      type: path
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("rsvp_id", res.body.rsvp_id);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: RSVP to an event (register / 'I will be there'). Requires authentication.

@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth-context';
-import { eventMatchesSearch, getClubIconUrl, getClubInitial } from '../lib/utils';
+import { eventMatchesSearch, getClubIconUrl, getClubInitial, getErrorMessage } from '../lib/utils';
 import { calculateYear, YEAR_RANK } from '../lib/academicYear';
 import ClubDashboardSidebar from '../components/club-dashboard/ClubDashboardSidebar';
 import AppShell from '../components/layout/AppShell';
@@ -870,7 +870,7 @@ const ClubsDashboard = () => {
         setActiveTab('dashboard');
       } else {
         const data = await res.json();
-        setCreateError(data.detail || 'Failed to create event.');
+        setCreateError(getErrorMessage(data, 'Failed to create event.'));
       }
     } catch {
       setCreateError('Error creating event.');
@@ -1005,7 +1005,7 @@ const ClubsDashboard = () => {
         void fetchData();
       } else {
         const data = await res.json();
-        setEditError(data.detail || 'Failed to update event.');
+        setEditError(getErrorMessage(data, 'Failed to update event.'));
       }
     } catch {
       setEditError('Error updating event.');

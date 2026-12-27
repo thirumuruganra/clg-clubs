@@ -104,14 +104,6 @@ const StudentDashboard = () => {
       navigate('/login');
       return;
     }
-    if (
-      user &&
-      user.role !== 'CLUB_ADMIN' &&
-      (!user.batch || !user.department || !user.degree || (user.interests || []).length < 3)
-    ) {
-      navigate('/student/profile');
-      return;
-    }
     if (user) {
       void fetchEvents();
       void fetchActivities();

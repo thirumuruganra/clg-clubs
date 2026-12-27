@@ -1,0 +1,28 @@
+info:
+  name: Read User
+  type: http
+  seq: 2
+  tags:
+    - users
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/users/:user_id"
+  params:
+    - name: user_id
+      value: "{{user_id}}"
+      type: path
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

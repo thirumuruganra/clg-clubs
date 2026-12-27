@@ -1,0 +1,30 @@
+info:
+  name: Close Event Attendance Qr
+  type: http
+  seq: 16
+  tags:
+    - events
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/events/:event_id/attendance-qr/close"
+  params:
+    - name: event_id
+      value: "{{event_id}}"
+      type: path
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Close attendance QR scans for an event (club admin owner only).

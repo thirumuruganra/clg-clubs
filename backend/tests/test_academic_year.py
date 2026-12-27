@@ -2,7 +2,9 @@ import unittest
 from datetime import datetime
 from unittest.mock import patch
 
-from app.routers import auth, users
+from fastapi import HTTPException
+
+from app.routers import users
 from app.routers.rsvp import _attendance_year_rank
 
 
@@ -24,9 +26,10 @@ class AcademicYearTests(unittest.TestCase):
         self.assertEqual(year, "IV")
 
     def test_passout_validation_uses_academic_year(self) -> None:
-        with patch("app.routers.auth._get_effective_academic_year", return_value=2027):
-            self.assertFalse(auth._is_valid_passout_year("2026"))
-            self.assertTrue(auth._is_valid_passout_year("2027"))
+        with patch("app.routers.users._get_effective_academic_year", return_value=2027):
+            with self.assertRaises(HTTPException):
+                users._validate_passout_year("2026")
+            self.assertEqual(users._validate_passout_year("2027"), "2027")
 
     def test_attendance_year_rank_uses_passout_year_after_may(self) -> None:
         user = {"batch": "2027", "degree": "B.E.", "register_number": ""}

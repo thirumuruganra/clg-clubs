@@ -1,0 +1,26 @@
+info:
+  name: Get User Activity
+  type: http
+  seq: 7
+  tags:
+    - rsvp
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/rsvp/rsvps/me/activity"
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Get all attended events for the current user.

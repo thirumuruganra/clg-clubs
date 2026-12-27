@@ -1,0 +1,27 @@
+info:
+  name: Login
+  type: http
+  seq: 2
+  tags:
+    - auth
+    - google
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/auth/login"
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "302"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Initiates the Google OAuth2 flow.

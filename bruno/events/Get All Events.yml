@@ -1,0 +1,36 @@
+info:
+  name: Get All Events
+  type: http
+  seq: 2
+  tags:
+    - events
+    - public
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/events/all"
+  params:
+    - name: search
+      value: ""
+      type: query
+      disabled: true
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("any_event_id", res.body[0].id);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Get all events (for calendar view).

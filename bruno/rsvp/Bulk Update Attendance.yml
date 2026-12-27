@@ -1,0 +1,39 @@
+info:
+  name: Bulk Update Attendance
+  type: http
+  seq: 5
+  tags:
+    - rsvp
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/rsvp/events/:event_id/bulk-attendance"
+  params:
+    - name: event_id
+      value: "{{event_id}}"
+      type: path
+  body:
+    type: json
+    data: |-
+      {
+        "rsvp_ids": [
+          "{{rsvp_id}}"
+        ],
+        "attended": false
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Mark or clear attendance for many RSVPs of one event. Same effects as the single-RSVP PATCH.
