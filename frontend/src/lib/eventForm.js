@@ -60,8 +60,9 @@ export const toEventBody = (form) => ({
   end_time: formatLocalDateTimeForApi(form.end_time),
 });
 
-// Enter submits, except in the description (new line) and on buttons.
+// Enter submits, except in the description (new line), on buttons, and when the date picker used the key.
 export const submitOnEnter = (event) => {
+  if (event.defaultPrevented) return;
   if (event.key !== 'Enter' || event.shiftKey) return;
   if (['TEXTAREA', 'BUTTON'].includes(event.target.tagName)) return;
 

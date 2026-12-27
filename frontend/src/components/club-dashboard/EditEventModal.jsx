@@ -60,8 +60,9 @@ const EditEventModal = ({ event, onClose, onSaved }) => {
       if (res.ok) {
         onSaved(await saveEventImages(event.id, {
           posterFile: poster.file,
-          paymentQrFile: paymentQr.file,
-          removePaymentQr: !form.payment_qr_url,
+          paymentQrFile: form.is_paid ? paymentQr.file : null,
+          // Only when "Remove existing payment QR" was clicked: a co-admin may have added one since this list loaded.
+          removePaymentQr: Boolean(event.payment_qr_url) && !form.payment_qr_url,
         }));
       } else {
         setError(getErrorMessage(await res.json(), 'Failed to update event.'));
@@ -73,6 +74,8 @@ const EditEventModal = ({ event, onClose, onSaved }) => {
   };
 
   const handleKeyDown = (e) => {
+    // The date picker already handled this key, for example Escape to close itself.
+    if (e.defaultPrevented) return;
     if (e.key === 'Escape') {
       e.preventDefault();
       onClose();
