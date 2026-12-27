@@ -31,7 +31,7 @@ const StudentSidebar = ({ mobileMenuOpen, onClose, children }) => {
     key: item.path,
     label: item.label,
     icon: item.icon,
-    active: location.pathname === item.path,
+    active: location.pathname.startsWith(item.path),
     path: item.path,
   }));
 

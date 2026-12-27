@@ -20,6 +20,15 @@ export function getClubIconUrl(club) {
   return '';
 }
 
+export function getInstagramUrl(club) {
+  const handle = club.instagram_handle
+    .replace(/^@/, '')
+    .replace(/^https?:\/\/(www\.)?instagram\.com\//, '')
+    .replace(/\/$/, '');
+
+  return `https://www.instagram.com/${handle}`;
+}
+
 export async function getShortEventLink(eventId) {
   const fallbackUrl = `${window.location.origin}/event?id=${eventId}`;
   try {

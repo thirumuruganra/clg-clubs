@@ -13,10 +13,6 @@ http:
     - name: club_id
       value: "{{any_club_id}}"
       type: path
-    - name: user_id
-      value: ""
-      type: query
-      disabled: true
   auth: inherit
 
 runtime:
@@ -32,4 +28,4 @@ settings:
   maxRedirects: 5
   forwardAuthorizationHeader: false
 
-docs: Get a single club by ID.
+docs: Get a single club by ID, with its page details and photos.

@@ -1,0 +1,34 @@
+info:
+  name: Delete Club Photo
+  type: http
+  seq: 12
+  tags:
+    - clubs
+    - supabase
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/clubs/:club_id/photos/:photo_id"
+  params:
+    - name: club_id
+      value: "{{club_id}}"
+      type: path
+    - name: photo_id
+      value: "{{photo_id}}"
+      type: path
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "204"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Remove a photo from the club page and delete its file.

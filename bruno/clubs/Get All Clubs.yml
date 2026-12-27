@@ -9,11 +9,6 @@ info:
 http:
   method: GET
   url: "{{baseUrl}}/api/clubs/"
-  params:
-    - name: user_id
-      value: ""
-      type: query
-      disabled: true
   auth: inherit
 
 runtime:

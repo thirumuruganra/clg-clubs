@@ -930,7 +930,7 @@ const ClubsDashboard = () => {
       start_time: parseApiDateTime(event.start_time),
       end_time: parseApiDateTime(event.end_time),
       tag: event.tag || 'TECH',
-      image_url: event.image_url || '',
+      image_url: event.image_url,
       keywords: event.keywords || '',
       payment_link: event.payment_link || '',
       payment_qr_url: event.payment_qr_url || '',
@@ -966,6 +966,8 @@ const ClubsDashboard = () => {
       };
       delete body.id;
       delete body.payment_qr_url;
+      // Only "Remove existing poster" sets ''. Otherwise leave the poster alone: it may have changed since this list loaded.
+      if (body.image_url !== '') delete body.image_url;
 
       const res = await fetch(`${API}/api/events/${editEvent.id}`, {
         method: 'PUT',

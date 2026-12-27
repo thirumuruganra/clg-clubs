@@ -6,7 +6,9 @@ import { Button } from '../components/ui/button';
 import { FieldMessage } from '../components/ui/field-message';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
+import { Textarea } from '../components/ui/textarea';
 import { ClubLogoDropzone } from '../components/ui/club-logo-dropzone';
+import ClubPhotosManager from '../components/club-dashboard/ClubPhotosManager';
 import { useLogoUpload } from '../lib/useLogoUpload';
 import { getErrorMessage } from '../lib/utils';
 
@@ -22,6 +24,10 @@ const ClubsProfile = () => {
     instagram_handle: '',
     category: 'TECH',
     logo_url: '',
+    motto: '',
+    department: '',
+    student_coordinators: '',
+    faculty_coordinators: '',
   });
   const [loadingClub, setLoadingClub] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -29,24 +35,23 @@ const ClubsProfile = () => {
   const [successMessage, setSuccessMessage] = useState('');
   const logo = useLogoUpload({ onError: setFormError });
 
+  const clubId = user?.managed_clubs?.find((item) => item.is_head)?.id;
+
   const fetchClub = useCallback(async () => {
-    if (!user?.id) return;
+    if (!clubId) {
+      navigate('/club/setup');
+      return;
+    }
 
     setLoadingClub(true);
     try {
-      const res = await fetch(`${API}/api/clubs/`);
+      const res = await fetch(`${API}/api/clubs/${clubId}`);
       if (!res.ok) {
         setFormError('Unable to load club profile right now.');
         return;
       }
 
-      const clubs = await res.json();
-      const myClub = clubs.find((item) => item.admin_id === user.id);
-
-      if (!myClub) {
-        navigate('/club/setup');
-        return;
-      }
+      const myClub = await res.json();
 
       setClub(myClub);
       setFormData({
@@ -54,6 +59,10 @@ const ClubsProfile = () => {
         instagram_handle: myClub.instagram_handle || '',
         category: myClub.category || 'TECH',
         logo_url: myClub.logo_url || '',
+        motto: myClub.motto || '',
+        department: myClub.department || '',
+        student_coordinators: myClub.student_coordinators || '',
+        faculty_coordinators: myClub.faculty_coordinators || '',
       });
     } catch (error) {
       console.error(error);
@@ -61,7 +70,7 @@ const ClubsProfile = () => {
     } finally {
       setLoadingClub(false);
     }
-  }, [navigate, user]);
+  }, [clubId, navigate]);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -94,6 +103,7 @@ const ClubsProfile = () => {
     setSaving(true);
     try {
       const payload = {
+        ...formData,
         name: formData.name.trim(),
         instagram_handle: formData.instagram_handle.trim(),
         category: formData.category,
@@ -238,6 +248,50 @@ const ClubsProfile = () => {
           </div>
 
           <div>
+            <Label htmlFor="club-profile-motto" className="mb-2 block">Motto</Label>
+            <Input
+              id="club-profile-motto"
+              type="text"
+              maxLength={255}
+              value={formData.motto}
+              onChange={(event) => setFormData((previous) => ({ ...previous, motto: event.target.value }))}
+              placeholder="e.g. Build it, break it, build it better"
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="club-profile-department" className="mb-2 block">Department</Label>
+            <Input
+              id="club-profile-department"
+              type="text"
+              maxLength={100}
+              value={formData.department}
+              onChange={(event) => setFormData((previous) => ({ ...previous, department: event.target.value }))}
+              placeholder="e.g. Information Technology"
+            />
+          </div>
+
+          {[
+            { field: 'student_coordinators', label: 'Student Coordinators' },
+            { field: 'faculty_coordinators', label: 'Faculty Coordinators' },
+          ].map(({ field, label }) => (
+            <div key={field}>
+              <Label htmlFor={`club-profile-${field}`} className="mb-2 block">{label}</Label>
+              <Textarea
+                id={`club-profile-${field}`}
+                rows={3}
+                maxLength={1000}
+                value={formData[field]}
+                onChange={(event) => setFormData((previous) => ({ ...previous, [field]: event.target.value }))}
+                aria-describedby={`club-profile-${field}-hint`}
+              />
+              <FieldMessage id={`club-profile-${field}-hint`} className="mt-1">
+                One name per line. Every student can see this, so no phone numbers.
+              </FieldMessage>
+            </div>
+          ))}
+
+          <div>
             <Label htmlFor="club-profile-instagram" className="mb-2 block">Instagram Handle</Label>
             <div className="flex items-center px-4 py-3 rounded-xl bg-surface-muted dark:bg-border-strong">
               <span className="text-text-secondary text-base mr-1">@</span>
@@ -299,6 +353,8 @@ const ClubsProfile = () => {
             </Button>
           </div>
         </form>
+
+        {club ? <ClubPhotosManager clubId={club.id} initialPhotos={club.photos} /> : null}
       </div>
     </div>
   );

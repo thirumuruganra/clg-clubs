@@ -9,6 +9,7 @@ import string
 import uuid
 from urllib.parse import urlencode, urlparse
 from uuid import UUID
+import httpx
 from app.database import get_db
 from app.models.event import Event
 from app.models.event_worker import EventWorker
@@ -475,9 +476,11 @@ def update_event(event_id: UUID, event_update: EventUpdate, db: Session = Depend
 
     if event_update.title is not None:
         event.title = event_update.title
-    if event_update.description is not None:
+    # Sent but empty clears these; not sent leaves them alone.
+    sent = event_update.model_fields_set
+    if "description" in sent:
         event.description = event_update.description
-    if event_update.location is not None:
+    if "location" in sent:
         event.location = event_update.location
     if event_update.start_time is not None:
         event.start_time = event_update.start_time
@@ -485,7 +488,7 @@ def update_event(event_id: UUID, event_update: EventUpdate, db: Session = Depend
         event.end_time = event_update.end_time
     if event_update.tag is not None:
         event.tag = event_update.tag
-    if event_update.image_url is not None:
+    if "image_url" in sent:
         normalized_image_url = (event_update.image_url or "").strip()
         current_image_url = (event.image_url or "").strip()
 
@@ -494,7 +497,7 @@ def update_event(event_id: UUID, event_update: EventUpdate, db: Session = Depend
         elif not normalized_image_url:
             try:
                 clear_event_poster(event)
-            except RuntimeError as exc:
+            except (RuntimeError, httpx.HTTPError) as exc:
                 raise HTTPException(status_code=502, detail=f"Failed to delete existing poster: {exc}") from exc
         else:
             if event.poster_storage_path:
@@ -504,13 +507,13 @@ def update_event(event_id: UUID, event_update: EventUpdate, db: Session = Depend
                     raise HTTPException(status_code=502, detail=f"Failed to delete existing poster: {exc}") from exc
                 event.poster_deleted_at = None
             event.image_url = normalized_image_url
-    if event_update.keywords is not None:
+    if "keywords" in sent:
         event.keywords = event_update.keywords
-    if event_update.payment_link is not None:
+    if "payment_link" in sent:
         event.payment_link = event_update.payment_link
     if event_update.is_paid is not None:
         event.is_paid = event_update.is_paid
-    if event_update.registration_fees is not None:
+    if "registration_fees" in sent:
         event.registration_fees = event_update.registration_fees
     if event_update.collect_feedback is not None:
         event.collect_feedback = event_update.collect_feedback
