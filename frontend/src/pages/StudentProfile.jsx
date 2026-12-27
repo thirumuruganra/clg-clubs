@@ -251,7 +251,7 @@ const StudentProfile = () => {
     const exists = formData.interests.some(
       (interest) => String(interest).toLowerCase() === normalized.toLowerCase()
     );
-    if (exists) return;
+    if (exists || formData.interests.length >= 50) return;
 
     const nextInterests = [...formData.interests, normalized];
     setSaveError('');
@@ -687,6 +687,7 @@ const StudentProfile = () => {
                   type="text"
                   aria-label="Add custom interest"
                   value={interestInput}
+                  maxLength={50}
                   onChange={(e) => setInterestInput(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {

@@ -84,6 +84,19 @@ class CrowdTests(unittest.TestCase):
         # It is read to the end, because a browser only shows the answer after sending everything.
         self.assertEqual((statuses, sent), ({413: 1}, 20))
 
+    def test_huge_body_is_refused_without_being_kept(self):
+        sent = 0
+
+        async def body():
+            nonlocal sent
+            for _ in range(20):
+                sent += 1
+                yield b"x" * 1024 * 1024
+
+        statuses = asyncio.run(_send_all([("POST", "/api/events/", {"content": body()})]))
+        # It is read to the end, because a browser only shows the answer after sending everything.
+        self.assertEqual((statuses, sent), ({413: 1}, 20))
+
     def test_one_user_is_still_limited(self):
         token = _new_token()
         self.assertEqual(asyncio.run(_send_all([self._scan(token) for _ in range(61)])), {401: 60, 429: 1})

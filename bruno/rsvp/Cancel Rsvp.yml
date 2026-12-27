@@ -17,8 +17,8 @@ http:
 runtime:
   assertions:
     - expression: res.status
-      operator: eq
-      value: "200"
+      operator: in
+      value: "200, 409"
 
 settings:
   encodeUrl: true
@@ -27,4 +27,4 @@ settings:
   maxRedirects: 5
   forwardAuthorizationHeader: false
 
-docs: Cancel an RSVP. Requires authentication.
+docs: Cancel an RSVP. Requires authentication. 409 once attendance or payment is marked, or the event has ended.

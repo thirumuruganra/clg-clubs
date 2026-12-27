@@ -81,8 +81,9 @@ class EventQueriesIntegrationTests(unittest.TestCase):
         through event_rows_query must issue the same number of SQL
         statements. If someone reintroduces a per-row loop, this fails.
         """
-        big_club = Club(id=uuid.uuid4(), name="Test Query Club Big", category="TECH", admin_id=self.admin.id)
-        self.db.add(big_club)
+        other_admin = User(id=uuid.uuid4(), email=f"admin-{uuid.uuid4().hex}@test.local", role="CLUB_ADMIN")
+        big_club = Club(id=uuid.uuid4(), name="Test Query Club Big", category="TECH", admin_id=other_admin.id)
+        self.db.add_all([other_admin, big_club])
         self.db.flush()
         self._seed_events(big_club.id, count=10)
 

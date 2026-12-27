@@ -15,6 +15,7 @@ import asyncio
 import json
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 from uuid import UUID
 from dotenv import load_dotenv
 
@@ -44,12 +45,14 @@ app = FastAPI(
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     """Attach baseline security headers to every response."""
 
+    _SUPABASE = urlsplit(os.getenv("SUPABASE_URL", "").strip())
+    _STORAGE_ORIGIN = f"{_SUPABASE.scheme}://{_SUPABASE.netloc}" if _SUPABASE.netloc else "https://*.supabase.co"
     _CSP = (
         "default-src 'self'; "
         "script-src 'self'; "
         "script-src-attr 'unsafe-inline'; "
         "style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; "
-        "img-src 'self' data: blob: https://lh3.googleusercontent.com https://*.supabase.co; "
+        f"img-src 'self' data: blob: https://lh3.googleusercontent.com {_STORAGE_ORIGIN}; "
         "font-src 'self' https://fonts.gstatic.com data:; "
         "connect-src 'self'; "
         "object-src 'none'; "
@@ -152,6 +155,9 @@ app.add_middleware(
     rules=[
         # Counted by IP, because nobody is logged in yet: a whole campus can share one address.
         RateLimitRule(path_prefix="/api/auth/callback", limit=3000, window_seconds=60, methods=frozenset({"GET"})),
+        # Logged-out visitors never load these, so the per-IP count does not hit a campus.
+        RateLimitRule(path_prefix="/api/events/all", limit=300, window_seconds=60, methods=frozenset({"GET"})),
+        RateLimitRule(path_prefix="/api/events/feed", limit=300, window_seconds=60, methods=frozenset({"GET"})),
         RateLimitRule(path_prefix="/api/users/", limit=120, window_seconds=60, methods=frozenset({"GET", "PUT", "PATCH"})),
         RateLimitRule(path_prefix="/api/follow/users/", limit=80, window_seconds=60, methods=frozenset({"GET"})),
         RateLimitRule(path_prefix="/api/rsvp/events/", limit=100, window_seconds=60, methods=frozenset({"GET", "DELETE"})),

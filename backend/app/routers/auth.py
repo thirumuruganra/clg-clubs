@@ -1,9 +1,9 @@
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.user import User
-from app.core.audit import log_security_event
+from app.core.audit import client_ip, log_security_event
 from app.core.security import (
     oauth,
     create_access_token,
@@ -217,7 +217,7 @@ async def auth_callback(request: Request, db: Session = Depends(get_db)):
         token = await oauth.google.authorize_access_token(request)
     except Exception:
         logger.exception("OAuth callback failed while exchanging authorization code")
-        log_security_event("auth.oauth.exchange_failed", client_ip=request.client.host if request.client else "unknown")
+        log_security_event("auth.oauth.exchange_failed", client_ip=client_ip(request))
         # Also the way back for someone who pressed Cancel at Google.
         return _login_page_redirect(request, "login_failed")
 
@@ -226,13 +226,22 @@ async def auth_callback(request: Request, db: Session = Depends(get_db)):
         user_info = await oauth.google.userinfo(token=token)
 
     if not user_info:
-        log_security_event("auth.oauth.userinfo_missing", client_ip=request.client.host if request.client else "unknown")
+        log_security_event("auth.oauth.userinfo_missing", client_ip=client_ip(request))
         return _login_page_redirect(request, "login_failed")
 
     email = user_info.get('email')
     if not email:
         return _login_page_redirect(request, "login_failed")
     email = email.strip().lower()
+
+    if user_info.get('email_verified') is not True:
+        log_security_event("auth.oauth.email_unverified", email=email, client_ip=client_ip(request))
+        return _login_page_redirect(request, "login_failed")
+
+    google_sub = user_info.get('sub')
+    if not google_sub:
+        log_security_event("auth.oauth.sub_missing", email=email, client_ip=client_ip(request))
+        return _login_page_redirect(request, "login_failed")
 
     # Block non-SSN accounts unless they are explicitly listed test club emails.
     if not email.endswith("@ssn.edu.in") and not _is_dev_allowlisted_email(email):
@@ -250,12 +259,19 @@ async def auth_callback(request: Request, db: Session = Depends(get_db)):
     # existing account's role flip (including auto-promoting to CLUB_ADMIN)
     # if the university ever reissues/repurposes an address, and would
     # silently demote a legitimate admin whose address isn't recognized.
-    db_user = db.query(User).filter(User.email == email).first()
+    # The Google account id comes first: a reissued address must not inherit the old account.
+    db_user = db.query(User).filter(User.google_sub == google_sub).first()
+    if db_user is None:
+        db_user = db.query(User).filter(User.email == email).first()
+        if db_user is not None and db_user.google_sub not in (None, google_sub):
+            log_security_event("auth.oauth.google_sub_mismatch", user_id=db_user.id, email=email, client_ip=client_ip(request))
+            return _login_page_redirect(request, "google_account_changed")
     user = cast(Any, db_user)
     if user is None:
         role = _resolve_new_user_role(email)
         user = User(
             email=email,
+            google_sub=google_sub,
             name=name,
             role=role,
             google_scopes=google_scopes_json,
@@ -265,6 +281,7 @@ async def auth_callback(request: Request, db: Session = Depends(get_db)):
         db.commit()
         db.refresh(user)
     else:
+        user.google_sub = google_sub
         user.google_scopes = google_scopes_json
         user.name = name
         user.picture = picture
@@ -295,9 +312,8 @@ async def auth_callback(request: Request, db: Session = Depends(get_db)):
     response = RedirectResponse(url=redirect_url, status_code=302)
     is_production = is_production_environment()
     cookie_same_site = os.getenv("ACCESS_TOKEN_SAMESITE", "lax").strip().lower()
-    if cookie_same_site not in {"lax", "strict", "none"}:
-        cookie_same_site = "lax"
-    if cookie_same_site == "none" and not is_production:
+    # "none" would let any site send state-changing requests with this cookie.
+    if cookie_same_site not in {"lax", "strict"}:
         cookie_same_site = "lax"
 
     response.set_cookie(
@@ -318,7 +334,7 @@ def get_me(current_user: User = Depends(get_current_user), db: Session = Depends
     return auth_me_payload(current_user, db)
 
 
-@router.get('/logout')
+@router.post('/logout', status_code=204)
 def logout(
     db: Session = Depends(get_db),
     current_user: User | None = Depends(get_optional_user),
@@ -329,6 +345,6 @@ def logout(
         db.commit()
         log_security_event("auth.logout", user_id=current_user.id)
 
-    response = RedirectResponse(url=f"{FRONTEND_DEFAULT_ORIGIN}/", status_code=302)
+    response = Response(status_code=204)
     response.delete_cookie("access_token", path="/")
     return response

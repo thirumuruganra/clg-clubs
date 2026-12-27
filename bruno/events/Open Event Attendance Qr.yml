@@ -15,6 +15,10 @@ http:
   auth: inherit
 
 runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("qr_code", res.body.checkin_url.split("qr=")[1]);
   assertions:
     - expression: res.status
       operator: eq

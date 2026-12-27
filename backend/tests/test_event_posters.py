@@ -77,6 +77,17 @@ class EventPosterAssetTests(unittest.TestCase):
         self.assertIsNone(event.poster_storage_path)
         self.assertIsNotNone(event.poster_deleted_at)
 
+    def test_clearing_never_deletes_the_file_an_address_names(self) -> None:
+        base = "https://dummy.supabase.co/storage/v1/object/public/dummy/"
+        event = _build_event(image_url=base + "clubs/other/event-2/poster")
+        storage = {"SUPABASE_URL": "https://dummy.supabase.co", "SUPABASE_SERVICE_ROLE_KEY": "x", "SUPABASE_STORAGE_BUCKET": "dummy"}
+
+        with patch.dict("os.environ", storage), patch("app.services.event_images.delete_storage_object") as delete:
+            clear_event_image(event, "poster")
+
+        delete.assert_not_called()
+        self.assertIsNone(event.image_url)
+
 
 @unittest.skipUnless(os.getenv("DATABASE_URL"), "requires a real database connection")
 class EventPosterRetentionTests(unittest.TestCase):
@@ -86,10 +97,6 @@ class EventPosterRetentionTests(unittest.TestCase):
         self.connection = engine.connect()
         self.transaction = self.connection.begin()
         self.db = OrmSession(bind=self.connection)
-
-        self.admin = User(id=uuid4(), email=f"admin-{uuid4().hex}@test.local", role="CLUB_ADMIN")
-        self.db.add(self.admin)
-        self.db.flush()
 
         patcher = patch("app.services.event_images.delete_storage_object")
         self.delete_mock = patcher.start()
@@ -102,8 +109,9 @@ class EventPosterRetentionTests(unittest.TestCase):
 
     def _seed_club(self, poster_count):
         """Posters are seeded oldest first, all uploaded in the past."""
-        club = Club(id=uuid4(), name="Test Poster Club", category="TECH", admin_id=self.admin.id)
-        self.db.add(club)
+        admin = User(id=uuid4(), email=f"admin-{uuid4().hex}@test.local", role="CLUB_ADMIN")
+        club = Club(id=uuid4(), name="Test Poster Club", category="TECH", admin_id=admin.id)
+        self.db.add_all([admin, club])
         self.db.flush()
         uploaded = datetime.utcnow() - timedelta(days=30)
         events = [
@@ -129,7 +137,7 @@ class EventPosterRetentionTests(unittest.TestCase):
     def _upload(self, event):
         file = UploadFile(io.BytesIO(b"\x89PNG\r\n\x1a\nrest"), headers=Headers({"content-type": "image/png"}))
         with patch("app.services.event_images.upload_image", return_value="https://storage.example/poster.png"):
-            return upload_event_poster(event.id, file, self.db, self.admin)
+            return upload_event_poster(event.id, file, self.db, event.club.admin)
 
     def test_overflow_removes_only_that_clubs_oldest_poster(self) -> None:
         club, events = self._seed_club(MAX_POSTERS_PER_CLUB + 1)
