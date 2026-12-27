@@ -21,7 +21,13 @@ def replace_club_logo(club: Club, file_bytes: bytes) -> None:
     new_public_url = upload_image(new_object_path, file_bytes, normalized_type)
 
     previous_object_path = extract_storage_object_path_from_public_url(club.logo_url or "")
-    if previous_object_path and previous_object_path != new_object_path:
+    # Only this club's own folder. ".." is refused because the HTTP client would resolve it.
+    if (
+        previous_object_path
+        and previous_object_path != new_object_path
+        and previous_object_path.startswith(f"club_logos/club-{club.id}/")
+        and ".." not in previous_object_path.split("/")
+    ):
         try:
             delete_storage_object(previous_object_path)
         except RuntimeError:

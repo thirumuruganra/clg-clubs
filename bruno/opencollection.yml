@@ -9,9 +9,9 @@ request:
     - type: before-request
       code: |-
         // Only a local server may be changed. Anywhere else, just plain reads get through.
-        // These two GETs also write: logout ends every session, attendance-qr creates the code.
+        // This GET also writes: attendance-qr creates the code.
         const isLocal = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(bru.getEnvVar("baseUrl"));
-        const writes = req.getMethod() !== "GET" || /\/(logout|attendance-qr)$/.test(req.getUrl());
+        const writes = req.getMethod() !== "GET" || /\/attendance-qr$/.test(req.getUrl());
         if (writes && !isLocal) {
           throw new Error("Blocked: this request changes data and baseUrl is not a local server");
         }

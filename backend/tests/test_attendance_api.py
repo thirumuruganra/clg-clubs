@@ -58,6 +58,24 @@ class AttendanceApiTests(ApiTestCase):
 
     # Scanning
 
+    def test_reopening_the_qr_ends_the_old_code(self):
+        def press(action):
+            response = self._post(self.admin, f"/api/events/{self.event.id}/attendance-qr/{action}", None)
+            return parse_qs(urlsplit(response.json().get("checkin_url", "")).query).get("qr", [None])[0]
+
+        press("close")
+        first = press("open")
+        self.assertNotEqual(first, "qr-code")
+        self.assertEqual(press("open"), first)
+
+        press("close")
+        second = press("open")
+        self.assertNotEqual(second, first)
+        student = self._add_user()
+        path = f"/api/rsvp/events/{self.event.id}/attendance/checkin"
+        self.assertEqual(self._post(student, path, {"qr_code": first}).status_code, 400)
+        self.assertEqual(self._post(student, path, {"qr_code": second}).status_code, 200)
+
     def test_scan_registers_once_and_returns_what_the_page_needs(self):
         student = self._add_user()
 
@@ -134,7 +152,7 @@ class AttendanceApiTests(ApiTestCase):
         def log_in(email, next_url):
             with patch("app.routers.auth.oauth.google") as google:
                 google.authorize_redirect = AsyncMock(return_value=RedirectResponse("https://accounts.example"))
-                google.authorize_access_token = AsyncMock(return_value={"userinfo": {"email": email}})
+                google.authorize_access_token = AsyncMock(return_value={"userinfo": {"email": email, "email_verified": True, "sub": email}})
                 client.get("/api/auth/login", params={"next": next_url})
                 return client.get("/api/auth/callback").headers["location"]
 

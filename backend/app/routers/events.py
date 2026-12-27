@@ -152,7 +152,7 @@ def _calculate_recommendation_score(event: Event, interest_tokens: set[str], is_
 
 @router.get("/all")
 def get_all_events(
-    search: Optional[str] = Query(None),
+    search: Optional[str] = Query(None, max_length=100),
     db: Session = Depends(get_db),
     current_user: User | None = Depends(get_optional_user),
 ):
@@ -172,7 +172,7 @@ def get_all_events(
 @router.get("/feed")
 def get_event_feed(
     user_id: Optional[UUID] = Query(None),
-    search: Optional[str] = Query(None),
+    search: Optional[str] = Query(None, max_length=100),
     tag: Optional[str] = Query(None, pattern="^(TECH|NON_TECH)$"),
     is_paid: Optional[bool] = Query(None),
     starts_within_days: Optional[int] = Query(None, ge=0),
@@ -303,6 +303,9 @@ def create_event(event: EventCreate, db: Session = Depends(get_db), current_user
     _validate_event_times(event.start_time, event.end_time)
 
     club = require_club_admin_access(event.club_id, current_user, db)
+    # Only an upload sets the address: the server later deletes files on the event's behalf.
+    if event.image_url:
+        raise HTTPException(status_code=422, detail="Upload the poster instead of sending an image address")
 
     db_event = Event(
         club_id=event.club_id,
@@ -312,7 +315,6 @@ def create_event(event: EventCreate, db: Session = Depends(get_db), current_user
         start_time=event.start_time,
         end_time=event.end_time,
         tag=event.tag,
-        image_url=event.image_url,
         keywords=event.keywords,
         payment_link=event.payment_link,
         is_paid=event.is_paid,
@@ -439,6 +441,11 @@ def update_event(event_id: UUID, event_update: EventUpdate, db: Session = Depend
     if (start_time, end_time) != (event.start_time, event.end_time):
         _validate_event_times(start_time, end_time)
 
+    # An address may only be left as it is or emptied; uploads are what set it.
+    new_image_url = event_update.image_url or ""
+    if new_image_url and new_image_url != (event.image_url or "").strip():
+        raise HTTPException(status_code=422, detail="Upload the poster instead of sending an image address")
+
     if event_update.title is not None:
         event.title = event_update.title
     # Sent but empty clears these; not sent leaves them alone.
@@ -453,25 +460,11 @@ def update_event(event_id: UUID, event_update: EventUpdate, db: Session = Depend
         event.end_time = event_update.end_time
     if event_update.tag is not None:
         event.tag = event_update.tag
-    if "image_url" in sent:
-        normalized_image_url = (event_update.image_url or "").strip()
-        current_image_url = (event.image_url or "").strip()
-
-        if normalized_image_url == current_image_url:
-            pass
-        elif not normalized_image_url:
-            try:
-                clear_event_image(event, "poster")
-            except (RuntimeError, httpx.HTTPError) as exc:
-                raise HTTPException(status_code=502, detail=f"Failed to delete existing poster: {exc}") from exc
-        else:
-            if event.poster_storage_path:
-                try:
-                    clear_event_image(event, "poster")
-                except RuntimeError as exc:
-                    raise HTTPException(status_code=502, detail=f"Failed to delete existing poster: {exc}") from exc
-                event.poster_deleted_at = None
-            event.image_url = normalized_image_url
+    if "image_url" in sent and not new_image_url and (event.image_url or "").strip():
+        try:
+            clear_event_image(event, "poster")
+        except (RuntimeError, httpx.HTTPError) as exc:
+            raise HTTPException(status_code=502, detail=f"Failed to delete existing poster: {exc}") from exc
     if "keywords" in sent:
         event.keywords = event_update.keywords
     if "payment_link" in sent:
@@ -533,7 +526,11 @@ def open_event_attendance_qr(event_id: UUID, db: Session = Depends(get_db), curr
     """Open attendance QR for student scans (club admin owner only)."""
     event = _require_admin_owned_event(event_id, db, current_user)
 
-    if not event.attendance_qr_code:
+    # Locked so two screens opening at once end up with the same code.
+    db.query(Event.id).filter(Event.id == event.id).with_for_update().one()
+    db.refresh(event)
+    # A new code for each opening, so a code shared from an earlier one stops working.
+    if not event.attendance_qr_open or not event.attendance_qr_code:
         event.attendance_qr_code = uuid.uuid4().hex
 
     event.attendance_qr_open = True

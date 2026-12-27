@@ -6,7 +6,7 @@ info:
     - auth
 
 http:
-  method: GET
+  method: POST
   url: "{{baseUrl}}/api/auth/logout"
   auth: inherit
 
@@ -14,7 +14,7 @@ runtime:
   assertions:
     - expression: res.status
       operator: eq
-      value: "302"
+      value: "204"
 
 settings:
   encodeUrl: true

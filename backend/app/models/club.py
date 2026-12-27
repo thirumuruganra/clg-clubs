@@ -18,7 +18,7 @@ class Club(Base):
     department = Column(String(100), nullable=True)
     student_coordinators = Column(String(1000), nullable=True)  # One name per line
     faculty_coordinators = Column(String(1000), nullable=True)  # One name per line
-    admin_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    admin_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, unique=True)
 
     # Relationships
     admin = relationship("User", backref="clubs")

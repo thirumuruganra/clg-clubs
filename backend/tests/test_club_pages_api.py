@@ -7,7 +7,7 @@ from uuid import uuid4
 
 import httpx
 from fastapi.testclient import TestClient
-from sqlalchemy import text
+from sqlalchemy import false, text
 
 from api_test_case import ApiTestCase
 from app.core.security import create_access_token
@@ -90,9 +90,54 @@ class ClubDetailsTests(ClubPageTestCase):
 
     def test_clearing_the_logo_falls_back_to_the_google_picture(self):
         self.admin.picture = "https://google.example/me"
-        self._update(logo_url="https://x/logo")
+        self.club.logo_url = "https://x/logo"
+        self.db.flush()
         self.assertEqual(self._update(name="Renamed")["logo_url"], "https://x/logo")
         self.assertEqual(self._update(logo_url="")["logo_url"], "https://google.example/me")
+
+    def test_a_logo_address_cannot_be_chosen(self):
+        self.admin.picture = "https://google.example/me"
+        self.club.logo_url = "https://x/logo"
+        self.db.flush()
+        for url, status in (("https://x/other", 422), ("https://x/logo", 200), (self.admin.picture, 200), ("", 200)):
+            self.assertEqual(self._send("PUT", self.admin, self.url, {"logo_url": url}).status_code, status, url)
+
+        founder = self._add_user("CLUB_ADMIN")
+        founder.picture = "https://google.example/founder"
+        body = {"name": "Chess", "category": "TECH"}
+        self.assertEqual(self._post(founder, "/api/clubs/", {**body, "logo_url": "https://x/logo"}).status_code, 422)
+        created = self._post(founder, "/api/clubs/", {**body, "logo_url": founder.picture})
+        self.assertEqual((created.status_code, created.json()["logo_url"]), (200, founder.picture))
+
+    def test_a_logo_upload_only_deletes_its_own_clubs_files(self):
+        base = "https://dummy.supabase.co/storage/v1/object/public/dummy/"
+        own = f"club_logos/club-{self.club.id}/"
+        storage = {"SUPABASE_URL": "https://dummy.supabase.co", "SUPABASE_SERVICE_ROLE_KEY": "x", "SUPABASE_STORAGE_BUCKET": "dummy"}
+        with patch.dict("os.environ", storage), \
+                patch("app.services.club_logos.upload_image", return_value=base + own + "logo"), \
+                patch("app.services.club_logos.delete_storage_object") as delete:
+            for path in ("clubs/other/event-1/poster", f"club_logos/club-{uuid4()}/logo",
+                         own + "../../clubs/other/poster", own + "%2E%2E/x", own + "old"):
+                self.club.logo_url = base + path
+                self.db.flush()
+                response = self._client(self.admin).post(f"{self.url}/logo", files={"file": ("x.png", PNG)})
+                self.assertEqual(response.status_code, 200)
+        delete.assert_called_once_with(own + "old")
+
+    def test_one_club_per_admin_even_when_two_requests_race(self):
+        founder = self._add_user("CLUB_ADMIN")
+        self.db.commit()
+        body = {"name": "Chess", "category": "TECH"}
+        self.assertEqual(self._post(founder, "/api/clubs/", body).status_code, 200)
+        self.assertEqual(self._post(founder, "/api/clubs/", body).status_code, 400)
+
+        # The other request saved its club after this one had looked for it.
+        real_query = self.db.query
+        miss = lambda *args: real_query(*args).filter(false()) if args == (Club,) else real_query(*args)
+        with patch.object(self.db, "query", side_effect=miss):
+            response = self._post(founder, "/api/clubs/", body)
+        self.assertEqual((response.status_code, response.json()["detail"]), (400, "This admin already manages a club"))
+        self.assertEqual(self.db.query(Club).filter(Club.admin_id == founder.id).count(), 1)
 
     def test_list_does_not_carry_page_details(self):
         self._update(**DETAILS)
@@ -275,6 +320,16 @@ class ClearEventFieldTests(ApiTestCase):
             self.assertEqual(self._update(title="New", image_url="").status_code, 502)
         self.db.rollback()
         self.assertEqual((self.event.image_url, self.event.title), (self.saved["image_url"], "Test Event"))
+
+    def test_an_image_address_cannot_be_chosen(self):
+        other = "https://x/another-clubs-poster"
+        self.assertEqual(self._update(title="New", image_url=other).status_code, 422)
+        self.assertEqual((self.event.image_url, self.event.title), (self.saved["image_url"], "Test Event"))
+        self.assertEqual(self._update(image_url=self.saved["image_url"]).status_code, 200)
+        body = {"club_id": str(self.club.id), "title": "T", "start_time": "2030-01-01T10:00:00", "end_time": "2030-01-01T11:00:00"}
+        self.assertEqual(self._post(self.admin, "/api/events/", {**body, "image_url": other}).status_code, 422)
+        self.assertEqual(self._post(self.admin, "/api/events/", {**body, "image_url": None}).status_code, 200)
+        self.delete_file.assert_not_called()
 
     def test_payment_link_is_cleared(self):
         for empty in ("", None):

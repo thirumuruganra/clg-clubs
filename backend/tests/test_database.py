@@ -65,7 +65,7 @@ class DatabaseSessionTests(unittest.TestCase):
                 self.assertIn(event.attendance_qr_code, qr["checkin_url"])
 
                 headers = {"Cookie": f"access_token={client.cookies['access_token']}"}
-                client.get("/api/auth/logout", follow_redirects=False)
+                client.post("/api/auth/logout")
                 self.assertEqual(TestClient(app).get("/api/auth/me", headers=headers).status_code, 401)
             finally:
                 db.rollback()

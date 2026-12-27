@@ -6,10 +6,7 @@ from uuid import UUID
 import httpx
 from sqlalchemy.orm import Session
 
-from app.core.storage import (
-    delete_storage_object,
-    extract_storage_object_path_from_public_url,
-)
+from app.core.storage import delete_storage_object
 from app.models.event import Event
 from app.services.image_assets import ALLOWED_IMAGE_MIME_TYPES, slugify_segment, upload_image, validate_image_bytes
 from app.utils.common import current_ist_datetime
@@ -81,9 +78,8 @@ def replace_event_image(event: Event, kind: str, file_bytes: bytes) -> str:
 
 def clear_event_image(event: Event, kind: str) -> None:
     """Delete the file first, so a storage failure leaves the event pointing at it."""
+    # Only the stored path: an address may name a file that belongs to someone else.
     object_path = (getattr(event, f"{kind}_storage_path") or "").strip()
-    if not object_path:
-        object_path = extract_storage_object_path_from_public_url(getattr(event, IMAGE_URL_COLUMNS[kind]) or "") or ""
 
     if object_path:
         delete_storage_object(object_path)

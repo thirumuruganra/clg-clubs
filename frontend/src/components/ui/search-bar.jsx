@@ -42,6 +42,7 @@ export function SearchBar({
         type={type}
         name={name}
         value={value}
+        maxLength={100}
         onChange={(event) => onChange?.(event.target.value)}
         onKeyDown={onKeyDown}
         onFocus={onFocus}

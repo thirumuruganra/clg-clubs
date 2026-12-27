@@ -1,4 +1,4 @@
-from pydantic import BaseModel, NaiveDatetime, StringConstraints, field_validator
+from pydantic import BaseModel, Field, NaiveDatetime, StringConstraints, field_validator
 from typing import Annotated, Optional, List, Literal
 from datetime import datetime
 from uuid import UUID
@@ -56,7 +56,7 @@ class UserUpdate(BaseModel):
     degree: _text(50, min_length=1)
     register_number: _text(50, min_length=1)
     section: Optional[_text(20)] = None     # Required by the endpoint unless the degree has no sections
-    interests: List[str]
+    interests: Annotated[List[_text(50)], Field(max_length=50)]
 
 
 # ===== CLUB SCHEMAS =====
@@ -104,7 +104,7 @@ class ClubUpdate(BaseModel):
 
 class EventBase(BaseModel):
     title: _text(255, min_length=1)
-    description: Optional[_text()] = None      # Short description (max 100 words)
+    description: Optional[_text(2000)] = None  # Short description (max 100 words)
     location: Optional[_text(255)] = None
     start_time: NaiveDatetime              # Campus wall-clock time, stored without a timezone
     end_time: NaiveDatetime
@@ -131,7 +131,7 @@ class EventCreate(EventBase):
 
 class EventUpdate(BaseModel):
     title: Optional[_text(255, min_length=1)] = None
-    description: Optional[_text()] = None
+    description: Optional[_text(2000)] = None
     location: Optional[_text(255)] = None
     start_time: Optional[NaiveDatetime] = None
     end_time: Optional[NaiveDatetime] = None

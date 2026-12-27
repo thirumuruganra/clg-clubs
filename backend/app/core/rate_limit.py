@@ -8,6 +8,7 @@ from typing import Iterable
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
+from app.core.audit import client_ip
 from app.core.security import verify_token
 
 
@@ -29,10 +30,17 @@ class InMemoryRateLimitMiddleware:
         self.app = app
         self._rules = tuple(rules)
         self._events: dict[str, deque[float]] = defaultdict(deque)
+        self._longest_window = max((rule.window_seconds for rule in self._rules), default=0)
+        self._next_sweep = 0.0
 
     def _seconds_to_wait(self, key: str, rule: RateLimitRule) -> int:
         """Count this request. Returns 0 when it is allowed, else when to retry."""
         now = time.time()
+        if now >= self._next_sweep:
+            # Forget clients that stopped calling, or their keys pile up forever.
+            self._next_sweep = now + self._longest_window
+            for stale in [k for k, seen in self._events.items() if not seen or seen[-1] < now - self._longest_window]:
+                del self._events[stale]
         events = self._events[key]
         while events and events[0] < now - rule.window_seconds:
             events.popleft()
@@ -51,13 +59,7 @@ class InMemoryRateLimitMiddleware:
         if payload and payload.get("user_id"):
             return f"user:{payload['user_id']}"
 
-        # Heroku's router appends the real client address, so only the last
-        # entry is trustworthy. request.client.host is the first one, because
-        # the Procfile runs uvicorn with --forwarded-allow-ips='*'.
-        forwarded_for = request.headers.getlist("x-forwarded-for")
-        if forwarded_for:
-            return forwarded_for[-1].split(",")[-1].strip()
-        return request.client.host if request.client else "unknown"
+        return client_ip(request)
 
     def _matching_rule(self, path: str, method: str) -> RateLimitRule | None:
         normalized_method = method.upper()

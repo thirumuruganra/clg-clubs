@@ -4,8 +4,9 @@ import { useAuth } from '../auth-context';
 import { fetchJsonWithRetry } from '../lib/fetchJsonWithRetry';
 
 const FEEDBACK_MAX_LENGTH = 100;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const checkinRequest = (eventId, body) => [`/api/rsvp/events/${eventId}/attendance/checkin`, {
+const checkinRequest = (eventId, body) => [`/api/rsvp/events/${encodeURIComponent(eventId)}/attendance/checkin`, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(body),
@@ -14,7 +15,9 @@ const checkinRequest = (eventId, body) => [`/api/rsvp/events/${eventId}/attendan
 const StudentAttendanceCheckin = () => {
   const { user, loading } = useAuth();
   const [params] = useSearchParams();
-  const eventId = params.get('event_id');
+  // Anything else in the request path could point the POST at another endpoint.
+  const rawEventId = params.get('event_id');
+  const eventId = UUID_PATTERN.test(rawEventId) ? rawEventId : null;
   const qrCode = params.get('qr');
 
   // status: 'sending' | 'retrying' | 'marked' | 'failed'

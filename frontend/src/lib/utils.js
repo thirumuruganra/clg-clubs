@@ -51,7 +51,7 @@ export function getErrorMessage(data, fallback) {
   if (!msg) return fallback;
   // Our own validators already name the field.
   if (msg.startsWith('Value error, ')) return msg.replace('Value error, ', '');
-  const field = String(loc?.at(-1) || 'Error').replaceAll('_', ' ');
+  const field = String(loc?.findLast((part) => typeof part === 'string') || 'Error').replaceAll('_', ' ');
   return `${field.charAt(0).toUpperCase()}${field.slice(1)}: ${msg}`;
 }
 
@@ -91,14 +91,10 @@ const warmedPosterUrls = new Set();
 function appendPosterResourceHint(posterUrl, rel) {
   if (typeof document === 'undefined') return;
 
-  const selector = `link[data-poster-hint="${posterUrl}"][rel="${rel}"]`;
-  if (document.head.querySelector(selector)) return;
-
   const link = document.createElement('link');
   link.rel = rel;
   link.as = 'image';
   link.href = posterUrl;
-  link.dataset.posterHint = posterUrl;
   document.head.appendChild(link);
 }
 

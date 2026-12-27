@@ -63,14 +63,10 @@ def apply_event_search(query: Query, search: Optional[str]) -> Query:
     """Case-insensitive match across title/description/keywords."""
     if not search or not search.strip():
         return query
-    search_term = f"%{search.strip()}%"
-    return query.filter(
-        or_(
-            Event.title.ilike(search_term),
-            Event.description.ilike(search_term),
-            Event.keywords.ilike(search_term),
-        )
-    )
+    term = search.strip()
+    # autoescape: "%" and "_" in the search text match only themselves.
+    columns = (Event.title, Event.description, Event.keywords)
+    return query.filter(or_(*(column.icontains(term, autoescape=True) for column in columns)))
 
 
 def apply_event_filters(

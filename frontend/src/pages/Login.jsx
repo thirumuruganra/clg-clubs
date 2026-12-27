@@ -15,6 +15,7 @@ const Login = () => {
   const authErrorMessage = {
     ssn_email_required: 'Please login with SSN Student Email ID.',
     login_failed: 'Google sign-in did not finish. Please try again.',
+    google_account_changed: 'This email is linked to a different Google account. Please contact the WAVC team.',
   }[authErrorCode];
 
   const handleLogin = () => {
