@@ -148,8 +148,8 @@ const StudentDashboard = () => {
 
   if (loading) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-background-light dark:bg-background-dark">
-        <div className="w-full max-w-sm space-y-3 px-4">
+      <div className="ambient-light flex min-h-dvh items-center justify-center">
+        <div className="w-full max-w-sm space-y-4 px-4">
           <Skeleton className="h-6 w-2/3" />
           <Skeleton className="h-20 w-full" />
           <Skeleton className="h-20 w-full" />
@@ -182,55 +182,61 @@ const StudentDashboard = () => {
         </div>
 
         <div className="layout-container relative z-10 flex min-w-0 flex-col">
-          <div className="flex justify-center overflow-x-hidden px-4 py-6 md:px-10 md:py-8 lg:px-16">
-            <div className="layout-content-container flex w-full max-w-240 min-w-0 flex-col pb-10 md:pb-14">
-
-            <div className="min-w-0 px-4 pb-3 pt-6">
-              <Reveal className="dashboard-hero p-5 sm:p-7" distance={18}>
-                <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-                  <div className="min-w-0">
-                    <span className="kicker-label text-white">Student Dashboard</span>
-                    <h1 className="wrap-break-word type-page-title mt-4 text-white sm:text-4xl">Welcome back, {name}!</h1>
-                    <p className="type-lead mt-3 text-white/84">Track campus buzz, pick your next event, and keep your momentum visible.</p>
+          <div className="dashboard-hero hero-bleed py-6 sm:py-8">
+            <Reveal className="relative z-10 px-4 sm:px-6 lg:px-8" distance={18}>
+              <div className="mx-auto flex max-w-240 flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-2 text-sm font-medium text-white/78">
+                    <span className="material-symbols-outlined icon-sm">calendar_today</span>
+                    <span>{currentDate}</span>
+                  </p>
+                  <h2 className="wrap-break-word type-page-title mt-2 text-white">Welcome back, {name}!</h2>
+                  <p className="type-lead mt-2 text-white/84">Track campus buzz, pick your next event, and keep your momentum visible.</p>
+                </div>
+                <div className="grid grid-cols-[repeat(3,auto)] gap-2 text-white sm:gap-4">
+                  <div className="flex h-full flex-col items-center justify-center rounded-xl border border-white/15 bg-black/26 px-1 py-3 text-center sm:px-2">
+                    <p className="type-metric text-white">{forYouEvents.length}</p>
+                    <p className="type-label mt-1 whitespace-nowrap text-white/75">Matches</p>
                   </div>
-                  <div className="grid grid-cols-3 gap-2 text-white sm:gap-3">
-                    <div className="flex h-full flex-col items-center justify-center rounded-xl border border-white/15 bg-black/26 p-3 text-center backdrop-blur-sm">
-                      <p className="type-metric text-white">{forYouEvents.length}</p>
-                      <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-white/75">Matches</p>
-                    </div>
-                    <div className="flex h-full flex-col items-center justify-center rounded-xl border border-white/15 bg-black/26 p-3 text-center backdrop-blur-sm">
-                      <p className="type-metric text-white">{upcomingWeekCount}</p>
-                      <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-white/75">This Week</p>
-                    </div>
-                    <div className="flex h-full flex-col items-center justify-center rounded-xl border border-white/15 bg-black/26 p-3 text-center backdrop-blur-sm">
-                      <p className="type-metric text-white">{registeredCount}</p>
-                      <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-white/75">Registered</p>
-                    </div>
+                  <div className="flex h-full flex-col items-center justify-center rounded-xl border border-white/15 bg-black/26 px-1 py-3 text-center sm:px-2">
+                    <p className="type-metric text-white">{upcomingWeekCount}</p>
+                    <p className="type-label mt-1 whitespace-nowrap text-white/75">This Week</p>
+                  </div>
+                  <div className="flex h-full flex-col items-center justify-center rounded-xl border border-white/15 bg-black/26 px-1 py-3 text-center sm:px-2">
+                    <p className="type-metric text-white">{registeredCount}</p>
+                    <p className="type-label mt-1 whitespace-nowrap text-white/75">Registered</p>
                   </div>
                 </div>
-                <div className="relative z-10 mt-5 flex items-center gap-2 text-sm font-medium text-white/78">
-                  <span className="material-symbols-outlined text-[20px]">calendar_today</span>
-                  <span>{currentDate}</span>
-                </div>
-              </Reveal>
-            </div>
+              </div>
+            </Reveal>
+          </div>
 
-            <div className="px-4 pb-2">
-              <div className="flex flex-wrap items-center gap-2">
+          <div className="flex justify-center overflow-x-hidden px-4 pb-6 sm:px-6 lg:px-8 lg:pb-8">
+            <div className="layout-content-container flex w-full max-w-240 min-w-0 flex-col pb-8 md:pb-12">
+
+            <Reveal as="section" className="mt-8 lg:mt-12" delay={120} threshold={0}>
+              <div className="flex items-start justify-between gap-2 pb-4">
+                <div className="min-w-0">
+                  <h2 className="section-title">For You</h2>
+                  <p className="mt-1 text-sm text-text-secondary dark:text-text-dark-secondary">Interest-matched events ranked for you.</p>
+                </div>
+                <Button onClick={() => navigate('/student/calendar')} variant="ghost" size="sm" className="h-8 shrink-0 px-2 text-sm font-bold text-primary">View All</Button>
+              </div>
+              <div className="mb-4 flex flex-wrap items-center gap-2">
                 {FILTER_OPTIONS.map((option) => (
                   <Button
                     key={option.value}
                     onClick={() => setActiveFilter(option.value)}
                     variant={activeFilter === option.value ? 'primary' : 'secondary'}
                     size="sm"
-                    className="h-8 rounded-full border border-transparent px-3 text-xs font-semibold tracking-[0.08em] titlecase"
+                    className="h-8 rounded-full px-3 text-xs font-semibold titlecase"
                     aria-pressed={activeFilter === option.value}
                     aria-label={`Filter events: ${option.label}`}
                   >
                     {option.label}
                   </Button>
                 ))}
-                <div className="ml-auto flex items-center gap-2">
+                <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
                   <label htmlFor="event-sort" className="type-label text-text-secondary dark:text-text-dark-secondary">
                     Sort
                   </label>
@@ -240,51 +246,19 @@ const StudentDashboard = () => {
                     value={sortMode}
                     onChange={setSortMode}
                     options={SORT_OPTIONS}
-                    buttonClassName="interactive-press h-11 min-w-42 rounded-full border-primary/45 px-4 font-bold hover:border-primary/60 focus-visible:ring-primary/30"
+                    buttonClassName="interactive-press h-10 min-w-42 rounded-full border-primary/45 px-4 font-bold hover:border-primary/60 focus-visible:ring-primary/30"
                     menuClassName="left-auto right-0 z-60 mt-2 w-44 [&_button]:font-semibold [&_span]:leading-5"
                   />
                 </div>
               </div>
-            </div>
 
-            {actionError && (
-              <div className="mx-4 mt-2">
-                <Toast tone="error" title="Action failed" description={actionError} />
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 gap-4 p-4">
-              <button type="button" onClick={() => navigate('/student/calendar')} className="interactive-press dashboard-hero group relative h-64 transition-all hover:shadow-soft-xl sm:h-72 md:h-80">
-                <img
-                  src={calendarImage}
-                  alt="Students attending campus event"
-                  loading="lazy"
-                  decoding="async"
-                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-overlay-scrim" aria-hidden="true"></div>
-                <div className="absolute inset-0 flex flex-col justify-between p-6 sm:p-8">
-                  <div className="flex items-center justify-between">
-                    <span className="kicker-label border-white/30 bg-white/8 text-white">Live Calendar</span>
-                    <span className="material-symbols-outlined rounded-full border border-white/20 bg-black/24 p-3 text-2xl text-white">calendar_month</span>
-                  </div>
-                  <div className="text-left">
-                    <h3 className="section-title mb-2 text-white sm:text-3xl">Event Calendar</h3>
-                    <p className="line-clamp-2 max-w-2xl text-base text-white/82">Check scheduled activities, compare overlaps, and plan your semester rhythm.</p>
-                  </div>
+              {actionError && (
+                <div className="mb-4">
+                  <Toast tone="error" title="Action failed" description={actionError} />
                 </div>
-              </button>
-            </div>
+              )}
 
-            <Reveal as="section" className="mt-8" delay={120}>
-              <div className="flex flex-wrap items-center justify-between gap-2 px-4 pb-4">
-                <div>
-                  <h2 className="section-title">For You</h2>
-                  <p className="mt-1 text-sm text-text-secondary dark:text-text-dark-secondary">Interest-matched events ranked for you.</p>
-                </div>
-                <Button onClick={() => navigate('/student/calendar')} variant="ghost" size="sm" className="h-8 px-2 text-sm font-bold text-primary">View All</Button>
-              </div>
-              <div className="grid grid-cols-1 gap-4 px-4 md:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {loadingEvents && Array.from({ length: 3 }).map((_, index) => <StudentDashboardEventCardSkeleton key={`for-you-skeleton-${index}`} />)}
                 {!loadingEvents && forYouEvents.length === 0 && (
                   <div className="col-span-3">
@@ -308,14 +282,14 @@ const StudentDashboard = () => {
               </div>
             </Reveal>
 
-            <Reveal as="section" className="mb-8 mt-10" delay={180}>
-              <div className="flex items-center justify-between px-4 pb-4">
+            <Reveal as="section" className="mt-8 lg:mt-12" delay={180}>
+              <div className="flex items-center justify-between pb-4">
                 <div>
                   <h2 className="section-title">Explore Beyond Your Clubs</h2>
                   <p className="mt-1 text-sm text-text-secondary dark:text-text-dark-secondary">Recommended events from clubs you do not follow yet.</p>
                 </div>
               </div>
-              <div className="grid grid-cols-1 gap-4 px-4 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {loadingEvents && Array.from({ length: 2 }).map((_, index) => <StudentDashboardEventCardSkeleton key={`discover-skeleton-${index}`} />)}
                 {!loadingEvents && discoverEvents.length === 0 && (
                   <div className="col-span-2">
@@ -337,6 +311,29 @@ const StudentDashboard = () => {
                 ))}
               </div>
             </Reveal>
+            <div className="mt-8 grid grid-cols-1 lg:mt-12">
+              <button type="button" onClick={() => navigate('/student/calendar')} className="interactive-press dashboard-hero group relative h-40 transition-all">
+                <img
+                  src={calendarImage}
+                  alt="Students attending campus event"
+                  loading="lazy"
+                  decoding="async"
+                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-overlay-scrim" aria-hidden="true"></div>
+                <div className="absolute inset-0 p-4 text-left sm:p-6">
+                  <div className="flex h-full min-w-0 flex-col items-start justify-between">
+                    <span className="kicker-label border-white/30 bg-white/8 text-white">Live Calendar</span>
+                    <div>
+                      <h2 className="section-title mb-1 text-white">Event Calendar</h2>
+                      <p className="line-clamp-2 max-w-2xl text-sm text-white/90 sm:text-base">Check scheduled activities, compare overlaps, and plan your semester rhythm.</p>
+                    </div>
+                  </div>
+                  <span className="material-symbols-outlined absolute right-4 top-4 rounded-full border border-white/20 bg-black/24 p-3 text-white sm:right-6 sm:top-6">calendar_month</span>
+                </div>
+              </button>
+            </div>
+
             <StudentDashboardActivityTracker
               loadingActivities={loadingActivities}
               activities={activities}

@@ -1158,8 +1158,8 @@ const ClubsDashboard = () => {
   }, [studentResults]);
 
   if ((!user && loading) || loadingData) return (
-    <div className="flex min-h-dvh items-center justify-center bg-background-dark text-white">
-      <div className="animate-pulse text-lg">Loading club dashboard...</div>
+    <div className="ambient-light flex min-h-dvh items-center justify-center text-text-secondary">
+      <div className="animate-pulse text-base">Loading club dashboard...</div>
     </div>
   );
 
@@ -1208,16 +1208,16 @@ const ClubsDashboard = () => {
           <div className="atmosphere-grid"></div>
         </div>
 
-        <header className="relative z-30 flex items-center gap-2 border-b border-border-subtle bg-surface-panel px-3 py-3 dark:border-border-strong dark:bg-surface-elevated lg:hidden">
-          <IconButton ariaLabel="Open sidebar" onClick={() => setMobileMenuOpen(true)}>
-            <span className="material-symbols-outlined text-[24px]" aria-hidden="true">menu</span>
+        <header className="glass-chrome relative z-30 flex h-20 shrink-0 items-center gap-2 border-b px-4 sm:px-6 lg:hidden">
+          <IconButton ariaLabel="Open sidebar" className="text-text-primary" onClick={() => setMobileMenuOpen(true)}>
+            <span className="material-symbols-outlined" aria-hidden="true">menu</span>
           </IconButton>
-          <h1 className="truncate text-base font-semibold">{activeTabLabel}</h1>
+          <p className="truncate font-display text-base font-semibold">{activeTabLabel}</p>
         </header>
 
         {user && user.has_google_calendar_access === false && (
-          <div className="relative mx-4 mt-4 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-amber-900 shadow-soft-sm dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200 lg:mx-8">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative mx-4 mt-4 rounded-xl border border-amber-300/60 bg-amber-50 p-4 sm:mx-6 text-amber-900 shadow-soft-sm dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200 lg:mx-8">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
               <p className="text-sm">
                 Grant Google Calendar access only when needed for calendar-integrated admin actions.
               </p>
@@ -1236,10 +1236,10 @@ const ClubsDashboard = () => {
         )}
 
         {imageUploadError ? (
-          <div className="relative mx-4 mt-4 lg:mx-8">
-            <Toast tone="error" title="Event saved, but an image was not updated. Edit the event to try again." description={imageUploadError} className="pr-14" />
+          <div className="relative mx-4 mt-4 sm:mx-6 lg:mx-8">
+            <Toast tone="error" title="Event saved, but an image was not updated. Edit the event to try again." description={imageUploadError} className="pr-16" />
             <IconButton ariaLabel="Dismiss message" size="sm" className="absolute right-2 top-2" onClick={() => setImageUploadError('')}>
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+              <span className="material-symbols-outlined icon-sm" aria-hidden="true">close</span>
             </IconButton>
           </div>
         ) : null}
@@ -1349,20 +1349,20 @@ const ClubsDashboard = () => {
       )}
 
       {qrModal.open && (
-        <div className="fixed inset-y-0 left-0 right-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 safe-area-y lg:left-64" onClick={closeQrModal}>
-          <div className="bg-white dark:bg-[#1a2632] rounded-2xl shadow-2xl w-full max-w-lg border border-border-subtle dark:border-border-strong flex flex-col" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between p-5 border-b border-border-subtle dark:border-border-strong">
+        <div className="fixed inset-y-0 left-0 right-0 z-50 flex items-center justify-center bg-black/60 p-4 safe-area-y lg:left-64" onClick={closeQrModal}>
+          <div className="glass-overlay rounded-2xl w-full max-w-lg flex flex-col" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between gap-4 p-4 sm:p-6 border-b border-border-subtle dark:border-border-strong">
               <div>
-                <h2 className="text-lg font-bold">Attendance QR</h2>
+                <h2 className="text-xl font-bold">Attendance QR</h2>
                 <p className="mt-1 text-xs text-text-secondary dark:text-text-dark-secondary">{qrModal.event?.title || 'Event'}</p>
               </div>
               <IconButton ariaLabel="Close attendance QR dialog" onClick={closeQrModal} size="sm">
-                <span className="material-symbols-outlined text-[20px]">close</span>
+                <span className="material-symbols-outlined icon-sm">close</span>
               </IconButton>
             </div>
 
-            <div className="p-5 flex flex-col gap-4">
-              <div className="rounded-xl border border-border-subtle dark:border-border-strong bg-surface-muted dark:bg-[#111a22] p-3 text-sm flex items-center justify-between">
+            <div className="p-4 sm:p-6 flex flex-col gap-4">
+              <div className="rounded-xl border border-border-subtle dark:border-border-strong bg-surface-muted dark:bg-[#111a22] px-4 py-3 text-sm flex items-center justify-between">
                 <span className="text-text-secondary dark:text-text-dark-secondary">Status</span>
                 <StatusBadge tone={qrModal.event?.attendance_qr_open ? 'success' : 'neutral'}>
                   {qrModal.event?.attendance_qr_open ? 'OPEN' : 'CLOSED'}
@@ -1389,29 +1389,29 @@ const ClubsDashboard = () => {
               </div>
 
               {visibleCheckinUrl && (
-                <div className="rounded-xl border border-border-subtle dark:border-border-strong bg-surface-muted dark:bg-[#111a22] p-3">
+                <div className="rounded-xl border border-border-subtle dark:border-border-strong bg-surface-muted dark:bg-[#111a22] p-4">
                   <p className="mb-2 text-xs text-text-secondary dark:text-text-dark-secondary">Attendance link</p>
                   <p className="text-xs font-mono break-all text-slate-700 dark:text-slate-200">{visibleCheckinUrl}</p>
                 </div>
               )}
 
-              <div className="flex flex-wrap gap-3 justify-end">
+              <div className="flex flex-wrap gap-2 justify-end">
                 <Button
                   onClick={() => toggleQrAttendance(true)}
                   disabled={qrModal.loading}
                   variant="secondary"
-                  className="bg-green-600/15 text-green-700 hover:bg-green-600/25 dark:text-green-400"
+                  className="bg-green-600/10 text-success hover:bg-green-600/20"
                 >
-                  <span className="material-symbols-outlined text-[18px]">play_arrow</span>
+                  <span className="material-symbols-outlined icon-sm">play_arrow</span>
                   Open QR
                 </Button>
                 <Button
                   onClick={() => toggleQrAttendance(false)}
                   disabled={qrModal.loading}
                   variant="secondary"
-                  className="bg-red-600/15 text-red-600 hover:bg-red-600/25 dark:text-red-400"
+                  className="bg-red-600/10 text-danger hover:bg-red-600/15"
                 >
-                  <span className="material-symbols-outlined text-[18px]">stop</span>
+                  <span className="material-symbols-outlined icon-sm">stop</span>
                   Close QR
                 </Button>
                 {visibleCheckinUrl && (
@@ -1421,7 +1421,7 @@ const ClubsDashboard = () => {
                     variant="secondary"
                     className="text-primary"
                   >
-                    <span className="material-symbols-outlined text-[18px]">content_copy</span>
+                    <span className="material-symbols-outlined icon-sm">content_copy</span>
                     Copy Link
                   </Button>
                 )}
@@ -1432,19 +1432,19 @@ const ClubsDashboard = () => {
       )}
 
       {feedbackModal.open && (
-        <div className="fixed inset-y-0 left-0 right-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 safe-area-y lg:left-64" onClick={closeFeedbackModal}>
-          <div className="bg-white dark:bg-[#1a2632] rounded-2xl shadow-2xl w-full max-w-3xl max-h-[80vh] border border-border-subtle dark:border-border-strong flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between p-5 border-b border-border-subtle dark:border-border-strong shrink-0">
+        <div className="fixed inset-y-0 left-0 right-0 z-50 flex items-center justify-center bg-black/60 p-4 safe-area-y lg:left-64" onClick={closeFeedbackModal}>
+          <div className="glass-overlay rounded-2xl w-full max-w-3xl max-h-[80vh] flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between gap-4 p-4 sm:p-6 border-b border-border-subtle dark:border-border-strong shrink-0">
               <div>
-                <h2 className="text-lg font-bold">Attendee Feedback</h2>
+                <h2 className="text-xl font-bold">Attendee Feedback</h2>
                 <p className="mt-1 text-xs text-text-secondary dark:text-text-dark-secondary">{feedbackModal.event?.title || 'Event'}</p>
               </div>
               <IconButton ariaLabel="Close feedback dialog" onClick={closeFeedbackModal} size="sm">
-                <span className="material-symbols-outlined text-[20px]">close</span>
+                <span className="material-symbols-outlined icon-sm">close</span>
               </IconButton>
             </div>
 
-            <div className="p-5 flex flex-col gap-3 overflow-y-auto flex-1 min-h-0">
+            <div className="p-4 sm:p-6 flex flex-col gap-4 overflow-y-auto flex-1 min-h-0">
               {feedbackModal.error ? <Toast tone="error" title="Failed to load feedback" description={feedbackModal.error} /> : null}
 
               {feedbackModal.loading ? (
@@ -1458,7 +1458,7 @@ const ClubsDashboard = () => {
               ) : (
                 <div className="feedback-table-scroll rounded-xl border border-border-subtle dark:border-border-strong">
                   <table className="w-full min-w-130 text-sm text-left">
-                    <thead className="bg-surface-muted dark:bg-[#111a22] border-b border-border-subtle dark:border-border-strong text-xs uppercase text-text-secondary dark:text-text-dark-secondary font-bold">
+                    <thead className="bg-surface-muted dark:bg-[#111a22] border-b border-border-subtle dark:border-border-strong text-xs uppercase tracking-label text-text-secondary dark:text-text-dark-secondary font-bold">
                       <tr>
                         <th className="px-4 py-3">NAME</th>
                         <th className="px-4 py-3">YEAR</th>
@@ -1484,10 +1484,10 @@ const ClubsDashboard = () => {
 
       {/* RSVP / Attendance Modal */}
       {rsvpModal.open && (
-        <div className="fixed inset-y-0 left-0 right-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 safe-area-y lg:left-64" onClick={closeRsvpModal}>
-          <div className="bg-white dark:bg-[#1a2632] rounded-2xl shadow-2xl w-full max-w-6xl border border-border-subtle dark:border-border-strong flex flex-col modal-panel" onClick={e => e.stopPropagation()}>
-            <div className="flex flex-col gap-4 border-b border-border-subtle p-6 dark:border-border-strong lg:flex-row lg:items-center lg:justify-between">
-              <div className="min-w-0">
+        <div className="fixed inset-y-0 left-0 right-0 z-50 flex items-center justify-center bg-black/60 p-4 safe-area-y lg:left-64" onClick={closeRsvpModal}>
+          <div className="glass-overlay rounded-2xl w-full max-w-6xl flex flex-col modal-panel" onClick={e => e.stopPropagation()}>
+            <div className="relative flex flex-col gap-4 border-b border-border-subtle p-4 sm:p-6 dark:border-border-strong lg:flex-row lg:items-center lg:justify-between">
+              <div className="min-w-0 pr-12 lg:pr-0">
                 <h2 className="text-xl font-bold wrap-break-word">{rsvpModal.event?.title || 'Event'}</h2>
                 <p className="mt-1 text-xs text-text-secondary dark:text-text-dark-secondary">
                   {rsvpModal.tab === 'team'
@@ -1499,8 +1499,8 @@ const ClubsDashboard = () => {
                 </p>
               </div>
 
-              <div className="flex w-full flex-wrap items-center gap-3 md:flex-nowrap lg:w-auto lg:justify-end">
-                <div className="flex w-full rounded-xl bg-surface-muted p-1 dark:bg-border-strong md:w-auto">
+              <div className="flex w-full flex-wrap items-center gap-2 md:flex-nowrap lg:w-auto lg:justify-end">
+                <div className="flex w-full rounded-xl bg-surface-muted p-1 md:w-auto">
                   {rsvpModal.availableTabs.includes('team') && (
                     <Button
                       onClick={() => setRsvpModal((previous) => ({ ...previous, tab: 'team' }))}
@@ -1538,26 +1538,26 @@ const ClubsDashboard = () => {
                     onClick={exportAttendanceCSV}
                     disabled={rsvpModal.loading || rsvpModal.rsvps.length === 0}
                     variant="secondary"
-                    className="shrink-0 whitespace-nowrap text-green-600 hover:bg-green-600/20 dark:text-green-400 enabled:hover:translate-y-0"
+                    className="shrink-0 whitespace-nowrap text-success hover:bg-green-600/20 enabled:hover:translate-y-0"
                   >
-                    <span className="material-symbols-outlined text-[18px]">download</span>
+                    <span className="material-symbols-outlined icon-sm">download</span>
                     Export CSV
                   </Button>
                 )}
-                <IconButton ariaLabel="Close attendees dialog" onClick={closeRsvpModal} size="sm" className="shrink-0">
-                  <span className="material-symbols-outlined text-[20px]">close</span>
+                <IconButton ariaLabel="Close attendees dialog" onClick={closeRsvpModal} className="absolute right-2 top-2 shrink-0 sm:right-4 sm:top-4 lg:static">
+                  <span className="material-symbols-outlined icon-sm">close</span>
                 </IconButton>
               </div>
             </div>
             
-            <div className="p-6 overflow-y-auto flex-1">
+            <div className="p-4 sm:p-6 overflow-y-auto flex-1">
               {rsvpModal.tab === 'team' ? (
                 rsvpModal.workforceLoading ? (
                   <div className="flex justify-center py-12"><Skeleton className="size-20 rounded-full" /></div>
                 ) : (
                   <div className="flex flex-col gap-4">
                     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                      <div className="rounded-xl border border-border-subtle dark:border-border-strong p-4 space-y-3">
+                      <div className="rounded-xl border border-border-subtle dark:border-border-strong p-4 space-y-2">
                         <p className="text-sm font-semibold">Assign Club Member</p>
                         <Dropdown
                           id="event-team-member-select"
@@ -1579,20 +1579,20 @@ const ClubsDashboard = () => {
                           disabled={!workforceMemberUserId}
                           className="w-full"
                         >
-                          <span className="material-symbols-outlined text-[18px]">group_add</span>
+                          <span className="material-symbols-outlined icon-sm">group_add</span>
                           Add Club Member
                         </Button>
                       </div>
 
-                      <div className="rounded-xl border border-border-subtle dark:border-border-strong p-4 space-y-3">
+                      <div className="rounded-xl border border-border-subtle dark:border-border-strong p-4 space-y-2">
                         <p className="text-sm font-semibold">Assign Volunteer</p>
                         <SearchBar
                           value={workforceVolunteerQuery}
                           onChange={setWorkforceVolunteerQuery}
                           placeholder="Search student by name, email, register number"
-                          className="h-10 rounded-xl"
+                          className="rounded-xl"
                           inputClassName="px-2"
-                          iconClassName="bg-transparent p-0 text-[18px]"
+                          iconClassName="bg-transparent p-0"
                         />
                         {workforceVolunteerLoading ? (
                           <p className="text-xs text-text-secondary dark:text-text-dark-secondary">Searching students...</p>
@@ -1600,7 +1600,7 @@ const ClubsDashboard = () => {
                           volunteerCandidateResults.length > 0 ? (
                             <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
                               {volunteerCandidateResults.slice(0, 8).map((student) => (
-                                <div key={student.id} className="flex items-center justify-between rounded-lg bg-surface-muted dark:bg-border-strong px-3 py-2">
+                                <div key={student.id} className="flex items-center justify-between rounded-lg bg-surface-muted gap-2 px-4 py-2">
                                   <div className="min-w-0">
                                     <p className="truncate text-sm font-medium">{student.name || student.email}</p>
                                     <p className="truncate text-xs text-text-secondary dark:text-text-dark-secondary">{student.register_number || student.email}</p>
@@ -1621,7 +1621,7 @@ const ClubsDashboard = () => {
                         ) : (
                           <p className="text-xs text-text-secondary dark:text-text-dark-secondary">Type to search volunteer candidates.</p>
                         )}
-                        {workforceVolunteerError ? <p className="text-xs text-red-500">{workforceVolunteerError}</p> : null}
+                        {workforceVolunteerError ? <p className="text-xs text-danger">{workforceVolunteerError}</p> : null}
                       </div>
                     </div>
 
@@ -1637,7 +1637,7 @@ const ClubsDashboard = () => {
                     ) : (
                       <div className="border border-border-subtle dark:border-border-strong rounded-xl overflow-hidden table-scroll">
                         <table className="w-full min-w-205 text-sm text-left">
-                          <thead className="bg-surface-muted dark:bg-[#111a22] border-b border-border-subtle dark:border-border-strong text-xs uppercase text-text-secondary dark:text-text-dark-secondary font-bold">
+                          <thead className="bg-surface-muted dark:bg-[#111a22] border-b border-border-subtle dark:border-border-strong text-xs uppercase tracking-label text-text-secondary dark:text-text-dark-secondary font-bold">
                             <tr>
                               <th className="px-4 py-3">S.NO</th>
                               <th className="px-4 py-3">NAME</th>
@@ -1653,9 +1653,9 @@ const ClubsDashboard = () => {
                             {rsvpModal.workforce.map((worker, index) => (
                               <tr key={worker.id} className="transition-colors hover:bg-surface-muted dark:hover:bg-border-strong/30">
                                 <td className="px-4 py-3 font-medium">{index + 1}</td>
-                                <td className="px-4 py-3 font-bold text-slate-800 dark:text-white">{worker.name || worker.email || '-'}</td>
+                                <td className="px-4 py-3 whitespace-nowrap font-bold text-slate-800 dark:text-white">{worker.name || worker.email || '-'}</td>
                                 <td className="px-4 py-3">
-                                  <StatusBadge tone={worker.role === 'CLUB_MEMBER' ? 'info' : 'neutral'}>
+                                  <StatusBadge className="whitespace-nowrap" tone={worker.role === 'CLUB_MEMBER' ? 'info' : 'neutral'}>
                                     {getAttendanceRoleLabel(worker.role)}
                                   </StatusBadge>
                                 </td>
@@ -1664,13 +1664,14 @@ const ClubsDashboard = () => {
                                 <td className="px-4 py-3">{worker.section || '-'}</td>
                                 <td className="px-4 py-3 font-mono text-xs">{worker.register_number || '-'}</td>
                                 <td className="px-4 py-3 text-center">
-                                  <button
-                                    type="button"
+                                  <Button
+                                    variant="danger"
+                                    size="sm"
                                     onClick={() => handleRemoveEventWorker(worker)}
-                                    className="rounded-lg border border-red-500/25 px-2.5 py-1 text-xs font-semibold text-red-500 transition-colors hover:bg-red-500/10"
+                                    className="h-8 px-3 text-xs font-semibold"
                                   >
                                     Remove
-                                  </button>
+                                  </Button>
                                 </td>
                               </tr>
                             ))}
@@ -1691,12 +1692,12 @@ const ClubsDashboard = () => {
               ) : (
                 <div className="flex flex-col gap-4">
                   {rsvpModal.tab === 'payment' && rsvpModal.event?.is_paid && (
-                    <div className="flex items-center justify-between gap-3 pb-2">
+                    <div className="flex items-center justify-between gap-4">
                       <div className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-sm text-text-secondary dark:text-text-dark-secondary">
                         Upload payment CSV to auto-match captured or success rows by email or register no.
                       </div>
-                      <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl bg-surface-muted px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-surface-muted/80 focus-within:outline-none focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2">
-                        <span className="material-symbols-outlined text-[18px]">upload_file</span>
+                      <label className="inline-flex shrink-0 h-10 cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl bg-surface-muted px-4 text-sm font-medium text-primary transition-colors hover:bg-surface-muted/80 focus-within:outline-none focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2">
+                        <span className="material-symbols-outlined icon-sm">upload_file</span>
                         Upload CSV
                         <input type="file" accept=".csv" className="hidden" onChange={handleCsvUpload} />
                       </label>
@@ -1713,21 +1714,21 @@ const ClubsDashboard = () => {
 
                   <div className="border border-border-subtle dark:border-border-strong rounded-xl overflow-hidden table-scroll">
                     <table className="w-full min-w-205 text-xs text-left">
-                      <thead className="bg-surface-muted dark:bg-[#111a22] border-b border-border-subtle dark:border-border-strong text-[11px] uppercase text-text-secondary dark:text-text-dark-secondary font-bold">
+                      <thead className="bg-surface-muted dark:bg-[#111a22] border-b border-border-subtle dark:border-border-strong text-xs uppercase tracking-label text-text-secondary dark:text-text-dark-secondary font-bold">
                         <tr>
-                          <th className="px-2.5 py-2">S.NO</th>
-                          <th className="px-2.5 py-2">NAME</th>
-                          <th className="px-2.5 py-2">ROLE</th>
-                          <th className="px-2.5 py-2">YEAR</th>
-                          <th className="px-2.5 py-2">DEPARTMENT</th>
-                          <th className="px-2.5 py-2">SECTION</th>
-                          <th className="px-2.5 py-2">REGISTER NO</th>
+                          <th className="px-2 py-2">S.NO</th>
+                          <th className="px-2 py-2">NAME</th>
+                          <th className="px-2 py-2">ROLE</th>
+                          <th className="px-2 py-2">YEAR</th>
+                          <th className="px-2 py-2">DEPARTMENT</th>
+                          <th className="px-2 py-2">SECTION</th>
+                          <th className="px-2 py-2">REGISTER NO</th>
                           {rsvpModal.tab !== 'payment' && (
-                            <th className="px-2.5 py-2">ATTENDANCE MARKED AT</th>
+                            <th className="px-2 py-2">ATTENDANCE MARKED AT</th>
                           )}
-                          <th className="px-2.5 py-2 text-center border-l border-border-subtle dark:border-border-strong">
+                          <th className="px-2 py-2 text-center border-l border-border-subtle dark:border-border-strong">
                               {rsvpModal.tab === 'payment' ? 'PAID' : (
-                                <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                                <label className="inline-flex items-center gap-2 cursor-pointer">
                                   <input
                                     type="checkbox"
                                     checked={rsvpModal.rsvps.length > 0 && rsvpModal.rsvps.every((rsvp) => rsvp.attended)}
@@ -1745,23 +1746,23 @@ const ClubsDashboard = () => {
                           const u = rsvp.user || {};
                           return (
                             <tr key={rsvp.id} className="transition-colors hover:bg-surface-muted dark:hover:bg-border-strong/30">
-                              <td className="px-2.5 py-1.5 font-medium">{index + 1}</td>
-                              <td className="px-2.5 py-1.5 font-bold text-slate-800 dark:text-white">{u.name || '-'}</td>
-                              <td className="px-2.5 py-1.5">
-                                <StatusBadge tone={rsvp.attendance_role === 'CLUB_MEMBER' ? 'info' : 'neutral'}>
+                              <td className="px-2 py-2 font-medium">{index + 1}</td>
+                              <td className="px-2 py-2 whitespace-nowrap font-bold text-slate-800 dark:text-white">{u.name || '-'}</td>
+                              <td className="px-2 py-2">
+                                <StatusBadge className="whitespace-nowrap" tone={rsvp.attendance_role === 'CLUB_MEMBER' ? 'info' : 'neutral'}>
                                   {getAttendanceRoleLabel(rsvp.attendance_role)}
                                 </StatusBadge>
                               </td>
-                              <td className="px-2.5 py-1.5">{calculateYear(u.batch, u.degree, u.register_number)}</td>
-                              <td className="px-2.5 py-1.5">{u.department || '-'}</td>
-                              <td className="px-2.5 py-1.5">{u.section || '-'}</td>
-                              <td className="px-2.5 py-1.5 font-mono text-[11px]">{u.register_number || '-'}</td>
+                              <td className="px-2 py-2">{calculateYear(u.batch, u.degree, u.register_number)}</td>
+                              <td className="px-2 py-2">{u.department || '-'}</td>
+                              <td className="px-2 py-2">{u.section || '-'}</td>
+                              <td className="px-2 py-2 font-mono text-xs">{u.register_number || '-'}</td>
                               {rsvpModal.tab !== 'payment' && (
-                                <td className="px-2.5 py-1.5 text-[11px] whitespace-nowrap">
+                                <td className="px-2 py-2 text-xs whitespace-nowrap">
                                   {formatAttendanceMarkedAt(rsvp.attended_marked_at)}
                                 </td>
                               )}
-                              <td className="px-2.5 py-1.5 text-center border-l border-border-subtle dark:border-border-strong">
+                              <td className="px-2 py-2 text-center border-l border-border-subtle dark:border-border-strong">
                                 {rsvpModal.tab === 'payment' ? (
                                     <input
                                       type="checkbox"

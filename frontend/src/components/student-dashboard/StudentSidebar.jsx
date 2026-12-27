@@ -39,13 +39,13 @@ const StudentSidebar = ({ mobileMenuOpen, onClose, children }) => {
     <button
       type="button"
       onClick={() => handleNavigate('/student/dashboard')}
-      className="flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+      className="flex h-12 items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
     >
       <div className="size-8">
         <img src={wavcIcon} alt="WAVC" className="w-full h-full object-contain" />
       </div>
       <div className="min-w-0 flex-1 text-left">
-        <span className="block truncate text-lg font-bold">WAVC</span>
+        <span className="block truncate text-xl font-bold">WAVC</span>
         <p className="text-xs text-text-secondary">Student Portal</p>
       </div>
     </button>
@@ -70,7 +70,7 @@ const StudentSidebar = ({ mobileMenuOpen, onClose, children }) => {
       navItems={mappedNavItems}
       onNavSelect={(item) => handleNavigate(item.path)}
       header={sidebarHeader}
-      headerClassName="lg:flex lg:min-h-20 lg:items-center lg:py-4"
+      headerClassName="flex h-20 items-center sm:py-4"
       bodyContent={children}
       footer={sidebarFooter}
     />

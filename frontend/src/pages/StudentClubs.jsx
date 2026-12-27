@@ -95,8 +95,8 @@ const StudentClubs = () => {
 
   if (loading) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-background-light dark:bg-background-dark">
-        <div className="w-full max-w-sm space-y-3 px-4">
+      <div className="ambient-light flex min-h-dvh items-center justify-center">
+        <div className="w-full max-w-sm space-y-4 px-4">
           <Skeleton className="h-6 w-2/3" />
           <Skeleton className="h-20 w-full" />
           <Skeleton className="h-20 w-full" />
@@ -140,7 +140,7 @@ const StudentClubs = () => {
           <div className="atmosphere-grid"></div>
         </div>
 
-        <section className="relative z-10 mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 pb-10 sm:px-6 sm:pb-12 lg:px-10 lg:pb-14">
+        <section className="relative z-10 mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 pb-10 sm:px-6 sm:pb-12 lg:px-8 lg:py-8">
         <header className="space-y-2">
           <h2 className="section-title text-text-primary">Discover clubs</h2>
           <p className="type-body text-text-secondary">
@@ -148,24 +148,24 @@ const StudentClubs = () => {
           </p>
         </header>
 
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:gap-4 md:grid-cols-4">
           {[
             { label: 'Total Clubs', value: clubs.length, icon: 'groups' },
             { label: 'Following', value: followingCount, icon: 'favorite' },
             { label: 'Tech Clubs', value: techCount, icon: 'computer' },
             { label: 'Non-Tech', value: nonTechCount, icon: 'palette' },
           ].map((stat) => (
-            <Card key={stat.label} className="p-3 sm:p-4">
+            <Card key={stat.label}>
               <div className="mb-2 flex items-center gap-2">
-                <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">{stat.icon}</span>
+                <span className="material-symbols-outlined icon-sm text-primary" aria-hidden="true">{stat.icon}</span>
                 <span className="type-label text-text-secondary">{stat.label}</span>
               </div>
-              <p className="type-metric text-text-primary sm:text-2xl">{stat.value}</p>
+              <p className="type-metric text-text-primary">{stat.value}</p>
             </Card>
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="-mb-2 flex flex-wrap items-center gap-2">
           {categoryFilters.map((cat) => (
             <Button
               key={cat.value}
@@ -175,7 +175,7 @@ const StudentClubs = () => {
               aria-pressed={categoryFilter === cat.value}
               aria-label={`Filter clubs: ${cat.label}`}
               onClick={() => setCategoryFilter(cat.value)}
-              className={categoryFilter === cat.value ? '' : 'border border-border-subtle'}
+              className={categoryFilter === cat.value ? 'h-8 px-3' : 'h-8 border border-border-subtle px-3'}
             >
               {cat.label}
             </Button>
@@ -213,7 +213,7 @@ const StudentClubs = () => {
               const clubIconUrl = getClubIconUrl(club);
 
               return (
-                <Card key={club.id} className="relative flex h-full flex-col gap-3" elevated interactive>
+                <Card key={club.id} className="relative flex h-full flex-col gap-4" interactive>
                   <div className="flex items-center gap-3">
                     <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 ring-1 ring-primary/20">
                       {clubIconUrl ? (
@@ -226,7 +226,7 @@ const StudentClubs = () => {
                           referrerPolicy="no-referrer"
                         />
                       ) : (
-                        <span className="text-lg font-bold text-primary">{getClubInitial(club)}</span>
+                        <span className="text-xl font-bold text-primary">{getClubInitial(club)}</span>
                       )}
                     </div>
 
@@ -252,7 +252,6 @@ const StudentClubs = () => {
                       size="sm"
                       variant={club.is_following ? 'secondary' : 'primary'}
                       onClick={() => (club.is_following ? handleUnfollow(club.id) : handleFollow(club.id))}
-                      className={club.is_following ? 'border border-border-subtle text-primary' : ''}
                     >
                       {club.is_following ? 'Following' : 'Follow'}
                     </Button>
@@ -263,7 +262,7 @@ const StudentClubs = () => {
                       variant="ghost"
                       onClick={() => openInstagram(club)}
                       disabled={!club.instagram_handle}
-                      className="border border-border-subtle text-text-secondary disabled:opacity-50"
+                      className="disabled:opacity-50"
                     >
                       Open Instagram
                     </Button>

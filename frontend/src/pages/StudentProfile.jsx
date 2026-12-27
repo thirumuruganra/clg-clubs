@@ -324,7 +324,7 @@ const StudentProfile = () => {
   };
 
   if (loading) return (
-    <div className="min-h-dvh flex items-center justify-center bg-background-light dark:bg-background-dark text-white">
+    <div className="ambient-light min-h-dvh flex items-center justify-center text-text-secondary">
       <div className="animate-pulse">Loading profile...</div>
     </div>
   );
@@ -343,19 +343,19 @@ const StudentProfile = () => {
     .slice(0, 8);
 
   return (
-    <div className="min-h-dvh bg-background-light font-body text-slate-900 dark:bg-background-dark dark:text-white">
-      <header className="flex items-center justify-between px-4 sm:px-8 py-4 border-b border-border-subtle dark:border-border-strong bg-white dark:bg-[#111a22]">
+    <div className="ambient-light min-h-dvh font-body text-slate-900 dark:text-white">
+      <header className="flex h-20 items-center justify-between px-4 sm:px-6 lg:px-8 border-b border-border-subtle dark:border-border-strong">
         <div className="flex items-center gap-3">
           <div className="size-8"><img src={wavcIcon} alt="WAVC" className="w-full h-full object-contain" /></div>
-          <span className="text-lg font-bold">WAVC</span>
+          <span className="text-xl font-bold">WAVC</span>
         </div>
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-2">
           {/* An incomplete profile gets sent straight back here, losing the page to return to (a scanned QR). */}
           {!isIncomplete && (
             <button
               type="button"
               onClick={() => navigate('/student/dashboard')}
-              className="touch-target px-3 sm:px-4 py-2 rounded-xl border border-border-subtle dark:border-border-strong text-xs sm:text-sm font-medium hover:bg-surface-muted dark:hover:bg-border-strong transition-colors"
+              className="h-12 px-3 sm:px-4 rounded-xl border border-border-subtle dark:border-border-strong text-xs sm:text-sm font-medium hover:bg-surface-muted dark:hover:bg-border-strong transition-colors"
             >
               Back to Dashboard
             </button>
@@ -363,24 +363,24 @@ const StudentProfile = () => {
           <button
             type="button"
             onClick={logout}
-            className="touch-target px-3 sm:px-4 py-2 rounded-xl border border-border-subtle dark:border-border-strong text-xs sm:text-sm font-medium hover:bg-surface-muted dark:hover:bg-border-strong transition-colors"
+            className="h-12 px-3 sm:px-4 rounded-xl border border-border-subtle dark:border-border-strong text-xs sm:text-sm font-medium hover:bg-surface-muted dark:hover:bg-border-strong transition-colors"
           >
             Sign Out
           </button>
         </div>
       </header>
 
-      <div className="max-w-2xl mx-auto px-4 py-8 sm:py-12">
-        <h1 className="type-page-title mb-2 sm:text-4xl">{isIncomplete ? 'Set up your student profile' : 'Edit your student profile'}</h1>
-        <p className="type-lead mb-10 text-text-secondary dark:text-text-dark-secondary">
+      <div className="max-w-2xl mx-auto px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+        <h1 className="type-page-title mb-2">{isIncomplete ? 'Set up your student profile' : 'Edit your student profile'}</h1>
+        <p className="type-lead mb-8 text-text-secondary dark:text-text-dark-secondary">
           Keep your details up to date for better recommendations, easier registrations, and relevant club activity.
         </p>
 
         <form onSubmit={handleSave} noValidate className="space-y-8">
             <ActionToast message={saveError} tone="error" />
 
-            <div className="border border-dashed border-border-subtle dark:border-border-strong rounded-xl p-5 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center gap-5 sm:gap-8">
-              <div className="w-28 h-28 rounded-full border-2 border-dashed border-text-secondary/30 flex items-center justify-center shrink-0 bg-surface-muted dark:bg-border-strong overflow-hidden">
+            <div className="border border-dashed border-border-subtle dark:border-border-strong rounded-xl p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6">
+              <div className="w-24 h-24 rounded-full border-2 border-dashed border-text-secondary/30 flex items-center justify-center shrink-0 bg-surface-muted overflow-hidden">
                 {hasValidPicture ? (
                   <img
                     src={user.picture}
@@ -394,7 +394,7 @@ const StudentProfile = () => {
                 )}
               </div>
               <div className="flex-1">
-                <h3 className="text-xl font-semibold mb-1">Student Profile Picture</h3>
+                <h2 className="text-xl font-semibold mb-1">Student Profile Picture</h2>
                 <p className="type-body text-text-secondary dark:text-text-dark-secondary">
                   Your Google profile picture is used automatically. It updates when your Google account photo changes.
                 </p>
@@ -531,7 +531,7 @@ const StudentProfile = () => {
                 <p id="profile-member-clubs" className="text-sm font-medium text-text-primary">Clubs you're a member of</p>
                 <ul aria-labelledby="profile-member-clubs" className="flex flex-wrap gap-2">
                   {user.joined_clubs.map((clubName) => (
-                    <li key={clubName} className="px-3 py-1.5 rounded-full text-sm font-semibold border bg-primary/15 text-primary border-primary/40">
+                    <li key={clubName} className="inline-flex h-8 items-center px-3 rounded-full text-sm font-semibold border bg-primary/15 text-primary border-primary/40">
                       {clubName}
                     </li>
                   ))}
@@ -549,30 +549,25 @@ const StudentProfile = () => {
               ) : null}
 
               {/* Club chips */}
-              <div className="flex flex-wrap gap-2 min-h-9">
+              <div className="flex flex-wrap gap-2 min-h-8">
                 {followedClubs.map(club => (
                   <span
                     key={club.id}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-semibold border transition-colors"
-                    style={{
-                      backgroundColor: 'rgba(19, 127, 236, 0.12)',
-                      color: '#137fec',
-                      borderColor: 'rgba(19, 127, 236, 0.25)',
-                    }}
+                    className="inline-flex h-8 items-center gap-1 pl-3 rounded-full text-sm font-semibold border border-primary/25 bg-primary/12 text-primary transition-colors"
                   >
                     <span>{club.name}</span>
                     <button
                       type="button"
                       onClick={() => handleUnfollowClub(club.id)}
-                      className="flex items-center justify-center rounded-full hover:bg-red-500/20 hover:text-red-500 transition-colors p-0.5"
+                      className="-mr-px flex size-8 shrink-0 items-center justify-center rounded-full hover:bg-red-500/20 hover:text-danger transition-colors"
                       aria-label={`Unfollow ${club.name}`}
                     >
-                      <span className="material-symbols-outlined text-secondary">close</span>
+                      <span className="material-symbols-outlined icon-xs">close</span>
                     </button>
                   </span>
                 ))}
                 {followedClubs.length === 0 && (
-                  <span className="text-sm text-text-secondary dark:text-text-dark-secondary italic py-1.5">Not following any clubs yet</span>
+                  <span className="text-sm text-text-secondary dark:text-text-dark-secondary italic py-1">Not following any clubs yet</span>
                 )}
               </div>
 
@@ -593,9 +588,9 @@ const StudentProfile = () => {
                   onBlur={() => {
                     setTimeout(() => setClubSearchOpen(false), 120);
                   }}
-                  className="h-10 rounded-xl"
+                  className="rounded-xl"
                   inputClassName="px-2"
-                  iconClassName="bg-transparent p-0 text-[18px]"
+                  iconClassName="bg-transparent p-0"
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && matchedClubs.length > 0) {
                       e.preventDefault();
@@ -606,7 +601,7 @@ const StudentProfile = () => {
                 />
 
                 {clubSearchOpen && (
-                  <div className="absolute z-50 mt-1 w-full rounded-xl bg-white dark:bg-[#1a2632] border border-border-subtle dark:border-border-strong shadow-xl max-h-60 overflow-y-auto">
+                  <div className="glass-overlay absolute z-50 mt-1 w-full rounded-xl max-h-60 overflow-y-auto">
                     {availableClubs.length === 0 && (
                       <p className="px-4 py-3 text-sm text-text-secondary dark:text-text-dark-secondary italic">You're already following every club</p>
                     )}
@@ -624,9 +619,9 @@ const StudentProfile = () => {
                         type="button"
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => handleFollowClub(club.id)}
-                        className="w-full text-left px-4 py-2.5 flex items-center gap-3 hover:bg-primary/10 transition-colors text-text-primary dark:text-white text-sm"
+                        className="w-full text-left px-4 py-2 flex items-center gap-3 hover:bg-primary/10 transition-colors text-text-primary dark:text-white text-sm"
                       >
-                        <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0 overflow-hidden">
+                        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0 overflow-hidden">
                           {clubIconUrl ? (
                             <img src={clubIconUrl} alt={club.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                           ) : (
@@ -649,7 +644,7 @@ const StudentProfile = () => {
             <div
               ref={(el) => { fieldRefs.current.interests = el; }}
               tabIndex={-1}
-              className="space-y-3 focus:outline-none"
+              className="space-y-4 focus:outline-none"
             >
               <div className="flex items-center justify-between">
                 <Label htmlFor="profile-interest-input" required>Interests</Label>
@@ -670,7 +665,7 @@ const StudentProfile = () => {
                       type="button"
                       aria-pressed={selected}
                       onClick={() => (selected ? handleRemoveInterest(interest) : addInterest(interest))}
-                      className={`px-3 py-1.5 rounded-full text-sm font-semibold border transition-colors ${selected
+                      className={`h-8 px-3 rounded-full text-sm font-semibold border transition-colors ${selected
                         ? 'bg-primary/15 text-primary border-primary/40'
                         : 'bg-white dark:bg-[#1a2632] text-text-primary dark:text-white border-border-subtle dark:border-border-strong hover:border-primary/40'
                         }`}
@@ -707,35 +702,30 @@ const StudentProfile = () => {
                 </Button>
               </div>
 
-              <div className="flex flex-wrap gap-2 min-h-9">
+              <div className="flex flex-wrap gap-2 min-h-8">
                 {formData.interests.map((interest) => (
                   <span
                     key={interest}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-semibold border"
-                    style={{
-                      backgroundColor: 'rgba(19, 127, 236, 0.12)',
-                      color: '#137fec',
-                      borderColor: 'rgba(19, 127, 236, 0.25)',
-                    }}
+                    className="inline-flex h-8 items-center gap-1 pl-3 rounded-full text-sm font-semibold border border-primary/25 bg-primary/12 text-primary"
                   >
                     <span>{interest}</span>
                     <button
                       type="button"
                       onClick={() => handleRemoveInterest(interest)}
-                      className="flex items-center justify-center rounded-full hover:bg-red-500/20 hover:text-red-500 transition-colors p-0.5"
+                      className="-mr-px flex size-8 shrink-0 items-center justify-center rounded-full hover:bg-red-500/20 hover:text-danger transition-colors"
                       aria-label={`Remove ${interest}`}
                     >
-                      <span className="material-symbols-outlined text-secondary">close</span>
+                      <span className="material-symbols-outlined icon-xs">close</span>
                     </button>
                   </span>
                 ))}
                 {formData.interests.length === 0 && (
-                  <span className="text-sm text-text-secondary dark:text-text-dark-secondary italic py-1.5">No interests selected yet</span>
+                  <span className="text-sm text-text-secondary dark:text-text-dark-secondary italic py-1">No interests selected yet</span>
                 )}
               </div>
             </div>
 
-            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-6 pt-6 border-t border-border-subtle dark:border-border-strong mt-6">
+            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-center gap-2 sm:gap-4 pt-6 border-t border-border-subtle dark:border-border-strong mt-6">
               {!isIncomplete && (
                 <Button type="button" variant="ghost" onClick={() => navigate('/student/dashboard')} className="text-sm font-bold text-text-secondary">
                   Cancel
@@ -743,7 +733,7 @@ const StudentProfile = () => {
               )}
               <Button type="submit" disabled={saving} className="px-8 text-sm font-bold">
                 {saving ? 'Saving...' : isIncomplete ? 'Complete Setup & Continue' : 'Save Changes'}
-                {!saving && <span className="material-symbols-outlined text-[18px]">arrow_forward</span>}
+                {!saving && <span className="material-symbols-outlined icon-sm">arrow_forward</span>}
               </Button>
             </div>
           </form>

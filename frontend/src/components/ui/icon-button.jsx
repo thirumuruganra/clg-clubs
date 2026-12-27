@@ -8,9 +8,8 @@ const variants = {
 };
 
 const sizes = {
-  sm: 'size-9',
-  md: 'size-11',
-  lg: 'size-12',
+  sm: 'size-10',
+  md: 'size-12',
 };
 
 export const IconButton = React.forwardRef(function IconButton(
@@ -23,7 +22,7 @@ export const IconButton = React.forwardRef(function IconButton(
       type={type}
       aria-label={ariaLabel}
       className={cn(
-        'interactive-press touch-target inline-flex items-center justify-center rounded-full transition-[background-color,color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
+        'interactive-press inline-flex items-center justify-center rounded-full transition-[background-color,color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
         variants[variant],
         sizes[size],
         className,

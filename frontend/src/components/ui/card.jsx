@@ -18,11 +18,11 @@ export function Card({ className, elevated = false, interactive = false, childre
 }
 
 export function CardHeader({ className, children }) {
-  return <header className={cn('mb-3 flex items-start justify-between gap-3', className)}>{children}</header>;
+  return <header className={cn('mb-4 flex items-start justify-between gap-2', className)}>{children}</header>;
 }
 
 export function CardTitle({ className, children }) {
-  return <h2 className={cn('text-lg font-semibold text-text-primary text-balance', className)}>{children}</h2>;
+  return <h3 className={cn('text-xl font-semibold text-text-primary text-balance', className)}>{children}</h3>;
 }
 
 export function CardContent({ className, children }) {

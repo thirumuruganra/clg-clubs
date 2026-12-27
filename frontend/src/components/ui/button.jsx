@@ -5,13 +5,12 @@ const variants = {
   primary: 'border border-transparent bg-primary text-white shadow-soft-sm hover:bg-primary/90 hover:shadow-soft-md',
   secondary: 'border border-border-subtle bg-surface-muted text-text-primary hover:bg-surface-muted/80 dark:border-border-strong',
   ghost: 'border border-transparent bg-transparent text-text-secondary hover:bg-surface-muted hover:text-text-primary',
-  danger: 'border border-transparent bg-danger text-white shadow-soft-sm hover:bg-danger/90',
+  danger: 'border border-border-subtle bg-transparent text-danger hover:border-red-500/40 hover:bg-red-500/10 focus-visible:border-red-500/40 focus-visible:bg-red-500/10 focus-visible:ring-red-500 dark:border-border-strong',
 };
 
 const sizes = {
-  sm: 'h-9 px-3 text-sm',
-  md: 'h-11 px-4 text-sm',
-  lg: 'h-12 px-5 text-base',
+  sm: 'h-10 px-4 text-sm',
+  md: 'h-12 px-4 text-sm',
 };
 
 export const Button = React.forwardRef(function Button(

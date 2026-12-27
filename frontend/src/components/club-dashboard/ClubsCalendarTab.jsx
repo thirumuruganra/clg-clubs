@@ -133,12 +133,12 @@ const ClubsCalendarTab = ({
   const isToday = (day) => today.getFullYear() === year && today.getMonth() === month && today.getDate() === day;
 
   return (
-    <div className="flex flex-col h-full bg-white dark:bg-surface-panel">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle bg-surface-panel px-4 py-4 md:flex-nowrap lg:px-8">
+    <div className="flex flex-col h-full">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-4 py-4 sm:px-6 md:h-20 md:flex-nowrap lg:px-8">
         <h1 className="truncate text-balance text-xl font-semibold text-text-primary">{monthName}</h1>
 
         {/* On phones the search goes on its own row, below the month buttons. */}
-        <div className="contents min-w-0 flex-1 items-center justify-end gap-3 md:flex">
+        <div className="contents min-w-0 flex-1 items-center justify-end gap-2 md:flex">
           <div className="order-last w-full md:order-none md:max-w-xl">
             <SearchBar
               value={searchQuery}
@@ -150,23 +150,23 @@ const ClubsCalendarTab = ({
           </div>
 
           <div className="flex items-center gap-2">
-            <IconButton ariaLabel="Previous month" variant="soft" size="sm" onClick={prevMonth}>
-              <span className="material-symbols-outlined text-subheading" aria-hidden="true">chevron_left</span>
+            <IconButton ariaLabel="Previous month" variant="soft" onClick={prevMonth}>
+              <span className="material-symbols-outlined icon-sm" aria-hidden="true">chevron_left</span>
             </IconButton>
-            <IconButton ariaLabel="Next month" variant="soft" size="sm" onClick={nextMonth}>
-              <span className="material-symbols-outlined text-subheading" aria-hidden="true">chevron_right</span>
+            <IconButton ariaLabel="Next month" variant="soft" onClick={nextMonth}>
+              <span className="material-symbols-outlined icon-sm" aria-hidden="true">chevron_right</span>
             </IconButton>
           </div>
         </div>
       </div>
 
       {loadingEvents ? (
-        <div className="grid flex-1 place-content-center gap-3 px-6">
+        <div className="grid flex-1 place-content-center gap-4 px-4">
           <Skeleton className="h-6 w-36" />
           <Skeleton className="h-28 w-72 max-w-full" />
         </div>
       ) : (
-        <section className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3 sm:p-4 md:p-6">
+        <section className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4 sm:p-6 lg:p-8">
           <div className="mb-2 grid grid-cols-7">
             {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
               <div key={day} className="py-2 text-center text-xs font-medium text-text-secondary">{day}</div>
@@ -208,10 +208,10 @@ const ClubsCalendarTab = ({
                           ev.stopPropagation(); // so it doesn't click the day
                           void openEventDetail(e.id);
                         }}
-                        className={`mb-0.5 w-full truncate rounded px-1.5 py-0.5 text-left text-xs font-medium transition-colors
-                          ${!isOwnClub ? 'bg-gray-500/10 text-gray-500 hover:bg-gray-500/20 cursor-pointer' : 
-                            e.tag === 'TECH' ? 'bg-primary/20 text-primary hover:bg-primary/30 cursor-pointer' : 
-                            'bg-green-500/20 text-green-400 hover:bg-green-500/30 cursor-pointer'}`}
+                        className={`mb-0.5 w-full truncate rounded px-1 py-0.5 text-left text-xs font-medium transition-colors
+                          ${!isOwnClub ? 'bg-gray-500/10 text-text-secondary hover:bg-gray-500/20 cursor-pointer' : 
+                            e.tag === 'TECH' ? 'bg-primary/20 text-primary hover:bg-primary/25 cursor-pointer' : 
+                            'bg-green-500/20 text-success hover:bg-green-500/30 cursor-pointer'}`}
                         title={e.title + (isOwnClub ? ' (View details and edit)' : ' (View details)')}
                       >
                         {e.title}
@@ -238,7 +238,7 @@ const ClubsCalendarTab = ({
       )}
 
       {!loadingEvents && filteredEvents.length === 0 ? (
-        <div className="px-3 pb-4 sm:px-4 md:px-6">
+        <div className="px-4 pb-4 sm:px-6 lg:px-8">
           <EmptyState
             icon="event_busy"
             title="No events found"
@@ -248,18 +248,18 @@ const ClubsCalendarTab = ({
       ) : null}
 
       {loadingEventDetail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white dark:bg-[#1a2632] rounded-2xl shadow-2xl w-full max-w-md border border-border-subtle dark:border-border-strong p-8 flex flex-col items-center gap-4">
-            <span className="material-symbols-outlined animate-spin text-primary text-[36px]">progress_activity</span>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="glass-overlay rounded-2xl w-full max-w-md p-8 flex flex-col items-center gap-4">
+            <span className="material-symbols-outlined animate-spin text-primary icon-lg">progress_activity</span>
             <p className="text-sm text-text-secondary dark:text-text-dark-secondary">Loading event details...</p>
           </div>
         </div>
       )}
 
       {selectedEvent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 safe-area-y" onClick={() => { setSelectedEvent(null); setShareCopied(false); }}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 safe-area-y" onClick={() => { setSelectedEvent(null); setShareCopied(false); }}>
           <div
-            className="bg-white dark:bg-[#1a2632] rounded-2xl shadow-2xl w-full max-w-2xl modal-panel overflow-y-auto md:overflow-hidden border border-border-subtle dark:border-border-strong"
+            className="glass-overlay rounded-2xl w-full max-w-2xl modal-panel overflow-y-auto md:overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <EventDetailPanel
@@ -268,7 +268,7 @@ const ClubsCalendarTab = ({
               showRsvpCount
               actions={(
                 <>
-                  <div className="flex items-center gap-3 mb-4">
+                  <div className="flex items-center gap-2 mb-4">
                     {selectedEvent.__isOwnClub && (
                       <Button
                         type="button"
@@ -282,7 +282,7 @@ const ClubsCalendarTab = ({
                       </Button>
                     )}
                     <Button type="button" variant="secondary" onClick={() => shareEvent(selectedEvent)} className="flex-1 border border-border-subtle">
-                      <span className="material-symbols-outlined text-[20px]" aria-hidden="true">{shareCopied ? 'check' : 'share'}</span>
+                      <span className="material-symbols-outlined icon-sm" aria-hidden="true">{shareCopied ? 'check' : 'share'}</span>
                       {shareCopied ? 'Link Copied!' : 'Share Event'}
                     </Button>
                   </div>
@@ -299,15 +299,15 @@ const ClubsCalendarTab = ({
       )}
 
       {dayEventsModal.open ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm safe-area-y" onClick={() => setDayEventsModal({ open: false, day: null, events: [] })}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 safe-area-y" onClick={() => setDayEventsModal({ open: false, day: null, events: [] })}>
           <div
-            className="w-full max-w-md rounded-2xl border border-border-subtle bg-white p-4 shadow-2xl dark:border-border-strong dark:bg-[#1a2632]"
+            className="glass-overlay w-full max-w-md rounded-2xl p-4 sm:p-6"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-base font-bold">Events on {new Date(year, month, dayEventsModal.day).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}</h3>
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <h2 className="text-xl font-bold">Events on {new Date(year, month, dayEventsModal.day).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}</h2>
               <IconButton ariaLabel="Close day events" variant="soft" size="sm" onClick={() => setDayEventsModal({ open: false, day: null, events: [] })}>
-                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+                <span className="material-symbols-outlined icon-sm" aria-hidden="true">close</span>
               </IconButton>
             </div>
             <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
@@ -319,7 +319,7 @@ const ClubsCalendarTab = ({
                     setDayEventsModal({ open: false, day: null, events: [] });
                     void openEventDetail(event.id);
                   }}
-                  className="w-full rounded-xl border border-border-subtle bg-surface-muted px-3 py-2 text-left transition-colors hover:border-primary/40 hover:bg-surface-muted/80 dark:border-border-strong"
+                  className="w-full rounded-xl border border-border-subtle bg-surface-muted px-4 py-2 text-left transition-colors hover:border-primary/40 hover:bg-surface-muted/80 dark:border-border-strong"
                 >
                   <p className="text-sm font-semibold">{event.title}</p>
                   <p className="mt-0.5 text-xs text-text-secondary dark:text-text-dark-secondary">

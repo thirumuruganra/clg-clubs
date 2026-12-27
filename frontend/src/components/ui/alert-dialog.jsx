@@ -28,7 +28,7 @@ export function AlertDialogContent({ className, ...props }) {
       <AlertDialogOverlay />
       <AlertDialogPrimitive.Content
         className={cn(
-          'fixed left-1/2 top-1/2 z-50 w-[min(92vw,32rem)] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border-subtle bg-white p-6 text-slate-900 shadow-xl dark:border-border-strong dark:bg-[#1a2632] dark:text-white',
+          'glass-overlay fixed left-1/2 top-1/2 z-50 w-[min(92vw,32rem)] -translate-x-1/2 -translate-y-1/2 rounded-2xl p-4 text-text-primary sm:p-6',
           className,
         )}
         {...props}
@@ -42,11 +42,11 @@ export function AlertDialogHeader({ className, ...props }) {
 }
 
 export function AlertDialogFooter({ className, ...props }) {
-  return <div className={cn('mt-6 flex justify-end gap-3', className)} {...props} />;
+  return <div className={cn('mt-6 flex justify-end gap-2', className)} {...props} />;
 }
 
 export function AlertDialogTitle(props) {
-  return <AlertDialogPrimitive.Title className="text-lg font-bold" {...props} />;
+  return <AlertDialogPrimitive.Title className="text-xl font-bold" {...props} />;
 }
 
 export function AlertDialogDescription(props) {
@@ -57,7 +57,7 @@ export function AlertDialogCancel({ className, ...props }) {
   return (
     <AlertDialogPrimitive.Cancel
       className={cn(
-        'rounded-full border border-border-subtle px-4 py-2 text-sm font-bold text-text-secondary transition-colors hover:bg-surface-muted dark:border-border-strong dark:text-text-dark-secondary dark:hover:bg-border-strong',
+        'h-12 rounded-full border border-border-subtle px-6 text-sm font-bold text-text-secondary transition-colors hover:bg-surface-muted dark:border-border-strong dark:text-text-dark-secondary dark:hover:bg-border-strong',
         className,
       )}
       {...props}
@@ -68,7 +68,7 @@ export function AlertDialogCancel({ className, ...props }) {
 export function AlertDialogAction({ className, ...props }) {
   return (
     <AlertDialogPrimitive.Action
-      className={cn('rounded-full bg-red-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-red-700', className)}
+      className={cn('h-12 rounded-full bg-red-600 px-6 text-sm font-bold text-white transition-colors hover:bg-red-700', className)}
       {...props}
     />
   );

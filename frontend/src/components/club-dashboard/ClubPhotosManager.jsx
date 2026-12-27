@@ -89,7 +89,7 @@ export default function ClubPhotosManager({ clubId, initialPhotos }) {
   return (
     <section aria-labelledby="club-photos-title" className="mt-12 space-y-4 border-t border-border-subtle pt-8 dark:border-border-strong">
       <div>
-        <div className="flex items-baseline justify-between gap-3">
+        <div className="flex items-baseline justify-between gap-2">
           <h2 id="club-photos-title" className="text-xl font-semibold">Photos</h2>
           <span className="text-sm tabular-nums text-text-secondary">{photos.length} of {MAX_PHOTOS}</span>
         </div>
@@ -99,7 +99,7 @@ export default function ClubPhotosManager({ clubId, initialPhotos }) {
       </div>
 
       {photos.length > 0 ? (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-4">
           {photos.map((photo, index) => (
             <li key={photo.id} className="relative aspect-square overflow-hidden rounded-xl bg-surface-muted">
               <img src={photo.url} alt={`Club photo ${index + 1}`} loading="lazy" decoding="async" className="h-full w-full object-cover" />
@@ -111,7 +111,7 @@ export default function ClubPhotosManager({ clubId, initialPhotos }) {
                 disabled={Boolean(progress)}
                 onClick={() => setRemoveTarget(photo)}
               >
-                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>
+                <span className="material-symbols-outlined icon-sm" aria-hidden="true">delete</span>
               </IconButton>
             </li>
           ))}

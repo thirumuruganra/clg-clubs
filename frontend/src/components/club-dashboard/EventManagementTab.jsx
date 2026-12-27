@@ -10,9 +10,9 @@ import { Toast } from '../ui/toast';
 const EventDateBadgeAvatar = ({ startTime }) => {
   if (!startTime) {
     return (
-      <div className="flex h-full w-full flex-col overflow-hidden rounded-lg border border-border-strong bg-[#0b1320]">
-        <span className="flex h-4 items-center justify-center border-b border-border-strong bg-[#122032] text-[9px] font-bold uppercase tracking-[0.12em] text-text-dark-secondary">TBD</span>
-        <span className="flex flex-1 items-center justify-center text-sm font-black text-white">--</span>
+      <div className="flex h-full w-full flex-col overflow-hidden rounded-md border border-border-strong bg-[#0b1320]">
+        <span className="flex h-4 items-center justify-center border-b border-border-strong bg-[#122032] type-label tracking-normal text-text-dark-secondary">TBD</span>
+        <span className="flex flex-1 items-center justify-center text-sm font-bold text-white">--</span>
       </div>
     );
   }
@@ -20,9 +20,9 @@ const EventDateBadgeAvatar = ({ startTime }) => {
   const date = new Date(startTime);
   if (Number.isNaN(date.getTime())) {
     return (
-      <div className="flex h-full w-full flex-col overflow-hidden rounded-lg border border-border-strong bg-[#0b1320]">
-        <span className="flex h-4 items-center justify-center border-b border-border-strong bg-[#122032] text-[9px] font-bold uppercase tracking-[0.12em] text-text-dark-secondary">TBD</span>
-        <span className="flex flex-1 items-center justify-center text-sm font-black text-white">--</span>
+      <div className="flex h-full w-full flex-col overflow-hidden rounded-md border border-border-strong bg-[#0b1320]">
+        <span className="flex h-4 items-center justify-center border-b border-border-strong bg-[#122032] type-label tracking-normal text-text-dark-secondary">TBD</span>
+        <span className="flex flex-1 items-center justify-center text-sm font-bold text-white">--</span>
       </div>
     );
   }
@@ -31,9 +31,9 @@ const EventDateBadgeAvatar = ({ startTime }) => {
   const day = date.toLocaleDateString('en-US', { day: '2-digit' });
 
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden rounded-lg border border-primary/30 bg-[#081321] shadow-[0_6px_16px_rgba(5,12,22,0.45)]">
-      <span className="flex h-4 items-center justify-center border-b border-primary/35 bg-primary/20 text-[9px] font-bold uppercase tracking-[0.14em] text-primary">{month}</span>
-      <span className="flex flex-1 items-center justify-center text-base font-black leading-none text-white">{day}</span>
+    <div className="flex h-full w-full flex-col overflow-hidden rounded-md border border-primary/30 bg-[#081321]">
+      <span className="flex h-4 items-center justify-center border-b border-primary/35 bg-primary/20 type-label tracking-normal text-white">{month}</span>
+      <span className="flex flex-1 items-center justify-center text-base font-bold leading-none text-white">{day}</span>
     </div>
   );
 };
@@ -59,11 +59,10 @@ const EventManagementTab = ({
   const [tagFilter, setTagFilter] = useState('all');
   const [sortMode, setSortMode] = useState('soonest');
 
-  const actionIconBaseClass = 'inline-flex h-8 w-8 items-center justify-center rounded-full border border-transparent bg-transparent transition-all duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35 focus-visible:ring-offset-2 hover:-translate-y-0.5';
-  const actionIconNeutralClass = `${actionIconBaseClass} text-text-secondary hover:border-border-subtle hover:bg-surface-muted hover:text-primary dark:text-text-dark-secondary dark:hover:border-border-strong dark:hover:bg-border-strong/60`;
-  const actionIconActiveClass = `${actionIconBaseClass} border-primary/45 bg-primary/18 text-primary shadow-soft-sm hover:border-primary/70 hover:bg-primary/26`;
-  const actionIconCsvClass = `${actionIconBaseClass} border-success/35 bg-success/14 text-success shadow-soft-sm hover:border-success/60 hover:bg-success/24`;
-  const actionIconDangerClass = `${actionIconBaseClass} text-red-400 hover:border-red-500/35 hover:bg-red-500/12 hover:text-red-300`;
+  const actionIconBaseClass = 'inline-flex h-8 w-8 items-center justify-center rounded-full border border-transparent bg-transparent transition-all duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 hover:-translate-y-0.5';
+  const actionIconNeutralClass = `${actionIconBaseClass} focus-visible:ring-primary/35 text-text-secondary hover:border-border-subtle hover:bg-surface-muted hover:text-primary dark:text-text-dark-secondary dark:hover:border-border-strong dark:hover:bg-border-strong/60`;
+  const actionIconActiveClass = `${actionIconBaseClass} focus-visible:ring-primary/35 border-primary/45 bg-primary/18 text-primary hover:border-primary/70 hover:bg-primary/26`;
+  const actionIconDangerClass = `${actionIconBaseClass} focus-visible:ring-red-500 text-text-secondary hover:border-red-500/35 hover:bg-red-500/12 hover:text-danger focus-visible:text-danger`;
 
   const filteredEvents = useMemo(() => {
     const filtered = events.filter((event) => {
@@ -96,50 +95,50 @@ const EventManagementTab = ({
 
   return (
     <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
-      <div className="dashboard-hero enter-rise mb-8 p-5 sm:p-7">
-        <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <span className="kicker-label border-white/28 bg-white/10 text-white">Operations Deck</span>
-            <h1 className="mt-4 font-display text-2xl font-bold text-white sm:text-4xl">Event Management</h1>
-            <p className="mt-2 text-white/82">Create, edit, and track participation for every club activity from one command surface.</p>
+      <div className="dashboard-hero hero-bleed hero-bleed-tab mb-8 py-6 sm:py-8">
+        <div className="enter-rise relative z-10">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <span className="kicker-label border-white/28 bg-white/10 text-white">Operations Deck</span>
+              <h1 className="mt-4 font-display text-3xl font-bold text-white sm:text-4xl">Event Management</h1>
+              <p className="mt-2 text-white/82">Create, edit, and track participation for every club activity from one command surface.</p>
+            </div>
+            <div className="flex items-center gap-2 rounded-xl border border-white/15 bg-black/24 px-3 py-2 text-sm text-white/84">
+              <span className="material-symbols-outlined icon-sm">insights</span>
+              <span>{totalEvents} total events</span>
+            </div>
           </div>
-          <div className="flex items-center gap-2 rounded-xl border border-white/15 bg-black/24 px-3 py-2 text-sm text-white/84 backdrop-blur-sm">
-            <span className="material-symbols-outlined text-[18px]">insights</span>
-            <span>{totalEvents} total events</span>
-          </div>
+          <Button onClick={() => setActiveTab('create-event')} className="mt-6 w-full sm:w-auto">
+            <span className="material-symbols-outlined icon-sm">add</span> Create Event
+          </Button>
         </div>
-        <Button onClick={() => setActiveTab('create-event')} className="relative z-10 mt-5 w-full sm:mt-6 sm:w-auto">
-          <span className="material-symbols-outlined text-[18px]">add</span> Create Event
-        </Button>
       </div>
 
-      <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-3 lg:gap-6">
+      <div className="mb-8 grid grid-cols-1 gap-2 md:grid-cols-3 md:gap-4 lg:gap-6">
         {[
           { label: 'Upcoming Events', value: upcomingEventsCount, icon: 'event_available' },
           { label: 'Total Registrations', value: totalRSVPs, icon: 'group' },
           { label: 'Attendance Rate', value: `${attendanceRate}%`, icon: 'analytics' },
         ].map((stat, index) => (
-          <Card key={stat.label} className={`feature-card p-4 sm:p-6 ${index === 0 ? 'enter-rise enter-delay-1' : index === 1 ? 'enter-rise enter-delay-2' : 'enter-rise enter-delay-3'}`}>
-            <div className="mb-4 flex items-start justify-between">
-              <div className="rounded-lg border border-primary/25 bg-primary/12 p-2">
-                <span className="material-symbols-outlined text-[24px] text-primary">{stat.icon}</span>
-              </div>
+          <Card key={stat.label} className={index === 0 ? 'enter-rise enter-delay-1' : index === 1 ? 'enter-rise enter-delay-2' : 'enter-rise enter-delay-3'}>
+            <div className="mb-1 flex items-center gap-2 text-text-secondary">
+              <span className="material-symbols-outlined icon-sm" aria-hidden="true">{stat.icon}</span>
+              <p className="text-sm">{stat.label}</p>
             </div>
-            <p className="mb-1 text-sm text-text-secondary dark:text-text-dark-secondary">{stat.label}</p>
-            <p className="font-display text-3xl font-bold sm:text-4xl">{stat.value}</p>
+            <p className="type-metric">{stat.value}</p>
           </Card>
         ))}
       </div>
 
-      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="mb-4 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
         <SearchBar
           value={searchQuery}
           onChange={setSearchQuery}
           placeholder="Search events"
-          className="h-11 w-full lg:max-w-2xl"
+          className="lg:max-w-2xl"
         />
         <div className="flex items-center gap-2">
-          <label htmlFor="event-management-sort" className="text-xs font-bold uppercase tracking-[0.12em] text-text-secondary dark:text-text-dark-secondary">
+          <label htmlFor="event-management-sort" className="type-label text-text-secondary dark:text-text-dark-secondary">
             Sort
           </label>
           <Dropdown
@@ -153,7 +152,7 @@ const EventManagementTab = ({
               { value: 'most-registered', label: 'Most Registered' },
             ]}
             className="w-48"
-            buttonClassName="h-11 rounded-full"
+            buttonClassName="rounded-full"
             menuClassName="w-52"
           />
         </div>
@@ -170,21 +169,21 @@ const EventManagementTab = ({
             onClick={() => setTagFilter(filter.value)}
             variant={tagFilter === filter.value ? 'primary' : 'secondary'}
             size="sm"
-            className="h-8 rounded-full border border-transparent px-3 text-xs font-semibold"
+            className="h-8 rounded-full px-3 text-xs font-semibold"
           >
             {filter.label}
           </Button>
         ))}
       </div>
 
-      {tableError ? <Toast tone="error" title="Unable to load events" description={tableError} className="mb-3" /> : null}
+      {tableError ? <Toast tone="error" title="Unable to load events" description={tableError} className="mb-4" /> : null}
 
       <div className="table-scroll overflow-hidden rounded-2xl border border-border-subtle bg-surface-panel shadow-soft-sm dark:border-border-strong dark:bg-surface-elevated">
         <table className="w-full min-w-180">
           <thead className="bg-surface-muted dark:bg-border-strong/55">
             <tr className="border-b border-border-subtle dark:border-border-strong">
               {['Event Name', 'Category', 'Date', 'Registered', 'Actions'].map((header) => (
-                <th key={header} className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-[0.12em] text-text-secondary dark:text-text-dark-secondary">{header}</th>
+                <th key={header} className="px-4 py-3 text-left type-label text-text-secondary dark:text-text-dark-secondary">{header}</th>
               ))}
             </tr>
           </thead>
@@ -206,7 +205,7 @@ const EventManagementTab = ({
               <tr key={event.id} className="border-b border-border-subtle transition-colors hover:bg-surface-muted dark:border-border-strong dark:hover:bg-border-strong/40">
                 <td className="group cursor-pointer px-4 py-3" onClick={() => openRsvpModal(event)}>
                   <div className="flex items-center gap-3">
-                    <div className="h-12.5 w-10 shrink-0 overflow-hidden rounded-lg bg-[#0f1720]">
+                    <div className="h-12 w-10 shrink-0 overflow-hidden rounded-md bg-[#0f1720]">
                       {event.image_url ? <img src={event.image_url} alt={event.title} className="h-full w-full object-cover" /> : <EventDateBadgeAvatar startTime={event.start_time} />}
                     </div>
                     <div>
@@ -224,7 +223,7 @@ const EventManagementTab = ({
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-bold">{event.rsvp_count || 0}</span>
-                    <div className="h-1.5 w-16 overflow-hidden rounded-full bg-border-subtle dark:bg-border-strong">
+                    <div className="h-2 w-16 overflow-hidden rounded-full bg-border-subtle dark:bg-border-strong">
                       <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.min(100, (event.rsvp_count || 0) / 2)}%` }}></div>
                     </div>
                   </div>
@@ -236,7 +235,7 @@ const EventManagementTab = ({
                       onClick={() => openQrModal(event)}
                       className={event.attendance_qr_open ? actionIconActiveClass : actionIconNeutralClass}
                     >
-                      <span className="material-symbols-outlined text-[18px] leading-none">qr_code_2</span>
+                      <span className="material-symbols-outlined icon-sm">qr_code_2</span>
                     </button>
                     {event.collect_feedback && (
                       <button
@@ -244,21 +243,21 @@ const EventManagementTab = ({
                         onClick={() => openFeedbackModal(event)}
                         className={actionIconNeutralClass}
                       >
-                        <span className="material-symbols-outlined text-[18px] leading-none">forum</span>
+                        <span className="material-symbols-outlined icon-sm">forum</span>
                       </button>
                     )}
                     <button
                       aria-label={`Open OD sheet for ${event.title}`}
                       onClick={() => openOdSheet(event)}
-                      className={actionIconCsvClass}
+                      className={actionIconNeutralClass}
                     >
-                      <span className="material-symbols-outlined text-[18px] leading-none">table_view</span>
+                      <span className="material-symbols-outlined icon-sm">table_view</span>
                     </button>
                     <button aria-label={`Edit ${event.title}`} onClick={() => openEditModal(event)} className={actionIconNeutralClass}>
-                      <span className="material-symbols-outlined text-[18px] leading-none">edit</span>
+                      <span className="material-symbols-outlined icon-sm">edit</span>
                     </button>
                     <button aria-label={`Delete ${event.title}`} onClick={() => setDeleteTarget(event)} className={actionIconDangerClass}>
-                      <span className="material-symbols-outlined text-[18px] leading-none">delete</span>
+                      <span className="material-symbols-outlined icon-sm">delete</span>
                     </button>
                   </div>
                 </td>

@@ -29,12 +29,12 @@ export function SearchBar({
     <label
       htmlFor={id}
       className={cn(
-        'flex h-12 w-full items-stretch rounded-2xl border border-border-subtle bg-surface-muted shadow-soft-sm transition-colors hover:border-border-strong focus-within:border-border-strong focus-within:shadow-soft-md',
+        'flex h-12 w-full items-stretch rounded-2xl border border-border-subtle bg-surface-muted [box-shadow:var(--edge-highlight),var(--shadow-soft-sm)] transition-colors hover:border-border-strong focus-within:border-border-strong focus-within:[box-shadow:var(--edge-highlight),var(--shadow-soft-md)]',
         className,
       )}
     >
-      <div className="flex items-center justify-center pl-3.5">
-        <span className={cn('material-symbols-outlined rounded-full bg-surface-panel p-1 text-[18px] text-text-secondary', iconClassName)} aria-hidden="true">search</span>
+      <div className="flex items-center justify-center pl-3">
+        <span className={cn('material-symbols-outlined rounded-full bg-surface-panel icon-sm p-1 text-text-secondary', iconClassName)} aria-hidden="true">search</span>
       </div>
       <input
         ref={inputRef}
@@ -62,10 +62,10 @@ export function SearchBar({
             className="interactive-press inline-flex h-8 w-8 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-panel hover:text-text-primary"
             aria-label={clearAriaLabel}
           >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+            <span className="material-symbols-outlined icon-sm" aria-hidden="true">close</span>
           </button>
         ) : showEscHint ? (
-          <span className={cn('rounded-md bg-surface-panel px-1.5 py-0.5 text-[11px] font-semibold leading-none tracking-[0.06em] text-text-tertiary', escHintClassName)}>ESC</span>
+          <span className={cn('rounded-md bg-surface-panel px-2 py-0.5 type-label text-text-tertiary', escHintClassName)}>ESC</span>
         ) : null}
       </div>
     </label>

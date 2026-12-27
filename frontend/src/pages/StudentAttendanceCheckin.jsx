@@ -106,7 +106,7 @@ const StudentAttendanceCheckin = () => {
   const renderBody = () => {
     if (!eventId || !qrCode) {
       return (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-500">
+        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-danger">
           Invalid attendance QR link. Ask the club to display a valid QR code.
         </div>
       );
@@ -122,17 +122,17 @@ const StudentAttendanceCheckin = () => {
           <p className="text-sm text-text-secondary dark:text-text-dark-secondary">
             Login or create your account first, then scan this QR again to mark attendance.
           </p>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-2">
             <a
               href="/api/auth/login"
-              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white hover:bg-primary/90 transition-colors"
+              className="inline-flex items-center h-12 gap-2 rounded-lg bg-primary px-6 text-sm font-bold text-white hover:bg-primary/90 transition-colors"
             >
-              <span className="material-symbols-outlined text-[18px]">login</span>
+              <span className="material-symbols-outlined icon-sm">login</span>
               Continue with Google
             </a>
             <Link
               to="/login"
-              className="inline-flex items-center gap-2 rounded-lg border border-border-subtle px-4 py-2 text-sm font-bold text-slate-700 transition-colors hover:bg-surface-muted dark:border-border-strong dark:text-white dark:hover:bg-border-strong"
+              className="inline-flex items-center h-12 gap-2 rounded-lg border border-border-subtle px-6 text-sm font-bold text-slate-700 transition-colors hover:bg-surface-muted dark:border-border-strong dark:text-white dark:hover:bg-border-strong"
             >
               Open Login Page
             </Link>
@@ -151,7 +151,7 @@ const StudentAttendanceCheckin = () => {
         )}
 
         {checkin.status === 'failed' && (
-          <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-500">
+          <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-danger">
             <p className="text-base font-bold">Attendance NOT marked</p>
             <p>{checkin.error}</p>
           </div>
@@ -162,7 +162,7 @@ const StudentAttendanceCheckin = () => {
             <p className="text-sm text-text-secondary dark:text-text-dark-secondary">
               Event: <span className="font-semibold text-slate-800 dark:text-white">{checkin.data.event_title}</span>
             </p>
-            <div role="status" className="rounded-xl border border-green-500/30 bg-green-500/10 px-4 py-3 text-sm text-green-600 dark:text-green-400">
+            <div role="status" className="rounded-xl border border-green-500/30 bg-green-500/10 px-4 py-3 text-sm text-success">
               <p className="text-base font-bold">Attendance marked</p>
               <p>{buildSuccessMessage(checkin.data.action, checkin.data.attendance_role)}</p>
             </div>
@@ -170,7 +170,7 @@ const StudentAttendanceCheckin = () => {
         )}
 
         {showFeedbackPrompt && (
-          <form onSubmit={handleFeedbackSubmit} className="space-y-3">
+          <form onSubmit={handleFeedbackSubmit} className="space-y-4">
             <div>
               <label htmlFor="attendance-feedback" className="mb-1 block text-sm font-semibold text-slate-800 dark:text-white">
                 Your attendance is already marked. Feedback is optional.
@@ -183,21 +183,21 @@ const StudentAttendanceCheckin = () => {
                 onChange={(e) => setFeedbackText(e.target.value)}
                 placeholder="What did you think of this event?"
                 rows={3}
-                className="w-full rounded-lg border border-border-subtle bg-transparent px-3 py-2 text-sm text-slate-800 focus:border-primary focus:outline-none dark:border-border-strong dark:text-white"
+                className="w-full rounded-lg border border-border-subtle bg-transparent px-4 py-3 text-sm text-slate-800 focus:border-primary focus:outline-none dark:border-border-strong dark:text-white"
               />
               <p className="mt-1 text-right text-xs text-text-secondary dark:text-text-dark-secondary">
                 {feedbackText.length}/{FEEDBACK_MAX_LENGTH}
               </p>
             </div>
             {feedbackError && (
-              <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-500">
+              <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-danger">
                 {feedbackError}
               </div>
             )}
             <button
               type="submit"
               disabled={feedbackSubmitting || !feedbackText.trim()}
-              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex items-center h-12 gap-2 rounded-lg bg-primary px-6 text-sm font-bold text-white transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {feedbackSubmitting ? (
                 <>
@@ -206,7 +206,7 @@ const StudentAttendanceCheckin = () => {
                 </>
               ) : (
                 <>
-                  <span className="material-symbols-outlined text-[18px]">check_circle</span>
+                  <span className="material-symbols-outlined icon-sm">check_circle</span>
                   Submit Feedback
                 </>
               )}
@@ -215,28 +215,28 @@ const StudentAttendanceCheckin = () => {
         )}
 
         {feedbackDone && (
-          <div className="rounded-xl border border-green-500/30 bg-green-500/10 px-4 py-3 text-sm text-green-600 dark:text-green-400">
+          <div className="rounded-xl border border-green-500/30 bg-green-500/10 px-4 py-3 text-sm text-success">
             Thanks for your feedback!
           </div>
         )}
 
         {!showFeedbackPrompt && (checkin.status === 'marked' || checkin.status === 'failed') && (
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-2">
             {checkin.status === 'failed' && (
               <button
                 type="button"
                 onClick={handleRetry}
-                className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white hover:bg-primary/90 transition-colors"
+                className="inline-flex items-center h-12 gap-2 rounded-lg bg-primary px-6 text-sm font-bold text-white hover:bg-primary/90 transition-colors"
               >
-                <span className="material-symbols-outlined text-[18px]">refresh</span>
+                <span className="material-symbols-outlined icon-sm">refresh</span>
                 Tap to retry
               </button>
             )}
             <Link
               to="/student/dashboard"
-              className="inline-flex items-center gap-2 rounded-lg border border-border-subtle px-4 py-2 text-sm font-bold text-slate-700 transition-colors hover:bg-surface-muted dark:border-border-strong dark:text-white dark:hover:bg-border-strong"
+              className="inline-flex items-center h-12 gap-2 rounded-lg border border-border-subtle px-6 text-sm font-bold text-slate-700 transition-colors hover:bg-surface-muted dark:border-border-strong dark:text-white dark:hover:bg-border-strong"
             >
-              <span className="material-symbols-outlined text-[18px]">dashboard</span>
+              <span className="material-symbols-outlined icon-sm">dashboard</span>
               Go to Dashboard
             </Link>
           </div>
@@ -246,10 +246,10 @@ const StudentAttendanceCheckin = () => {
   };
 
   return (
-    <div className="min-h-dvh bg-background-light px-4 py-10 font-body dark:bg-background-dark flex items-center justify-center">
-      <div className="w-full max-w-lg rounded-2xl border border-border-subtle bg-white p-6 shadow-lg space-y-4 dark:border-border-strong dark:bg-[#1a2632]">
+    <div className="ambient-light min-h-dvh px-4 py-8 sm:px-6 font-body flex items-center justify-center">
+      <div className="w-full max-w-lg rounded-2xl border border-border-subtle bg-white p-6 sm:p-8 shadow-lg space-y-4 dark:border-border-strong dark:bg-[#1a2632]">
         <div>
-          <h1 className="type-page-title text-slate-900 dark:text-white sm:text-4xl">Event Attendance Check-In</h1>
+          <h1 className="type-page-title text-slate-900 dark:text-white">Event Attendance Check-In</h1>
           <p className="type-body mt-1 text-text-secondary dark:text-text-dark-secondary">
             Scan-based attendance for WAVC events.
           </p>

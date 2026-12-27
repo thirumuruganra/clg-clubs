@@ -151,26 +151,26 @@ const ClubsProfile = () => {
 
   if (loading || loadingClub) {
     return (
-      <div className="min-h-dvh flex items-center justify-center bg-background-dark text-white">
-        <div className="animate-pulse text-lg">Loading club profile...</div>
+      <div className="ambient-light min-h-dvh flex items-center justify-center text-text-secondary">
+        <div className="animate-pulse text-base">Loading club profile...</div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-dvh bg-background-light font-body text-slate-900 dark:bg-background-dark dark:text-white">
-      <header className="flex items-center justify-between px-4 sm:px-8 py-4 border-b border-border-subtle dark:border-border-strong bg-white dark:bg-surface-panel">
+    <div className="ambient-light min-h-dvh font-body text-slate-900 dark:text-white">
+      <header className="flex h-20 items-center justify-between px-4 sm:px-6 lg:px-8 border-b border-border-subtle dark:border-border-strong">
         <div className="flex items-center gap-3">
           <div className="size-8"><img src={wavcIcon} alt="WAVC" className="w-full h-full object-contain" /></div>
-          <span className="text-lg font-bold">WAVC</span>
+          <span className="text-xl font-bold">WAVC</span>
         </div>
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-2">
           <Button
             type="button"
             onClick={() => navigate('/club/dashboard')}
             variant="secondary"
             size="sm"
-            className="border border-border-subtle"
+            className="border border-border-subtle px-3 sm:px-4"
           >
             Back to Dashboard
           </Button>
@@ -179,27 +179,27 @@ const ClubsProfile = () => {
             onClick={logout}
             variant="secondary"
             size="sm"
-            className="border border-border-subtle"
+            className="border border-border-subtle px-3 sm:px-4"
           >
             Sign Out
           </Button>
         </div>
       </header>
 
-      <div className="max-w-2xl mx-auto px-4 py-8 sm:py-12">
-        <h1 className="type-page-title mb-2 sm:text-4xl">Club Profile</h1>
-        <p className="type-lead mb-10 text-text-secondary dark:text-text-dark-secondary">
+      <div className="max-w-2xl mx-auto px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+        <h1 className="type-page-title mb-2">Club Profile</h1>
+        <p className="type-lead mb-8 text-text-secondary dark:text-text-dark-secondary">
           Update club details shown to students across clubs, calendar, and profile suggestions.
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-8">
           {formError ? (
-            <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2">
+            <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3">
               <FieldMessage tone="error">{formError}</FieldMessage>
             </div>
           ) : null}
           {successMessage ? (
-            <div className="rounded-lg border border-green-500/30 bg-green-500/10 px-3 py-2">
+            <div className="rounded-lg border border-green-500/30 bg-green-500/10 px-4 py-3">
               <FieldMessage tone="success">{successMessage}</FieldMessage>
             </div>
           ) : null}
@@ -284,7 +284,7 @@ const ClubsProfile = () => {
 
           <div>
             <Label htmlFor="club-profile-instagram" className="mb-2 block">Instagram Handle</Label>
-            <div className="flex items-center px-4 py-3 rounded-xl bg-surface-muted dark:bg-border-strong">
+            <div className="flex h-12 items-center px-4 rounded-xl bg-surface-muted">
               <span className="text-text-secondary text-base mr-1">@</span>
               <Input
                 id="club-profile-instagram"
@@ -292,13 +292,13 @@ const ClubsProfile = () => {
                 value={formData.instagram_handle}
                 onChange={(event) => setFormData((previous) => ({ ...previous, instagram_handle: event.target.value }))}
                 placeholder="wavc_robotics"
-                className="h-auto flex-1 border-none bg-transparent px-0 focus-visible:ring-0"
+                className="h-full flex-1 border-none bg-transparent px-0 focus-visible:ring-0"
               />
             </div>
           </div>
 
           <div>
-            <Label className="mb-3 block">Category</Label>
+            <Label className="mb-2 block">Category</Label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {[
                 { value: 'TECH', label: 'Tech Club', desc: 'Coding, engineering, data science, and hardware projects.' },
@@ -308,7 +308,7 @@ const ClubsProfile = () => {
                   key={category.value}
                   type="button"
                   onClick={() => setFormData((previous) => ({ ...previous, category: category.value }))}
-                  className={`p-5 rounded-xl border text-left transition-all ${
+                  className={`p-4 sm:p-6 rounded-xl border text-left transition-all ${
                     formData.category === category.value
                       ? 'border-primary bg-primary/5 ring-2 ring-primary/30'
                       : 'border-border-subtle dark:border-border-strong hover:border-text-secondary'
@@ -316,7 +316,7 @@ const ClubsProfile = () => {
                 >
                   <div className="flex items-center gap-3 mb-2">
                     <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${formData.category === category.value ? 'border-primary' : 'border-text-secondary'}`}>
-                      {formData.category === category.value && <div className="w-2.5 h-2.5 rounded-full bg-primary"></div>}
+                      {formData.category === category.value && <div className="w-2 h-2 rounded-full bg-primary"></div>}
                     </div>
                     <span className="font-bold">{category.label}</span>
                   </div>
@@ -326,7 +326,7 @@ const ClubsProfile = () => {
             </div>
           </div>
 
-          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3 sm:gap-4 pt-6">
+          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 sm:gap-4 pt-6">
             <Button
               type="button"
               onClick={() => navigate('/club/dashboard')}
