@@ -97,7 +97,7 @@ export default function AppTopBar({
               onChange={onSearchChange}
               onKeyDown={(event) => onSearchKeyDown(event, true)}
               placeholder={searchPlaceholder}
-              className="rounded-xl"
+              className="rounded-xl [&_button]:size-11"
             />
           </div>
         </div>

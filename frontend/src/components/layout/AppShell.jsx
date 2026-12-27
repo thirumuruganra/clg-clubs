@@ -28,7 +28,8 @@ export default function AppShell({ sidebar, topbar, mobileMenuOpen = false, onCl
           onClick={onCloseMenu}
         />
       ) : null}
-      <div className="flex h-full min-h-0">
+      {/* A sidebar with a bottom tab bar gets room under the page for it. */}
+      <div className="flex h-full min-h-0 max-lg:has-data-tab-bar:pb-[calc(4rem+env(safe-area-inset-bottom))]">
         {sidebar}
         {/* The top bar scrolls with the page (sticky), so content passes behind its glass. It is h-20: the 5rem and scroll-pt-24 here follow it. */}
         <div className={`min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden${topbar ? ' scroll-pt-24' : ''}`}>

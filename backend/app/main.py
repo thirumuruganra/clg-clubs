@@ -225,7 +225,7 @@ PAGE_PRELOADS = {
     "/": (["LandingPage"], []),
     "/login": (["Login"], [ME]),
     "/event": (["EventRedirect"], [ME]),
-    "/student/dashboard": (["StudentDashboard"], [ME, "/api/events/feed?sort=recommended", "/api/rsvp/rsvps/me/activity"]),
+    "/student/dashboard": (["StudentDashboard"], [ME, "/api/events/feed?sort=recommended", "/api/clubs/"]),
     "/student/profile": (["StudentProfile"], [ME]),
     "/student/calendar": (["StudentCalendar"], [ME, "/api/events/all", "/api/clubs/"]),
     "/student/clubs": (["StudentClubs"], [ME, "/api/clubs/"]),

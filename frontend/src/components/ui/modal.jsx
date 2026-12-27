@@ -28,7 +28,8 @@ export function Modal({ onClose, label, labelledBy, className, aside, children }
         onClose();
       }}
     >
-      <div className={cn('glass-overlay max-h-full w-full overflow-y-auto rounded-2xl', className)}>{children}</div>
+      {/* Chrome focuses a scrolling panel on open; a ring around the whole pop-up says nothing. */}
+      <div className={cn('glass-overlay max-h-full outline-none focus-visible:outline-none w-full overflow-y-auto rounded-2xl', className)}>{children}</div>
       {aside}
     </dialog>
   );

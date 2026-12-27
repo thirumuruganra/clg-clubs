@@ -159,9 +159,9 @@ const StudentCalendar = () => {
   });
 
   const categoryLegend = [
-    { label: 'All Events', value: 'all', color: 'bg-gradient-to-r from-sky-400 via-primary to-green-500' },
-    { label: 'Tech Clubs', value: 'tech', color: 'bg-primary' },
-    { label: 'Non-Tech Clubs', value: 'nontech', color: 'bg-green-500' },
+    { label: 'All events', value: 'all', color: 'bg-gradient-to-r from-sky-400 via-primary to-green-500' },
+    { label: 'Tech', value: 'tech', color: 'bg-primary' },
+    { label: 'Non-tech', value: 'nontech', color: 'bg-green-500' },
   ];
 
   const isEventFinished = (event) => {
@@ -236,6 +236,13 @@ const StudentCalendar = () => {
   const remaining = 42 - calendarDays.length;
   for (let day = 1; day <= remaining; day += 1) calendarDays.push({ day, current: false, date: new Date(year, month + 1, day) });
 
+  // Phones list the days of the shown month that have events, from today on in the current month.
+  const isCurrentMonth = today.getFullYear() === year && today.getMonth() === month;
+  const agenda = calendarDays
+    .filter((dayItem) => dayItem.current && (!isCurrentMonth || dayItem.day >= today.getDate()))
+    .map(({ date }) => ({ date, events: getEventsForDay(date).sort((a, b) => new Date(a.start_time) - new Date(b.start_time)) }))
+    .filter((day) => day.events.length);
+
   const isToday = (day) => today.getFullYear() === year && today.getMonth() === month && today.getDate() === day;
 
   if (loading) {
@@ -254,7 +261,8 @@ const StudentCalendar = () => {
     <>
       <div className="my-4 h-px bg-border-subtle" aria-hidden="true" />
 
-      <section className="mb-8">
+      {/* Not in the drawer: seven days across are too small to tap, and phones have the agenda. */}
+      <section className="mb-8 hidden lg:block">
         <div className="mb-4 flex items-center justify-between">
           <span className="text-sm font-bold text-text-primary">{monthName}</span>
           <div className="flex gap-1">
@@ -268,8 +276,8 @@ const StudentCalendar = () => {
         </div>
 
         <div className="grid grid-cols-7 gap-0 text-center text-xs">
-          {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day) => (
-            <div key={day} className="py-1 font-medium text-text-secondary">{day}</div>
+          {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, index) => (
+            <div key={index} className="py-1 font-medium text-text-secondary">{day}</div>
           ))}
           {calendarDays.map((dayItem, index) => {
             const dayEvents = getEventsForDay(dayItem.date);
@@ -296,15 +304,15 @@ const StudentCalendar = () => {
       </section>
 
       <section className="mb-8">
-        <h2 className="type-label mb-2 text-text-secondary">My Schedule</h2>
+        <h2 className="type-label mb-2 text-text-secondary">My events</h2>
         <div className="flex h-10 items-center gap-3 px-3 text-sm text-text-secondary">
           <span className="material-symbols-outlined icon-sm" aria-hidden="true">event_available</span>
-          {myScheduleCount} events this week
+          {myScheduleCount} this week
         </div>
       </section>
 
       <section className="mb-8">
-        <h2 className="type-label mb-2 text-text-secondary">Club Categories</h2>
+        <h2 className="type-label mb-2 text-text-secondary">Type</h2>
         <div className="space-y-1">
           {categoryLegend.map((category) => (
             <button
@@ -312,7 +320,7 @@ const StudentCalendar = () => {
               type="button"
               onClick={() => setCategoryFilter(category.value)}
               aria-pressed={categoryFilter === category.value}
-              className={`flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm transition-colors ${
+              className={`flex h-11 w-full items-center gap-3 rounded-lg px-3 text-sm transition-colors lg:h-10 ${
                 categoryFilter === category.value ? 'bg-border-strong/30 font-semibold text-text-primary' : 'text-text-secondary hover:bg-border-strong/20'
               }`}
             >
@@ -330,14 +338,14 @@ const StudentCalendar = () => {
             type="button"
             onClick={() => setSelectedClubId(null)}
             aria-pressed={selectedClubId === null}
-            className={`flex h-10 w-full shrink-0 items-center gap-2 rounded-lg px-3 text-left text-sm transition-colors ${
+            className={`flex h-11 w-full shrink-0 items-center gap-2 rounded-lg px-3 text-left text-sm lg:h-10 transition-colors ${
               selectedClubId === null ? 'bg-border-strong/30 font-semibold text-text-primary' : 'text-text-secondary hover:bg-border-strong/20'
             }`}
           >
             <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary">
               <span className="material-symbols-outlined icon-xs" aria-hidden="true">groups</span>
             </div>
-            <span className="flex-1 truncate">All Clubs</span>
+            <span className="flex-1 truncate">All clubs</span>
           </button>
 
           {clubs.length === 0 ? (
@@ -353,7 +361,7 @@ const StudentCalendar = () => {
                 type="button"
                 onClick={() => setSelectedClubId(club.id)}
                 aria-pressed={selectedClubId === club.id}
-                className={`flex h-10 w-full shrink-0 items-center gap-2 rounded-lg px-3 text-left text-sm transition-colors ${
+                className={`flex h-11 w-full shrink-0 items-center gap-2 rounded-lg px-3 text-left text-sm lg:h-10 transition-colors ${
                   selectedClubId === club.id ? 'bg-border-strong/30 font-semibold text-text-primary' : 'text-text-secondary hover:bg-border-strong/20'
                 }`}
               >
@@ -414,13 +422,67 @@ const StudentCalendar = () => {
         </div>
 
         <section className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4 sm:p-6 lg:p-8">
-        <div className="mb-2 grid grid-cols-7">
+        <div className="mb-4 flex items-center gap-2 md:hidden">
+          <IconButton ariaLabel="Previous month" variant="soft" onClick={prevMonth}>
+            <span className="material-symbols-outlined icon-sm" aria-hidden="true">chevron_left</span>
+          </IconButton>
+          <IconButton ariaLabel="Next month" variant="soft" onClick={nextMonth}>
+            <span className="material-symbols-outlined icon-sm" aria-hidden="true">chevron_right</span>
+          </IconButton>
+          <Button type="button" variant="secondary" className="ml-auto" onClick={() => setCurrentMonth(new Date())}>Today</Button>
+        </div>
+
+        <div className="space-y-6 md:hidden">
+          {agenda.map((day) => (
+            <section key={day.date.toDateString()}>
+              <h2 className="mb-2 text-base text-text-primary">
+                {day.date.toDateString() === today.toDateString() ? 'Today, ' : ''}
+                {day.date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
+              </h2>
+              <ul className="bento-card divide-y divide-border-subtle overflow-hidden p-0">
+                {day.events.map((event) => (
+                  <li key={event.id}>
+                    <button
+                      type="button"
+                      onClick={() => openEventDetail(event.id)}
+                      className="flex min-h-16 w-full items-center gap-3 p-3 text-left focus-visible:-outline-offset-2"
+                    >
+                      <span className="w-16 shrink-0 text-xs font-bold text-text-primary">
+                        {new Date(event.start_time).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
+                      </span>
+                      <span className={`size-2 shrink-0 rounded-full ${isEventFinished(event) ? 'bg-border-strong' : event.tag === 'TECH' ? 'bg-primary' : 'bg-green-500'}`} aria-hidden="true" />
+                      <span className="min-w-0 flex-1">
+                        <span className="line-clamp-2 text-sm font-bold wrap-anywhere text-text-primary">{event.title}</span>
+                        <span className="line-clamp-2 text-xs wrap-anywhere text-text-secondary">
+                          {[event.club_name, event.location, isEventFinished(event) ? 'Ended' : ''].filter(Boolean).join(' · ')}
+                        </span>
+                      </span>
+                      {event.is_rsvped ? (
+                        <span className="shrink-0 text-success">
+                          <span className="material-symbols-outlined icon-sm" aria-hidden="true">check_circle</span>
+                          <span className="sr-only">Registered</span>
+                        </span>
+                      ) : null}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          {!agenda.length && filteredEvents.length ? (
+            <p className="py-6 text-center text-sm text-text-secondary">
+              {isCurrentMonth ? 'No more events this month.' : 'No events this month.'}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="mb-2 hidden grid-cols-7 md:grid">
           {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
             <div key={day} className="py-2 text-center text-xs font-medium text-text-secondary">{day}</div>
           ))}
         </div>
 
-        <div className="grid flex-1 grid-cols-7 border-l border-t border-border-subtle">
+        <div className="hidden flex-1 grid-cols-7 border-l border-t border-border-subtle md:grid">
           {calendarDays.map((dayItem, index) => {
             const dayEvents = getEventsForDay(dayItem.date);
 
@@ -502,11 +564,11 @@ const StudentCalendar = () => {
                 <div className="flex items-center gap-2">
                   <Button type="button" variant="secondary" onClick={addToGoogleCalendar} className="h-auto min-h-12 flex-1 whitespace-nowrap border border-border-subtle px-2 py-2 text-center">
                     <span className="material-symbols-outlined icon-sm" aria-hidden="true">calendar_month</span>
-                    Add to Calendar
+                    Add to calendar
                   </Button>
                   <Button type="button" variant="secondary" onClick={() => shareEvent(selectedEvent)} className="h-auto min-h-12 flex-1 whitespace-nowrap border border-border-subtle px-2 py-2 text-center">
                     <span className="material-symbols-outlined icon-sm" aria-hidden="true">{shareCopied ? 'check' : 'share'}</span>
-                    {shareCopied ? 'Link Copied!' : 'Share Event'}
+                    {shareCopied ? 'Link copied' : 'Share'}
                   </Button>
                 </div>
               </div>
@@ -519,7 +581,7 @@ const StudentCalendar = () => {
         <Modal onClose={() => setDayEventsModal({ open: false, date: null, events: [] })} label="Events on this day" className="max-w-md p-4 sm:p-6">
           <div className="mb-4 flex items-center justify-between gap-2">
             <h2 className="text-xl font-semibold">Events on {dayEventsModal.date ? dayEventsModal.date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : ''}</h2>
-            <IconButton ariaLabel="Close day events" variant="soft" size="sm" onClick={() => setDayEventsModal({ open: false, date: null, events: [] })}>
+            <IconButton ariaLabel="Close day events" variant="soft" size="sm" className="size-11 shrink-0 lg:size-10" onClick={() => setDayEventsModal({ open: false, date: null, events: [] })}>
               <span className="material-symbols-outlined icon-sm" aria-hidden="true">close</span>
             </IconButton>
           </div>

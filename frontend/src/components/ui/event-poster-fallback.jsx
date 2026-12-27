@@ -1,33 +1,30 @@
-import React from 'react';
-import { cn } from '../../lib/utils';
+import React, { useState } from 'react';
+import { CLUBS_URL, getCached } from '../../lib/pageCache';
+import { cn, getClubIconUrl } from '../../lib/utils';
 
 const SIZE_CLASS = {
-  default: {
-    wrapper: 'px-4 py-3',
-    title: 'text-base',
-    showLabel: true,
-  },
-  compact: {
-    wrapper: 'px-3 py-2',
-    title: 'text-sm',
-    showLabel: true,
-  },
-  thumb: {
-    wrapper: 'px-2 py-1',
-    title: 'text-xs',
-    showLabel: false,
-  },
+  default: 'size-24 text-3xl',
+  compact: 'size-16 text-2xl',
+  thumb: 'size-10 text-sm',
 };
 
-export function EventPosterFallback({ title, size = 'default', className }) {
-  const resolved = SIZE_CLASS[size] || SIZE_CLASS.default;
+export function EventPosterFallback({ clubId, clubName, size = 'default', className }) {
+  const [failedLogo, setFailedLogo] = useState('');
+  // Events carry no logo, so it comes from the club data a page has already loaded.
+  const club = clubId && (getCached(CLUBS_URL)?.find(({ id }) => id === clubId) || getCached(`/api/clubs/${clubId}`));
+  const logo = getClubIconUrl(club);
+  const initials = String(clubName || '').trim().split(/\s+/).slice(0, 2).map((word) => word.charAt(0)).join('').toUpperCase();
 
   return (
-    <div className={cn('flex h-full w-full items-center justify-center bg-[#0f1720] p-2 text-center text-white', className)}>
-      <div className={cn('w-full rounded-lg border border-white/15 bg-black/20', resolved.wrapper)}>
-        <p className={cn('line-clamp-3 text-balance font-bold uppercase', resolved.title)}>{title || 'Untitled Event'}</p>
-        {resolved.showLabel ? <p className="mt-1 text-xs font-medium text-white/75">Poster unavailable</p> : null}
-      </div>
+    <div aria-hidden="true" className={cn('flex h-full w-full items-center justify-center bg-surface-muted bg-linear-to-br from-primary/25 via-transparent to-accent/25', className)}>
+      <span className={cn('flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-panel font-heading font-bold text-text-primary shadow-soft-sm', SIZE_CLASS[size] || SIZE_CLASS.default)}>
+        {logo && logo !== failedLogo ? (
+          <img src={logo} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" onError={() => setFailedLogo(logo)} />
+        ) : initials || (
+          // The caller did not say which club.
+          <span className={cn('material-symbols-outlined', size === 'thumb' ? 'icon-sm' : 'icon-lg')}>event</span>
+        )}
+      </span>
     </div>
   );
 }

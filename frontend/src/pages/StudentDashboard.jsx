@@ -1,23 +1,19 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth-context';
-import calendarImage from '../assets/event-calendar.webp';
 import StudentSidebar from '../components/student-dashboard/StudentSidebar';
 import AppShell from '../components/layout/AppShell';
 import AppTopBar from '../components/layout/AppTopBar';
+import { ActionToast } from '../components/ui/action-toast';
 import { Button } from '../components/ui/button';
 import { Dropdown } from '../components/ui/dropdown';
 import { EmptyState } from '../components/ui/empty-state';
 import { Skeleton } from '../components/ui/skeleton';
-import { Toast } from '../components/ui/toast';
-import StudentDashboardActivityTracker from '../components/student-dashboard/StudentDashboardActivityTracker';
-import StudentDashboardDiscoverItem from '../components/student-dashboard/StudentDashboardDiscoverItem';
-import StudentDashboardEventCard from '../components/student-dashboard/StudentDashboardEventCard';
-import StudentDashboardEventCardSkeleton from '../components/student-dashboard/StudentDashboardEventCardSkeleton';
-import { Reveal } from '../components/ui/reveal';
+import { StudentEventSection, StudentNextUp } from '../components/student-dashboard/StudentEvents';
 import { fetchJsonWithRetry } from '../lib/fetchJsonWithRetry';
-import { FEED_URL, applyRsvpToFeed, fetchFresh, getCached, recordRsvp, setCached } from '../lib/pageCache';
-import { warmPosterCacheForEvents } from '../lib/utils';
+import { CLUBS_URL, FEED_URL, applyRsvpToFeed, fetchFresh, fetchJson, getCached, recordRsvp, setCached } from '../lib/pageCache';
+import { isOpen, matchesFilter, myClubs, sortEvents, splitFeed } from '../lib/studentFeed';
+import { eventMatchesSearch, getClubIconUrl, getClubInitial, getErrorMessage, warmPosterCacheForEvents } from '../lib/utils';
 
 const FILTER_OPTIONS = [
   { value: 'all', label: 'All' },
@@ -33,8 +29,6 @@ const SORT_OPTIONS = [
   { value: 'popular', label: 'Most Popular' },
 ];
 
-const ACTIVITY_URL = '/api/rsvp/rsvps/me/activity';
-
 const StudentDashboard = () => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
@@ -42,79 +36,37 @@ const StudentDashboard = () => {
   const [activeFilter, setActiveFilter] = useState('all');
   const [sortMode, setSortMode] = useState('recommended');
   const [feed, setFeed] = useState(() => getCached(FEED_URL));
-  const [loadingEvents, setLoadingEvents] = useState(!feed);
   const [feedFailed, setFeedFailed] = useState(false);
   const [feedAttempt, setFeedAttempt] = useState(0); // "Try again" asks once more
-  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
+  const [clubs, setClubs] = useState(() => getCached(CLUBS_URL) || []);
   const [pendingRsvpId, setPendingRsvpId] = useState(null);
-  const [activities, setActivities] = useState(() => getCached(ACTIVITY_URL) || []);
-  const [loadingActivities, setLoadingActivities] = useState(() => !getCached(ACTIVITY_URL));
-  const [actionError, setActionError] = useState('');
+  const [registeredId, setRegisteredId] = useState(null);
+  const [notice, setNotice] = useState({ tone: 'success', message: '' });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const forYouEvents = feed?.events || [];
-  const discoverEvents = forYouEvents.filter((event) => !event.is_from_followed_club);
-  const upcomingWeekCount = feed?.upcoming_week_count || 0;
-  const registeredCount = feed?.registered_count || 0;
-  const feedUnavailable = feedFailed && !feed;
-
-  // Debounce the search box so it doesn't refetch on every keystroke; filter
-  // chips and sort still refetch immediately since they're discrete clicks.
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearchQuery(searchQuery), 250);
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
-
+  // One unfiltered feed: search, filters and sort run here, on this list.
   const fetchEvents = useCallback(async (signal) => {
-    const params = new URLSearchParams({ sort: sortMode });
-    if (debouncedSearchQuery.trim()) params.set('search', debouncedSearchQuery.trim());
-    if (activeFilter === 'TECH' || activeFilter === 'NON_TECH') params.set('tag', activeFilter);
-    if (activeFilter === 'paid') params.set('is_paid', 'true');
-    if (activeFilter === 'week') params.set('starts_within_days', '7');
-    const url = `/api/events/feed?${params.toString()}`;
-
-    // Only the unfiltered first view is ever cached.
-    const cachedFeed = getCached(url);
-    if (cachedFeed) setFeed(cachedFeed);
-    setLoadingEvents(!cachedFeed);
     setFeedFailed(false);
-    let loaded = false;
-    try {
-      const result = await fetchFresh(() => fetchJsonWithRetry(url, { signal }));
-      if (signal?.aborted) return;
-      if (result?.ok) {
-        loaded = true;
-        warmPosterCacheForEvents(result.data.events);
-        setFeed(result.data);
-        if (url === FEED_URL) setCached(url, result.data);
-      }
-    } catch (err) {
-      console.error('Error fetching events:', err);
-    } finally {
-      // An aborted request was replaced by a newer one, which is still loading.
-      if (!signal?.aborted) {
-        setLoadingEvents(false);
-        if (!loaded) {
-          setFeedFailed(true);
-          // A cached copy of this view stays; results of another search or filter do not.
-          if (!cachedFeed) setFeed(undefined);
-        }
-      }
+    const result = await fetchFresh(() => fetchJsonWithRetry(FEED_URL, { signal }));
+    if (signal.aborted) return;
+    if (result?.ok) {
+      warmPosterCacheForEvents(result.data.events);
+      setFeed(result.data);
+      setCached(FEED_URL, result.data);
+    } else {
+      setFeedFailed(true);
     }
-  }, [sortMode, activeFilter, debouncedSearchQuery]);
+  }, []);
 
-  const fetchActivities = useCallback(async () => {
+  const fetchClubs = useCallback(async () => {
     try {
-      const res = await fetch(ACTIVITY_URL);
-      if (res.ok) {
-        const data = await res.json();
-        setActivities(data);
-        setCached(ACTIVITY_URL, data);
+      const data = await fetchJson(CLUBS_URL);
+      if (data) {
+        setClubs(data);
+        setCached(CLUBS_URL, data);
       }
     } catch (err) {
-      console.error('Error fetching activities:', err);
-    } finally {
-      setLoadingActivities(false);
+      console.error('Error fetching clubs:', err);
     }
   }, []);
 
@@ -127,33 +79,34 @@ const StudentDashboard = () => {
 
     const controller = new AbortController();
     void fetchEvents(controller.signal);
-    void fetchActivities();
+    void fetchClubs();
     return () => controller.abort();
-  }, [user, loading, navigate, fetchEvents, fetchActivities, feedAttempt]);
+  }, [user, loading, navigate, fetchEvents, fetchClubs, feedAttempt]);
 
-  const handleRSVP = async (eventId, isRegistered) => {
-    if (isRegistered && !window.confirm('Unregister from this event?')) return;
-    setActionError('');
-    setPendingRsvpId(eventId);
+  // The pressed button leaves with its row, so keyboard focus follows the event to its new place.
+  useEffect(() => {
+    if (registeredId && document.activeElement === document.body) {
+      document.querySelector(`[data-event="${registeredId}"] a`)?.focus({ preventScroll: true });
+    }
+  }, [registeredId]);
+
+  const handleRegister = async (event) => {
+    setNotice({ tone: 'success', message: '' });
+    setPendingRsvpId(event.id);
     try {
-      const method = isRegistered ? 'DELETE' : 'POST';
-      const res = await fetch(`/api/rsvp/events/${eventId}/rsvp`, { method });
+      const res = await fetch(`/api/rsvp/events/${event.id}/rsvp`, { method: 'POST' });
       if (res.ok) {
-        recordRsvp(eventId, !isRegistered);
-        setFeed((previous) => {
-          const next = applyRsvpToFeed(previous, eventId, !isRegistered);
-          // The server sorts this view by the count that just changed.
-          return sortMode === 'popular'
-            ? { ...next, events: [...next.events].sort((a, b) => b.rsvp_count - a.rsvp_count) }
-            : next;
-        });
+        recordRsvp(event.id, true);
+        setFeed((previous) => applyRsvpToFeed(previous, event.id, true));
+        setRegisteredId(event.id);
+        setNotice({ tone: 'success', message: `Registered for ${event.title}` });
       } else {
-        const data = await res.json();
-        setActionError(data.detail || (isRegistered ? 'Failed to unregister.' : 'Already registered for this event.'));
+        const data = await res.json().catch(() => null);
+        setNotice({ tone: 'error', message: getErrorMessage(data, 'Could not register.') });
       }
     } catch (err) {
       console.error(err);
-      setActionError('Unable to update registration right now.');
+      setNotice({ tone: 'error', message: 'Could not register. Check your connection.' });
     } finally {
       setPendingRsvpId(null);
     }
@@ -171,14 +124,32 @@ const StudentDashboard = () => {
     );
   }
 
-  const name = user?.name || 'Student';
-  const currentDate = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const events = feed?.events || [];
+  const { next, picked, mine, forYou, others } = splitFeed(events);
+  const searching = Boolean(searchQuery.trim()) || activeFilter !== 'all';
+  const results = searching
+    ? sortEvents(events.filter((event) => isOpen(event) && matchesFilter(event, activeFilter) && eventMatchesSearch(event, searchQuery)), sortMode)
+    : [];
+  const rowProps = { pendingId: pendingRsvpId, onRegister: handleRegister };
+  const firstName = user?.name?.trim().split(/\s+/)[0] || 'there';
+  const clubLinkClass = 'flex w-20 shrink-0 flex-col items-center gap-2 rounded-xl p-1 text-center text-xs font-medium text-text-primary';
+
+  const sortControl = (
+    <Dropdown
+      ariaLabel="Sort events"
+      value={sortMode}
+      onChange={setSortMode}
+      options={SORT_OPTIONS}
+      buttonClassName="h-11 min-w-40 rounded-full px-4"
+      menuClassName="left-auto right-0 z-60 w-44 [&_button]:min-h-11"
+    />
+  );
 
   const sidebarNode = <StudentSidebar mobileMenuOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />;
 
   const topbarNode = (
     <AppTopBar
-      title="Student Dashboard"
+      title="Dashboard"
       onOpenMenu={() => setMobileMenuOpen(true)}
       showSearch
       searchQuery={searchQuery}
@@ -195,181 +166,125 @@ const StudentDashboard = () => {
         </div>
 
         <div className="layout-container relative z-10 flex min-w-0 flex-col">
-          <div className="dashboard-hero hero-bleed py-6 sm:py-8">
-            <Reveal className="relative z-10 px-4 sm:px-6 lg:px-8" distance={18}>
-              <div className="mx-auto flex max-w-240 flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-                <div className="min-w-0">
-                  <p className="flex items-center gap-2 text-sm font-medium text-white/78">
-                    <span className="material-symbols-outlined icon-sm">calendar_today</span>
-                    <span>{currentDate}</span>
-                  </p>
-                  <h2 className="wrap-break-word type-page-title mt-2 text-white">Welcome back, {name}!</h2>
-                  <p className="type-lead mt-2 text-white/84">Track campus buzz, pick your next event, and keep your momentum visible.</p>
-                </div>
-                {feedUnavailable ? null : (
-                    <div className="grid grid-cols-[repeat(3,auto)] gap-2 text-white sm:gap-4">
-                      <div className="flex h-full flex-col items-center justify-center rounded-xl border border-white/15 bg-black/26 px-1 py-3 text-center sm:px-2">
-                        <p className="type-metric text-white">{forYouEvents.length}</p>
-                        <p className="type-label mt-1 whitespace-nowrap text-white/75">Matches</p>
-                      </div>
-                      <div className="flex h-full flex-col items-center justify-center rounded-xl border border-white/15 bg-black/26 px-1 py-3 text-center sm:px-2">
-                        <p className="type-metric text-white">{upcomingWeekCount}</p>
-                        <p className="type-label mt-1 whitespace-nowrap text-white/75">This Week</p>
-                      </div>
-                      <div className="flex h-full flex-col items-center justify-center rounded-xl border border-white/15 bg-black/26 px-1 py-3 text-center sm:px-2">
-                        <p className="type-metric text-white">{registeredCount}</p>
-                        <p className="type-label mt-1 whitespace-nowrap text-white/75">Registered</p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </Reveal>
+          <div className="dashboard-hero hero-bleed px-4 py-4 sm:px-6 sm:py-8 lg:px-8">
+            <div className="relative z-10 mx-auto max-w-240">
+              <h2 className="type-page-title truncate text-white">Hi, {firstName}</h2>
+              <p className="mt-1 text-sm text-white/84 sm:text-base">Here is what is coming up.</p>
             </div>
+          </div>
 
-            <div className="flex justify-center overflow-x-hidden px-4 pb-6 sm:px-6 lg:px-8 lg:pb-8">
-              <div className="layout-content-container flex w-full max-w-240 min-w-0 flex-col pb-8 md:pb-12">
-
-              <Reveal as="section" className="mt-8 lg:mt-12" delay={120} threshold={0}>
-                <div className="flex items-start justify-between gap-2 pb-4">
-                  <div className="min-w-0">
-                    <h2 className="section-title">For You</h2>
-                    <p className="mt-1 text-sm text-text-secondary dark:text-text-dark-secondary">Interest-matched events ranked for you.</p>
-                  </div>
-                  <Button onClick={() => navigate('/student/calendar')} variant="ghost" size="sm" className="h-8 shrink-0 px-2 text-sm font-bold text-primary">View All</Button>
-                </div>
-                <div className="mb-4 flex flex-wrap items-center gap-2">
+          <div className="px-4 pb-8 pt-4 sm:px-6 sm:pt-6 md:pb-12 lg:px-8">
+            <div className="mx-auto w-full min-w-0 max-w-240">
+              {events.length ? (
+                <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:px-0" role="group" aria-label="Filter events">
                   {FILTER_OPTIONS.map((option) => (
                     <Button
                       key={option.value}
                       onClick={() => setActiveFilter(option.value)}
                       variant={activeFilter === option.value ? 'primary' : 'secondary'}
                       size="sm"
-                      className="h-8 rounded-full px-3 text-xs font-semibold titlecase"
+                      className="h-11 shrink-0 text-xs font-semibold sm:h-10"
                       aria-pressed={activeFilter === option.value}
-                      aria-label={`Filter events: ${option.label}`}
                     >
                       {option.label}
                     </Button>
                   ))}
-                  <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
-                    <label htmlFor="event-sort" className="type-label text-text-secondary dark:text-text-dark-secondary">
-                      Sort
-                    </label>
-                    <Dropdown
-                      id="event-sort"
-                      ariaLabel="Sort events"
-                      value={sortMode}
-                      onChange={setSortMode}
-                      options={SORT_OPTIONS}
-                      buttonClassName="interactive-press h-10 min-w-42 rounded-full border-primary/45 px-4 font-bold hover:border-primary/60 focus-visible:ring-primary/30"
-                      menuClassName="left-auto right-0 z-60 mt-2 w-44 [&_button]:font-semibold [&_span]:leading-5"
-                    />
-                  </div>
                 </div>
+              ) : null}
 
-                {actionError && (
-                  <div className="mb-4">
-                    <Toast tone="error" title="Action failed" description={actionError} />
-                  </div>
-                )}
+              {feedFailed ? (
+                <div className="mt-4" role="alert">
+                  <EmptyState
+                    icon="refresh"
+                    title="Could not load events"
+                    description="Check your connection, then try again."
+                    actionLabel="Try again"
+                    onAction={() => setFeedAttempt((attempt) => attempt + 1)}
+                  />
+                </div>
+              ) : null}
 
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                  {loadingEvents && Array.from({ length: 3 }).map((_, index) => <StudentDashboardEventCardSkeleton key={`for-you-skeleton-${index}`} />)}
-                  {!loadingEvents && feedFailed && (
-                    <div className="col-span-full" role="alert">
-                      <EmptyState
-                        icon="refresh"
-                        title="Could not load events"
-                        description="Check your connection, then try again."
-                        actionLabel="Try again"
-                        onAction={() => setFeedAttempt((attempt) => attempt + 1)}
-                      />
+              {!feed && !feedFailed ? (
+                <div className="space-y-2">
+                  <Skeleton className="h-64 rounded-xl" />
+                  <Skeleton className="h-24 rounded-xl" />
+                  <Skeleton className="h-24 rounded-xl" />
+                </div>
+              ) : null}
+
+              {searching ? (
+                <div className="mt-6">
+                  <p className="sr-only" role="status">{results.length} {results.length === 1 ? 'result' : 'results'}</p>
+                  {results.length ? (
+                    <StudentEventSection id="results-title" title={`Results (${results.length})`} events={results} aside={sortControl} {...rowProps} />
+                  ) : feed ? (
+                    <EmptyState
+                      icon="search_off"
+                      title="No matching events"
+                      description="Try other words or another filter."
+                      actionLabel="Show all events"
+                      onAction={() => {
+                        setSearchQuery('');
+                        setActiveFilter('all');
+                      }}
+                    />
+                  ) : null}
+                </div>
+              ) : (
+                <>
+                  {next ? (
+                    <div className="mt-4">
+                      <StudentNextUp key={next.id} event={next} picked={picked} {...rowProps} />
                     </div>
-                  )}
-                  {!loadingEvents && feed && forYouEvents.length === 0 && (
-                    <div className="col-span-3">
+                  ) : feed ? (
+                    <div className="mt-4">
                       <EmptyState
-                        icon="search_off"
-                        title="No matching events"
-                        description="No events match current search and filters. Adjust filters or browse all events."
-                        actionLabel="Open Calendar"
+                        icon="event_busy"
+                        title="No upcoming events"
+                        description="New events from clubs show up here."
+                        actionLabel="Open calendar"
                         onAction={() => navigate('/student/calendar')}
                       />
                     </div>
-                  )}
-                  {!loadingEvents && forYouEvents.slice(0, 3).map((event) => (
-                    <StudentDashboardEventCard
-                      key={event.id}
-                      event={event}
-                      pendingRsvpId={pendingRsvpId}
-                      onToggleRsvp={handleRSVP}
-                    />
-                  ))}
-                </div>
-              </Reveal>
+                  ) : null}
+                  <StudentEventSection id="my-events-title" title="My events" events={mine} className="mt-8" {...rowProps} />
+                  <StudentEventSection id="for-you-title" title="For you" events={sortEvents(forYou, sortMode)} aside={sortControl} className="mt-10" {...rowProps} />
+                  <StudentEventSection id="other-clubs-title" title="From other clubs" events={sortEvents(others, sortMode)} aside={forYou.length ? null : sortControl} className="mt-10" {...rowProps} />
 
-              {feedUnavailable ? null : (
-              <Reveal as="section" className="mt-8 lg:mt-12" delay={180}>
-                <div className="flex items-center justify-between pb-4">
-                  <div>
-                    <h2 className="section-title">Explore Beyond Your Clubs</h2>
-                    <p className="mt-1 text-sm text-text-secondary dark:text-text-dark-secondary">Recommended events from clubs you do not follow yet.</p>
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  {loadingEvents && Array.from({ length: 2 }).map((_, index) => <StudentDashboardEventCardSkeleton key={`discover-skeleton-${index}`} />)}
-                  {!loadingEvents && discoverEvents.length === 0 && (
-                    <div className="col-span-2">
-                      <EmptyState
-                        icon="interests"
-                        title="No extra recommendations"
-                        description="No recommendations beyond followed clubs right now. Check calendar for upcoming events."
-                        actionLabel="View Calendar"
-                        onAction={() => navigate('/student/calendar')}
-                      />
-                    </div>
-                  )}
-                  {!loadingEvents && discoverEvents.slice(0, 4).map((event) => (
-                    <StudentDashboardDiscoverItem
-                      key={event.id}
-                      event={event}
-                      onMoreInfo={() => navigate(`/student/calendar?event=${event.id}`)}
-                    />
-                  ))}
-                </div>
-              </Reveal>
-            )}
-            <div className="mt-8 grid grid-cols-1 lg:mt-12">
-              <button type="button" onClick={() => navigate('/student/calendar')} className="interactive-press dashboard-hero group relative h-40 transition-all">
-                <img
-                  src={calendarImage}
-                  alt="Students attending campus event"
-                  loading="lazy"
-                  decoding="async"
-                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-overlay-scrim" aria-hidden="true"></div>
-                <div className="absolute inset-0 p-4 text-left sm:p-6">
-                  <div className="flex h-full min-w-0 flex-col items-start justify-between">
-                    <span className="kicker-label border-white/30 bg-white/8 text-white">Live Calendar</span>
-                    <div>
-                      <h2 className="section-title mb-1 text-white">Event Calendar</h2>
-                      <p className="line-clamp-2 max-w-2xl text-sm text-white/90 sm:text-base">Check scheduled activities, compare overlaps, and plan your semester rhythm.</p>
-                    </div>
-                  </div>
-                  <span className="material-symbols-outlined absolute right-4 top-4 rounded-full border border-white/20 bg-black/24 p-3 text-white sm:right-6 sm:top-6">calendar_month</span>
-                </div>
-              </button>
-            </div>
-
-            <StudentDashboardActivityTracker
-              loadingActivities={loadingActivities}
-              activities={activities}
-              onBrowseEvents={() => navigate('/student/calendar')}
-            />
+                  <section aria-labelledby="my-clubs-title" className="mt-12">
+                    <h2 id="my-clubs-title" className="mb-4 text-xl text-text-primary">My clubs</h2>
+                    <ul className="-mx-1 flex gap-2 overflow-x-auto p-1 lg:flex-wrap">
+                      {myClubs(clubs, user?.joined_clubs).map((club) => (
+                        <li key={club.id}>
+                          <Link to={`/student/clubs/${club.id}`} className={clubLinkClass}>
+                            <span className="flex size-16 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-xl font-bold text-primary ring-1 ring-primary/20">
+                              {getClubIconUrl(club) ? (
+                                <img src={getClubIconUrl(club)} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
+                              ) : getClubInitial(club)}
+                            </span>
+                            <span className="line-clamp-2 w-full wrap-anywhere">{club.name}</span>
+                          </Link>
+                        </li>
+                      ))}
+                      <li>
+                        <Link to="/student/clubs" className={clubLinkClass}>
+                          <span className="flex size-16 items-center justify-center rounded-full border border-dashed border-border-strong text-text-secondary">
+                            <span className="material-symbols-outlined" aria-hidden="true">search</span>
+                          </span>
+                          Find clubs
+                        </Link>
+                      </li>
+                    </ul>
+                  </section>
+                </>
+              )}
             </div>
           </div>
         </div>
+      </div>
+
+      <div role={notice.tone === 'error' ? 'alert' : 'status'}>
+        <ActionToast message={notice.message} tone={notice.tone} className="bottom-20 sm:bottom-20 lg:bottom-6" />
       </div>
     </AppShell>
   );
