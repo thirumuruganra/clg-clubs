@@ -1545,7 +1545,7 @@ const ClubsDashboard = () => {
                   onClick={() => toggleQrAttendance(true)}
                   disabled={qrModal.loading}
                   variant="secondary"
-                  className="bg-green-600/15 text-green-700 hover:bg-green-600/25 dark:text-green-400"
+                  className="bg-green-600/15 text-success hover:bg-green-600/25"
                 >
                   <span className="material-symbols-outlined icon-sm">play_arrow</span>
                   Open QR
@@ -1681,7 +1681,7 @@ const ClubsDashboard = () => {
                     onClick={exportAttendanceCSV}
                     disabled={rsvpModal.loading || rsvpModal.rsvps.length === 0}
                     variant="secondary"
-                    className="shrink-0 whitespace-nowrap text-green-600 hover:bg-green-600/20 dark:text-green-400 enabled:hover:translate-y-0"
+                    className="shrink-0 whitespace-nowrap text-success hover:bg-green-600/20 enabled:hover:translate-y-0"
                   >
                     <span className="material-symbols-outlined icon-sm">download</span>
                     Export CSV

@@ -211,7 +211,7 @@ const ClubsCalendarTab = ({
                         className={`mb-0.5 w-full truncate rounded px-1 py-0.5 text-left text-xs font-medium transition-colors
                           ${!isOwnClub ? 'bg-gray-500/10 text-gray-500 hover:bg-gray-500/20 cursor-pointer' : 
                             e.tag === 'TECH' ? 'bg-primary/20 text-primary hover:bg-primary/25 cursor-pointer' : 
-                            'bg-green-500/20 text-green-400 hover:bg-green-500/30 cursor-pointer'}`}
+                            'bg-green-500/20 text-success hover:bg-green-500/30 cursor-pointer'}`}
                         title={e.title + (isOwnClub ? ' (View details and edit)' : ' (View details)')}
                       >
                         {e.title}

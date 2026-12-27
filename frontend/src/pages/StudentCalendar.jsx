@@ -149,7 +149,7 @@ const StudentCalendar = () => {
     if (isEventFinished(event)) return 'bg-border-strong/40 text-text-secondary hover:bg-border-strong/50';
     return event.tag === 'TECH'
       ? 'bg-primary/20 text-primary hover:bg-primary/25'
-      : 'bg-green-500/20 text-green-400 hover:bg-green-500/30';
+      : 'bg-green-500/20 text-success hover:bg-green-500/30';
   };
 
   const getMiniCalendarDotClass = (dayEvents) => {

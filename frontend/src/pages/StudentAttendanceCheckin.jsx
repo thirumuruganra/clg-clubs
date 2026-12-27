@@ -159,7 +159,7 @@ const StudentAttendanceCheckin = () => {
             <p className="text-sm text-text-secondary dark:text-text-dark-secondary">
               Event: <span className="font-semibold text-slate-800 dark:text-white">{checkin.data.event_title}</span>
             </p>
-            <div role="status" className="rounded-xl border border-green-500/30 bg-green-500/10 px-4 py-3 text-sm text-green-600 dark:text-green-400">
+            <div role="status" className="rounded-xl border border-green-500/30 bg-green-500/10 px-4 py-3 text-sm text-success">
               <p className="text-base font-bold">Attendance marked</p>
               <p>{buildSuccessMessage(checkin.data.action, checkin.data.attendance_role)}</p>
             </div>
@@ -212,7 +212,7 @@ const StudentAttendanceCheckin = () => {
         )}
 
         {feedbackDone && (
-          <div className="rounded-xl border border-green-500/30 bg-green-500/10 px-4 py-3 text-sm text-green-600 dark:text-green-400">
+          <div className="rounded-xl border border-green-500/30 bg-green-500/10 px-4 py-3 text-sm text-success">
             Thanks for your feedback!
           </div>
         )}

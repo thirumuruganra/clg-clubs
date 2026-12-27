@@ -87,7 +87,7 @@ export function EventDetailPanel({
           {showRecentActivity && event.recent_activity > 0 ? (
             <div className="flex items-center gap-2 text-sm">
               <div className="h-2 w-2 animate-pulse rounded-full bg-green-500" />
-              <span className="font-medium italic text-green-400">{event.recent_activity}+ registered in last hour</span>
+              <span className="font-medium italic text-success">{event.recent_activity}+ registered in last hour</span>
             </div>
           ) : null}
         </div>
