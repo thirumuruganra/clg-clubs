@@ -11,9 +11,10 @@ const Login = () => {
   const params = new URLSearchParams(location.search);
   const next = params.get('next');
   const authErrorCode = params.get('error');
-  const authErrorMessage = authErrorCode === 'ssn_email_required'
-    ? 'Please login with SSN Student Email ID.'
-    : '';
+  const authErrorMessage = {
+    ssn_email_required: 'Please login with SSN Student Email ID.',
+    login_failed: 'Google sign-in did not finish. Please try again.',
+  }[authErrorCode];
 
   const handleLogin = () => {
     window.location.href = `/api/auth/login${next ? `?next=${encodeURIComponent(next)}` : ''}`;

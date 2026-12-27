@@ -11,6 +11,7 @@ import { Button } from '../components/ui/button';
 import { EmptyState } from '../components/ui/empty-state';
 import { IconButton } from '../components/ui/icon-button';
 import { Skeleton } from '../components/ui/skeleton';
+import { Toast } from '../components/ui/toast';
 import { EventDetailPanel } from '../components/event/event-detail-panel';
 
 const StudentCalendar = () => {
@@ -27,6 +28,8 @@ const StudentCalendar = () => {
   const [clubs, setClubs] = useState(() => getCached(CLUBS_URL) || []);
   const [dayEventsModal, setDayEventsModal] = useState({ open: false, date: null, events: [] });
   const [shareCopied, setShareCopied] = useState(false);
+  const [rsvpPending, setRsvpPending] = useState(false);
+  const [rsvpError, setRsvpError] = useState('');
 
   const fetchEvents = useCallback(async () => {
     try {
@@ -67,6 +70,10 @@ const StudentCalendar = () => {
   }, [user, loading, navigate, fetchEvents, fetchClubs]);
 
   const handleRSVP = async (eventId, isRegistered) => {
+    if (isRegistered && !window.confirm('Unregister from this event?')) return;
+
+    setRsvpError('');
+    setRsvpPending(true);
     try {
       const method = isRegistered ? 'DELETE' : 'POST';
       const res = await fetch(`/api/rsvp/events/${eventId}/rsvp`, { method });
@@ -80,9 +87,15 @@ const StudentCalendar = () => {
           const updated = await fetchJson(`/api/events/${eventId}`);
           if (updated) updateSelected(() => updated);
         }
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setRsvpError(data.detail || 'Unable to update registration right now.');
       }
     } catch (err) {
       console.error(err);
+      setRsvpError('Unable to update registration right now.');
+    } finally {
+      setRsvpPending(false);
     }
   };
 
@@ -91,6 +104,7 @@ const StudentCalendar = () => {
       const eventDetail = await fetchJson(`/api/events/${eventId}`);
       if (eventDetail) {
         warmPosterImageCache(eventDetail.image_url);
+        setRsvpError('');
         setSelectedEvent(eventDetail);
       }
     } catch (err) {
@@ -355,6 +369,7 @@ const StudentCalendar = () => {
   );
 
   const isSelectedEventFinished = selectedEvent?.end_time ? new Date(selectedEvent.end_time) < new Date() : false;
+  const canUnregister = selectedEvent?.is_rsvped && !isSelectedEventFinished;
 
   return (
     <AppShell
@@ -461,14 +476,15 @@ const StudentCalendar = () => {
               showRecentActivity
               actions={(
                 <div className="mb-4 space-y-3">
+                  {rsvpError ? <Toast tone="error" title="Action failed" description={rsvpError} /> : null}
                   <Button
                     type="button"
-                    variant={selectedEvent.is_rsvped ? 'danger' : 'primary'}
+                    variant={canUnregister ? 'danger' : 'primary'}
                     onClick={() => handleRSVP(selectedEvent.id, selectedEvent.is_rsvped)}
-                    disabled={isSelectedEventFinished && !selectedEvent.is_rsvped}
-                    className={selectedEvent.is_rsvped ? 'w-full bg-red-500/10 text-red-500 hover:bg-red-500/20' : 'w-full'}
+                    disabled={rsvpPending || isSelectedEventFinished}
+                    className={canUnregister ? 'w-full bg-red-500/10 text-red-500 hover:bg-red-500/20' : 'w-full'}
                   >
-                    {selectedEvent.is_rsvped ? 'Unregister' : isSelectedEventFinished ? 'Event Ended' : 'Register'}
+                    {isSelectedEventFinished ? 'Event Ended' : canUnregister ? 'Unregister' : 'Register'}
                   </Button>
                   <div className="flex items-center gap-3">
                     <Button type="button" variant="secondary" onClick={addToGoogleCalendar} className="h-auto min-h-11 flex-1 border border-border-subtle py-2 text-center leading-tight">

@@ -87,11 +87,11 @@ const StudentDashboardEventCard = ({ event, pendingRsvpId, onToggleRsvp }) => {
               eventObj.stopPropagation();
               onToggleRsvp(event.id, event.is_rsvped);
             }}
-            disabled={isPending || (isFinished && !event.is_rsvped)}
+            disabled={isPending || isFinished}
             size="sm"
-            variant={event.is_rsvped ? 'danger' : 'primary'}
+            variant={event.is_rsvped && !isFinished ? 'danger' : 'primary'}
           >
-            {isPending ? 'Updating...' : event.is_rsvped ? 'Unregister' : isFinished ? 'Event Ended' : 'Register'}
+            {isPending ? 'Updating...' : isFinished ? 'Event Ended' : event.is_rsvped ? 'Unregister' : 'Register'}
           </Button>
         </CardFooter>
       </CardContent>

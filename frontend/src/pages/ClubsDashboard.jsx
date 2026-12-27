@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useState, useEffect, useCallback, useMemo } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth-context';
 import { getCached, setCached } from '../lib/pageCache';
 import { eventMatchesSearch, getClubIconUrl, getClubInitial, getErrorMessage } from '../lib/utils';
@@ -268,7 +268,8 @@ const ClubsDashboard = () => {
   const { user, loading, logout } = useAuth();
   const navigate = useNavigate();
   const { clubId: routeClubId } = useParams();
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const { state: routeState } = useLocation();
+  const [activeTab, setActiveTab] = useState(routeState?.tab || 'dashboard');
   const [club, setClub] = useState(() => getCached(`/api/clubs/${routeClubId}`) || null);
   const [events, setEvents] = useState(() => getCached(`/api/clubs/${routeClubId}/events`) || []);
   const [followers, setFollowers] = useState([]);

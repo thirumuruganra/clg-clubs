@@ -181,6 +181,8 @@ def rsvp_to_event(event_id: UUID, db: Session = Depends(get_db), current_user: U
     event = db.query(Event).filter(Event.id == event_id).first()
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
+    if event.end_time < current_ist_datetime():
+        raise HTTPException(status_code=409, detail="This event has ended")
 
     # Check if user already RSVPed
     existing = db.query(RSVP).filter(
@@ -209,6 +211,13 @@ def cancel_rsvp(event_id: UUID, db: Session = Depends(get_db), current_user: Use
     ).first()
     if not rsvp:
         raise HTTPException(status_code=404, detail="RSVP not found")
+    # The row also holds the attendance, payment and feedback, so deleting it would erase them.
+    if rsvp.attended:
+        raise HTTPException(status_code=409, detail="Your attendance is already marked, so you cannot unregister")
+    if rsvp.is_paid:
+        raise HTTPException(status_code=409, detail="You have paid for this event. Ask the club to cancel your registration")
+    if rsvp.event.end_time < current_ist_datetime():
+        raise HTTPException(status_code=409, detail="This event has ended")
 
     db.delete(rsvp)
     db.commit()
