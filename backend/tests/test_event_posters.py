@@ -16,11 +16,11 @@ from app.models.club import Club
 from app.models.event import Event
 from app.models.user import User
 from app.routers.events import upload_event_poster
-from app.services.event_posters import (
+from app.services.event_images import (
     MAX_POSTERS_PER_CLUB,
     cleanup_event_poster_overflow,
-    clear_event_poster,
-    replace_event_poster,
+    clear_event_image,
+    replace_event_image,
 )
 
 
@@ -48,29 +48,29 @@ class EventPosterAssetTests(unittest.TestCase):
         event = _build_event()
 
         with patch(
-            "app.services.event_posters.upload_image",
+            "app.services.event_images.upload_image",
             return_value="https://storage.example/poster.png",
         ) as upload_image_mock:
-            payload = replace_event_poster(event, b"\x89PNG\r\n\x1a\n" + b"rest", "image/png")
+            url = replace_event_image(event, "poster", b"\x89PNG\r\n\x1a\n" + b"rest")
 
         upload_image_mock.assert_called_once()
-        self.assertEqual(payload["image_url"], "https://storage.example/poster.png")
+        self.assertEqual(url, "https://storage.example/poster.png")
         self.assertTrue(event.poster_storage_path.endswith("/poster"))
         self.assertEqual(event.poster_mime_type, "image/png")
         self.assertIsNotNone(event.poster_uploaded_at)
         self.assertIsNone(event.poster_deleted_at)
 
-    def test_replace_event_poster_rejects_spoofed_content_type(self) -> None:
+    def test_replace_event_poster_rejects_a_file_that_is_not_an_image(self) -> None:
         event = _build_event()
 
         with self.assertRaises(ValueError):
-            replace_event_poster(event, b"<script>not-an-image</script>", "image/png")
+            replace_event_image(event, "poster", b"<script>not-an-image</script>")
 
     def test_clear_event_poster_deletes_storage_object_and_resets_fields(self) -> None:
         event = _build_event(image_url="https://storage.example/poster.png", poster_storage_path="clubs/x/event-1/poster")
 
-        with patch("app.services.event_posters.delete_storage_object") as delete_storage_object_mock:
-            clear_event_poster(event)
+        with patch("app.services.event_images.delete_storage_object") as delete_storage_object_mock:
+            clear_event_image(event, "poster")
 
         delete_storage_object_mock.assert_called_once_with("clubs/x/event-1/poster")
         self.assertIsNone(event.image_url)
@@ -91,7 +91,7 @@ class EventPosterRetentionTests(unittest.TestCase):
         self.db.add(self.admin)
         self.db.flush()
 
-        patcher = patch("app.services.event_posters.delete_storage_object")
+        patcher = patch("app.services.event_images.delete_storage_object")
         self.delete_mock = patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -128,7 +128,7 @@ class EventPosterRetentionTests(unittest.TestCase):
 
     def _upload(self, event):
         file = UploadFile(io.BytesIO(b"\x89PNG\r\n\x1a\nrest"), headers=Headers({"content-type": "image/png"}))
-        with patch("app.services.event_posters.upload_image", return_value="https://storage.example/poster.png"):
+        with patch("app.services.event_images.upload_image", return_value="https://storage.example/poster.png"):
             return upload_event_poster(event.id, file, self.db, self.admin)
 
     def test_overflow_removes_only_that_clubs_oldest_poster(self) -> None:
@@ -146,7 +146,7 @@ class EventPosterRetentionTests(unittest.TestCase):
         club, events = self._seed_club(MAX_POSTERS_PER_CLUB + 3)
         self.delete_mock.side_effect = [RuntimeError("storage 500"), httpx.ConnectTimeout("timeout"), True]
 
-        with self.assertLogs("app.services.event_posters", "ERROR") as logs:
+        with self.assertLogs("app.services.event_images", "ERROR") as logs:
             cleanup_event_poster_overflow(self.db, club.id)
 
         self.assertEqual(len(logs.records), 2)

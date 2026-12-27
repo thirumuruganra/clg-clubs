@@ -21,13 +21,12 @@ from app.schemas import EventCreate, EventUpdate, EventWorkforceCreate, EventFee
 from app.core.security import get_current_user, get_optional_user
 from app.services.authz_rules import resolve_personalization_user_id
 from app.services.club_admin_access import require_club_admin_access
-from app.services.event_posters import (
-    MAX_POSTER_BYTES,
+from app.services.event_images import (
+    MAX_EVENT_IMAGE_BYTES,
     cleanup_event_poster_overflow,
-    replace_event_poster,
-    clear_event_poster,
+    clear_event_image,
+    replace_event_image,
 )
-from app.services.event_payment_qrs import replace_event_payment_qr, clear_event_payment_qr
 from app.services.event_queries import (
     apply_event_filters,
     apply_event_search,
@@ -341,7 +340,7 @@ def upload_event_poster(
         raise HTTPException(status_code=400, detail="Poster file is empty")
 
     try:
-        poster_payload = replace_event_poster(event, file_bytes, file.content_type or "")
+        image_url = replace_event_image(event, "poster", file_bytes)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except RuntimeError as exc:
@@ -362,9 +361,9 @@ def upload_event_poster(
     return {
         "status": "success",
         "event_id": event_id,
-        "image_url": poster_payload["image_url"],
-        "poster_storage_path": poster_payload["poster_storage_path"],
-        "max_size_bytes": MAX_POSTER_BYTES,
+        "image_url": image_url,
+        "poster_storage_path": event.poster_storage_path,
+        "max_size_bytes": MAX_EVENT_IMAGE_BYTES,
     }
 
 
@@ -383,7 +382,7 @@ def upload_event_payment_qr(
         raise HTTPException(status_code=400, detail="Payment QR file is empty")
 
     try:
-        qr_payload = replace_event_payment_qr(event, file_bytes, file.content_type or "")
+        payment_qr_url = replace_event_image(event, "payment_qr", file_bytes)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except RuntimeError as exc:
@@ -398,9 +397,9 @@ def upload_event_payment_qr(
     return {
         "status": "success",
         "event_id": event.id,
-        "payment_qr_url": qr_payload["payment_qr_url"],
-        "payment_qr_storage_path": qr_payload["payment_qr_storage_path"],
-        "max_size_bytes": qr_payload["max_size_bytes"],
+        "payment_qr_url": payment_qr_url,
+        "payment_qr_storage_path": event.payment_qr_storage_path,
+        "max_size_bytes": MAX_EVENT_IMAGE_BYTES,
     }
 
 
@@ -417,7 +416,7 @@ def delete_event_payment_qr(
         return {"status": "success", "event_id": event.id, "payment_qr_url": None}
 
     try:
-        clear_event_payment_qr(event)
+        clear_event_image(event, "payment_qr")
     except RuntimeError as exc:
         raise HTTPException(status_code=502, detail=f"Failed to delete payment QR: {exc}") from exc
 
@@ -465,13 +464,13 @@ def update_event(event_id: UUID, event_update: EventUpdate, db: Session = Depend
             pass
         elif not normalized_image_url:
             try:
-                clear_event_poster(event)
+                clear_event_image(event, "poster")
             except (RuntimeError, httpx.HTTPError) as exc:
                 raise HTTPException(status_code=502, detail=f"Failed to delete existing poster: {exc}") from exc
         else:
             if event.poster_storage_path:
                 try:
-                    clear_event_poster(event)
+                    clear_event_image(event, "poster")
                 except RuntimeError as exc:
                     raise HTTPException(status_code=502, detail=f"Failed to delete existing poster: {exc}") from exc
                 event.poster_deleted_at = None
@@ -717,12 +716,12 @@ def delete_event(event_id: UUID, db: Session = Depends(get_db), current_user: Us
 
     if event.poster_storage_path or event.image_url:
         try:
-            clear_event_poster(event)
+            clear_event_image(event, "poster")
         except RuntimeError as exc:
             raise HTTPException(status_code=502, detail=f"Failed to delete event poster from storage: {exc}") from exc
     if event.payment_qr_storage_path or event.payment_qr_url:
         try:
-            clear_event_payment_qr(event)
+            clear_event_image(event, "payment_qr")
         except RuntimeError as exc:
             raise HTTPException(status_code=502, detail=f"Failed to delete payment QR from storage: {exc}") from exc
 
