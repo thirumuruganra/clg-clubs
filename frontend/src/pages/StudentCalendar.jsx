@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth-context';
+import { ALL_EVENTS_URL, CLUBS_URL, applyRsvp, fetchJson, getCached, recordRsvp, setCached } from '../lib/pageCache';
 import { eventMatchesSearch, getClubIconUrl, getClubInitial, getShortEventLink, warmPosterCacheForEvents, warmPosterImageCache } from '../lib/utils';
 import StudentSidebar from '../components/student-dashboard/StudentSidebar';
 import AppShell from '../components/layout/AppShell';
@@ -16,24 +17,24 @@ const StudentCalendar = () => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [events, setEvents] = useState([]);
+  const [events, setEvents] = useState(() => getCached(ALL_EVENTS_URL) || []);
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [selectedClubId, setSelectedClubId] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [clubs, setClubs] = useState([]);
+  const [clubs, setClubs] = useState(() => getCached(CLUBS_URL) || []);
   const [dayEventsModal, setDayEventsModal] = useState({ open: false, date: null, events: [] });
   const [shareCopied, setShareCopied] = useState(false);
 
   const fetchEvents = useCallback(async () => {
     try {
-      const res = await fetch('/api/events/all');
-      if (res.ok) {
-        const allEvents = await res.json();
+      const allEvents = await fetchJson(ALL_EVENTS_URL);
+      if (allEvents) {
         warmPosterCacheForEvents(allEvents);
         setEvents(allEvents);
+        setCached(ALL_EVENTS_URL, allEvents);
       }
     } catch (err) {
       console.error(err);
@@ -41,15 +42,16 @@ const StudentCalendar = () => {
   }, []);
 
   const fetchClubs = useCallback(async () => {
-    if (!user?.id) return;
-
     try {
-      const res = await fetch('/api/clubs/');
-      if (res.ok) setClubs(await res.json());
+      const allClubs = await fetchJson(CLUBS_URL);
+      if (allClubs) {
+        setClubs(allClubs);
+        setCached(CLUBS_URL, allClubs);
+      }
     } catch (err) {
       console.error(err);
     }
-  }, [user]);
+  }, []);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -69,10 +71,14 @@ const StudentCalendar = () => {
       const method = isRegistered ? 'DELETE' : 'POST';
       const res = await fetch(`/api/rsvp/events/${eventId}/rsvp`, { method });
       if (res.ok) {
-        await fetchEvents();
-        if (selectedEvent?.id === eventId) {
-          const updated = await fetch(`/api/events/${eventId}?user_id=${user.id}`);
-          if (updated.ok) setSelectedEvent(await updated.json());
+        recordRsvp(eventId, !isRegistered);
+        setEvents((previous) => previous.map((event) => (event.id === eventId ? applyRsvp(event, !isRegistered) : event)));
+        const updateSelected = (update) => setSelectedEvent((previous) => (previous?.id === eventId ? update(previous) : previous));
+        updateSelected((event) => applyRsvp(event, !isRegistered));
+        if (isRegistered && selectedEvent.recent_activity > 0) {
+          // Only the server knows if this registration was one of the last hour's.
+          const updated = await fetchJson(`/api/events/${eventId}`);
+          if (updated) updateSelected(() => updated);
         }
       }
     } catch (err) {
@@ -82,10 +88,9 @@ const StudentCalendar = () => {
 
   const openEventDetail = async (eventId) => {
     try {
-      const res = await fetch(`/api/events/${eventId}?user_id=${user?.id || ''}`);
-      if (res.ok) {
-        const eventDetail = await res.json();
-        warmPosterImageCache(eventDetail?.image_url);
+      const eventDetail = await fetchJson(`/api/events/${eventId}`);
+      if (eventDetail) {
+        warmPosterImageCache(eventDetail.image_url);
         setSelectedEvent(eventDetail);
       }
     } catch (err) {
@@ -176,7 +181,13 @@ const StudentCalendar = () => {
     return eventDate.getFullYear() === date.getFullYear() && eventDate.getMonth() === date.getMonth() && eventDate.getDate() === date.getDate();
   });
 
-  const myScheduleCount = events.filter((event) => event.is_rsvped).length;
+  // The next 7 days, like the dashboard's "this week" count.
+  const weekEnd = new Date(today);
+  weekEnd.setDate(weekEnd.getDate() + 7);
+  const myScheduleCount = events.filter((event) => {
+    const start = new Date(event.start_time);
+    return event.is_rsvped && start >= today && start <= weekEnd;
+  }).length;
   const openDayEventsModal = (date, dayEvents) => {
     setDayEventsModal({
       open: true,

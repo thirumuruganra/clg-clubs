@@ -10,6 +10,7 @@ from app.core.security import get_current_user
 from app.services.authz_rules import require_self_access
 from app.services.club_admin_access import require_club_admin_access
 from app.services.payloads import student_payload
+from app.utils.common import json_response
 from uuid import UUID
 
 router = APIRouter()
@@ -116,7 +117,7 @@ def get_club_followers(
 
     log_security_event("authz.club_followers.read", actor_user_id=current_user.id, club_id=club_id, count=len(followers))
 
-    return {
+    return json_response({
         "club_id": club_id,
         "followers": followers,
-    }
+    })

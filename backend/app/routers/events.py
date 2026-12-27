@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
-from sqlalchemy.orm import Session
-from sqlalchemy import func
+from sqlalchemy.orm import Session, joinedload
+from sqlalchemy import func, select
 import logging
 import re
 import os
@@ -31,9 +31,10 @@ from app.services.event_queries import (
     apply_event_search,
     apply_event_sort,
     event_rows_query,
+    rsvp_count_subquery,
 )
 from app.services.payloads import event_payload, student_payload
-from app.utils.common import current_ist_datetime, safe_json_list
+from app.utils.common import current_ist_datetime, json_response, safe_json_list
 from datetime import datetime, timedelta
 from typing import Optional, List
 
@@ -100,7 +101,7 @@ def _generate_short_code(db: Session) -> str:
 
 
 def _require_admin_owned_event(event_id: UUID, db: Session, current_user: User) -> Event:
-    event = db.query(Event).filter(Event.id == event_id).first()
+    event = db.query(Event).options(joinedload(Event.club)).filter(Event.id == event_id).first()
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
 
@@ -150,12 +151,22 @@ def _calculate_recommendation_score(event: Event, interest_tokens: set[str], is_
 
 
 @router.get("/all")
-def get_all_events(search: Optional[str] = Query(None), db: Session = Depends(get_db)):
+def get_all_events(
+    search: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    current_user: User | None = Depends(get_optional_user),
+):
     """Get all events (for calendar view)."""
-    query = event_rows_query(db)
+    query = event_rows_query(db, personalization_user_id=current_user.id if current_user else None)
     query = apply_event_search(query, search)
     rows = query.order_by(Event.start_time.asc()).all()
-    return [event_payload(event, club, rsvp_count) for event, club, rsvp_count in rows]
+    return json_response([
+        event_payload(
+            row.Event, row.Club, row.rsvp_count,
+            is_rsvped=current_user is not None and row.personal_attended is not None,
+        )
+        for row in rows
+    ])
 
 
 @router.get("/feed")
@@ -184,11 +195,12 @@ def get_event_feed(
 
     if personalization_user_id:
         followed_club_ids = [
-            f.club_id for f in db.query(Follow).filter(Follow.user_id == personalization_user_id).all()
+            f.club_id for f in db.query(Follow.club_id).filter(Follow.user_id == personalization_user_id)
         ]
-        user = db.query(User).filter(User.id == personalization_user_id).first()
-        if user:
-            interest_tokens = _normalize_user_interests(safe_json_list(user.interests))
+        interest_tokens = _normalize_user_interests(safe_json_list(current_user.interests))
+
+    def score(row) -> float:
+        return _calculate_recommendation_score(row.Event, interest_tokens, row.Event.club_id in followed_club_ids)
 
     query = event_rows_query(db, personalization_user_id=personalization_user_id)
     query = apply_event_search(query, search)
@@ -201,18 +213,14 @@ def get_event_feed(
     if sort == "recommended":
         # Recommendation scoring only exists in Python, so fetch the full
         # filtered set, score-sort it, then slice for pagination.
-        rows = query.all()
-        rows = sorted(
-            rows,
-            key=lambda row: (
-                -_calculate_recommendation_score(row.Event, interest_tokens, row.Event.club_id in followed_club_ids),
-                row.Event.start_time or datetime.max,
-            ),
+        scored_rows = sorted(
+            ((score(row), row) for row in query),
+            key=lambda scored: (-scored[0], scored[1].Event.start_time or datetime.max),
         )
-        total = len(rows)
+        total = len(scored_rows)
         if limit is not None or offset is not None:
             start = offset or 0
-            rows = rows[start: start + limit] if limit is not None else rows[start:]
+            scored_rows = scored_rows[start: start + limit] if limit is not None else scored_rows[start:]
     else:
         total = query.count()
         sorted_query = apply_event_sort(query, sort)
@@ -220,17 +228,13 @@ def get_event_feed(
             sorted_query = sorted_query.offset(offset)
         if limit is not None:
             sorted_query = sorted_query.limit(limit)
-        rows = sorted_query.all()
+        scored_rows = [(score(row) if personalization_user_id else 0.0, row) for row in sorted_query]
 
     result = []
-    for row in rows:
+    for recommendation_score, row in scored_rows:
         event, club, rsvp_count = row.Event, row.Club, row.rsvp_count
         is_from_followed_club = event.club_id in followed_club_ids
-        is_rsvped = False
-        recommendation_score = 0.0
-        if personalization_user_id:
-            is_rsvped = row.personal_attended is not None
-            recommendation_score = _calculate_recommendation_score(event, interest_tokens, is_from_followed_club)
+        is_rsvped = bool(personalization_user_id) and row.personal_attended is not None
 
         result.append(event_payload(
             event, club, rsvp_count,
@@ -244,19 +248,21 @@ def get_event_feed(
     if personalization_user_id:
         now = current_ist_datetime()
         week_end = now + timedelta(days=7)
-        upcoming_week_count = db.query(func.count(Event.id)).filter(
-            Event.end_time >= now, Event.start_time >= now, Event.start_time <= week_end
-        ).scalar()
-        registered_count = db.query(func.count(func.distinct(RSVP.event_id))).join(
-            Event, RSVP.event_id == Event.id
-        ).filter(RSVP.user_id == personalization_user_id, Event.end_time >= now).scalar()
+        upcoming_week_count, registered_count = db.query(
+            select(func.count(Event.id)).where(
+                Event.end_time >= now, Event.start_time >= now, Event.start_time <= week_end
+            ).scalar_subquery(),
+            select(func.count(func.distinct(RSVP.event_id))).join(
+                Event, RSVP.event_id == Event.id
+            ).where(RSVP.user_id == personalization_user_id, Event.end_time >= now).scalar_subquery(),
+        ).one()
 
-    return {
+    return json_response({
         "events": result,
         "total": total,
         "upcoming_week_count": upcoming_week_count,
         "registered_count": registered_count,
-    }
+    })
 
 
 @router.get("/{event_id}")
@@ -269,8 +275,11 @@ def get_event(
     """Get a single event by ID."""
     personalization_user_id = resolve_personalization_user_id(user_id, current_user.id if current_user else None)
 
+    # Live activity: RSVPs in the last hour
+    one_hour_ago = datetime.utcnow() - timedelta(hours=1)
     row = (
         event_rows_query(db, personalization_user_id=personalization_user_id)
+        .add_columns(rsvp_count_subquery(RSVP.created_at >= one_hour_ago).label("recent_rsvps"))
         .filter(Event.id == event_id)
         .first()
     )
@@ -279,18 +288,11 @@ def get_event(
     event, club, rsvp_count = row.Event, row.Club, row.rsvp_count
     personal_attended = row.personal_attended if personalization_user_id else None
 
-    # Live activity: RSVPs in the last hour
-    one_hour_ago = datetime.utcnow() - timedelta(hours=1)
-    recent_rsvps = db.query(func.count(RSVP.id)).filter(
-        RSVP.event_id == event.id,
-        RSVP.created_at >= one_hour_ago
-    ).scalar()
-
     return event_payload(
         event, club, rsvp_count,
         is_rsvped=personal_attended is not None,
         attended=bool(personal_attended),
-        recent_activity=recent_rsvps,
+        recent_activity=row.recent_rsvps,
     )
 
 

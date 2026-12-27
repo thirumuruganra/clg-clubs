@@ -48,6 +48,19 @@ class StudentHistoryApiTests(ApiTestCase):
             [("Newest", "CLUB_MEMBER"), ("Middle", "VOLUNTEER"), ("Oldest", "PARTICIPANT")],
         )
 
+    # Calendar
+
+    def test_all_events_marks_only_the_callers_registrations(self):
+        student, other = self._add_user(), self._add_user()
+        mine, theirs = self._add_event(), self._add_event()
+        self.db.add_all([RSVP(user_id=student.id, event_id=mine.id), RSVP(user_id=other.id, event_id=theirs.id)])
+        self.db.flush()
+
+        rows = {UUID(row["id"]): row for row in self._get(student, "/api/events/all")}
+
+        self.assertIs(rows[mine.id]["is_rsvped"], True)
+        self.assertIs(rows[theirs.id]["is_rsvped"], False)
+
     # Clubs on the profile
 
     def test_joined_clubs_follow_membership_and_renames(self):

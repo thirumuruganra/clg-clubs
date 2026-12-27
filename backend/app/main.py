@@ -9,10 +9,13 @@ from starlette.middleware.sessions import SessionMiddleware
 from app.database import DB_POOL_SIZE, engine, Base, get_db
 from app.routers import auth, users, events, clubs, rsvp, follow
 from app.core.rate_limit import InMemoryRateLimitMiddleware, RateLimitRule
+from app.core.security import verify_token
 from app.utils.common import parse_csv_env, is_production_environment, require_env
 import asyncio
+import json
 import os
 from pathlib import Path
+from uuid import UUID
 from dotenv import load_dotenv
 
 # Import all models so Base.metadata.create_all picks them up
@@ -155,7 +158,7 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "Accept", "X-CSRF-Token"],
 )
 
-app.add_middleware(GZipMiddleware, minimum_size=1024)
+app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=5)
 
 # Session Middleware for OAuth state
 app.add_middleware(
@@ -191,22 +194,92 @@ frontend_index_file = frontend_dist_dir / "index.html"
 frontend_assets_dir = frontend_dist_dir / "assets"
 
 
-def frontend_html_response(path: Path) -> FileResponse:
-    return FileResponse(path, headers={"Cache-Control": "no-cache"})
+# What each page loads first: its code (chunk names in the Vite build) and its API calls.
+# The HTML response names them in a Link header, so the browser fetches them all at once
+# instead of finding them one round trip at a time. API URLs must match the page's fetch()
+# exactly, or the browser downloads them twice.
+ME = "/api/auth/me"
+PAGE_PRELOADS = {
+    "/": (["LandingPage"], []),
+    "/login": (["Login"], [ME]),
+    "/event": (["EventRedirect"], [ME]),
+    "/student/dashboard": (["StudentDashboard"], [ME, "/api/events/feed?sort=recommended", "/api/rsvp/rsvps/me/activity"]),
+    "/student/profile": (["StudentProfile"], [ME]),
+    "/student/calendar": (["StudentCalendar"], [ME, "/api/events/all", "/api/clubs/"]),
+    "/student/clubs": (["StudentClubs"], [ME, "/api/clubs/"]),
+    "/student/clubs/{id}": (["ClubPage"], [ME, "/api/clubs/{id}", "/api/clubs/{id}/events"]),
+    "/student/attendance-checkin": (["StudentAttendanceCheckin"], [ME]),
+    "/club/dashboard": (["ClubsDashboard", "EventManagementTab"], [ME]),
+    "/club/dashboard/{id}": (["ClubsDashboard", "EventManagementTab"], [ME, "/api/clubs/{id}", "/api/clubs/{id}/events"]),
+    "/club/setup": (["ClubsSetup"], [ME]),
+    "/club/profile": (["ClubsProfile"], [ME]),
+    "/club/calendar": (["ClubsCalendar"], [ME]),
+}
+
+
+def load_chunk_links(manifest_file: Path) -> dict[str, list[str]]:
+    """Chunk name -> Link header values for its JS and CSS and those of its static imports."""
+    try:
+        manifest = json.loads(manifest_file.read_text())
+    except (OSError, ValueError):
+        return {}
+
+    def links(key: str, seen: set[str]) -> list[str]:
+        chunk = manifest[key]
+        # The entry chunk is already in the HTML.
+        if key in seen or chunk.get("isEntry"):
+            return []
+        seen.add(key)
+        found = [f"</{chunk['file']}>; rel=modulepreload"]
+        found += [f"</{css}>; rel=preload; as=style; crossorigin" for css in chunk.get("css", [])]
+        for imported in chunk.get("imports", []):
+            found += links(imported, seen)
+        return found
+
+    return {chunk["name"]: links(key, set()) for key, chunk in manifest.items() if "name" in chunk}
+
+
+frontend_chunk_links = load_chunk_links(frontend_dist_dir / ".vite" / "manifest.json")
+
+
+def page_preload_header(path: str, logged_in: bool) -> str:
+    route = path.rstrip("/") or "/"
+    parent, _, last = route.rpartition("/")
+    club_id = ""
+    try:
+        # Only a parsed UUID reaches the header, never text from the URL.
+        club_id = str(UUID(last))
+        route = f"{parent}/{{id}}"
+    except ValueError:
+        pass
+
+    chunks, api_calls = PAGE_PRELOADS.get(route, ([], []))
+    links = [link for chunk in chunks for link in frontend_chunk_links.get(chunk, [])]
+    if logged_in:
+        links += [f"<{url.replace('{id}', club_id)}>; rel=preload; as=fetch; crossorigin" for url in api_calls]
+    return ", ".join(dict.fromkeys(links))
+
+
+def frontend_html_response(request: Request) -> FileResponse:
+    headers = {"Cache-Control": "no-cache"}
+    preloads = page_preload_header(request.url.path, bool(verify_token(request.cookies.get("access_token", ""))))
+    if preloads:
+        headers["Link"] = preloads
+    return FileResponse(frontend_index_file, headers=headers)
 
 if frontend_assets_dir.exists():
     app.mount("/assets", ImmutableStaticFiles(directory=str(frontend_assets_dir)), name="frontend-assets")
 
 
 @app.get("/")
-def read_root():
+def read_root(request: Request):
     if frontend_index_file.exists():
-        return frontend_html_response(frontend_index_file)
+        return frontend_html_response(request)
     return {"message": "Welcome to the WAVC API"}
 
 
 @app.get("/{full_path:path}", include_in_schema=False)
-def frontend_spa_fallback(full_path: str):
+def frontend_spa_fallback(full_path: str, request: Request):
     if full_path.startswith("api"):
         raise HTTPException(status_code=404, detail="Not Found")
 
@@ -214,6 +287,6 @@ def frontend_spa_fallback(full_path: str):
         requested_path = frontend_dist_dir / full_path
         if full_path and requested_path.is_file():
             return FileResponse(requested_path)
-        return frontend_html_response(frontend_index_file)
+        return frontend_html_response(request)
 
     raise HTTPException(status_code=404, detail="Not Found")

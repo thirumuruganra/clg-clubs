@@ -1,8 +1,11 @@
-from sqlalchemy import create_engine
+from fastapi import Request
+from sqlalchemy import create_engine, event
+from sqlalchemy.exc import InvalidatePoolError
 from sqlalchemy.orm import declarative_base
 from sqlalchemy.orm import sessionmaker
 import os
 import logging
+import time
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -45,8 +48,31 @@ if not DATABASE_URL.startswith("postgresql"):
 # worker process gets its own pool, so the Procfile runs exactly one.
 DB_POOL_SIZE = 15
 
+# pool_pre_ping would test the connection on every request. Only one that sat unused
+# this long is tested, so a database restart is still noticed but a crowd pays nothing.
+PING_AFTER_IDLE_SECONDS = 5
+
+
+def _note_checkin(dbapi_connection, record):
+    record.info["returned_at"] = time.monotonic()
+
+
+def _prepare_checkout(dbapi_connection, record, proxy):
+    returned_at = record.info.get("returned_at", time.monotonic())
+    try:
+        # The last user may have been an AutocommitSession.
+        dbapi_connection.autocommit = False
+        if time.monotonic() - returned_at > PING_AFTER_IDLE_SECONDS:
+            engine.dialect.do_ping(dbapi_connection)
+    except engine.dialect.loaded_dbapi.Error as exc:
+        # The pool drops every old connection and retries with a new one, like pool_pre_ping.
+        raise InvalidatePoolError() from exc
+
+
 try:
-    engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_size=DB_POOL_SIZE, max_overflow=0)
+    engine = create_engine(DATABASE_URL, pool_size=DB_POOL_SIZE, max_overflow=0)
+    event.listen(engine, "checkin", _note_checkin)
+    event.listen(engine, "checkout", _prepare_checkout)
     # Quick test to verify connection
     with engine.connect() as conn:
         pass
@@ -60,10 +86,21 @@ except Exception:
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
+# For GET requests: no BEGIN and ROLLBACK round trips. Each statement commits by itself,
+# so a GET that writes must do it in one statement.
+AutocommitSession = sessionmaker(autoflush=False, bind=engine)
+
+
+@event.listens_for(AutocommitSession, "after_begin")
+def _use_autocommit(session, transaction, connection):
+    # Not isolation_level="AUTOCOMMIT": psycopg2 sends two SET statements for that.
+    connection.connection.dbapi_connection.autocommit = True
+
+
 Base = declarative_base()
 
-def get_db():
-    db = SessionLocal()
+def get_db(request: Request):
+    db = AutocommitSession() if request.method == "GET" else SessionLocal()
     try:
         yield db
     finally:

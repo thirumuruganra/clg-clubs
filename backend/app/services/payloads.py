@@ -1,3 +1,4 @@
+from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
 from app.core.security import GOOGLE_CALENDAR_SCOPE
@@ -37,18 +38,30 @@ def student_payload(student: User) -> dict:
     }
 
 
-def _joined_club_names(user: User, db: Session) -> list[str]:
-    rows = (
-        db.query(Club.name)
-        .join(ClubMember, Club.id == ClubMember.club_id)
-        .filter(ClubMember.user_id == user.id)
-        .order_by(Club.name)
+def _user_club_rows(user: User, db: Session) -> list:
+    """(id, name, logo_url, admin_id, is_delegated_admin) of each club the user heads or belongs to.
+
+    is_delegated_admin is None where the user is not a member.
+    """
+    return (
+        db.query(Club.id, Club.name, Club.logo_url, Club.admin_id, ClubMember.is_delegated_admin)
+        .outerjoin(ClubMember, and_(ClubMember.club_id == Club.id, ClubMember.user_id == user.id))
+        .filter(or_(Club.admin_id == user.id, ClubMember.id.isnot(None)))
+        .order_by(Club.name, Club.id)
         .all()
     )
-    return sorted(unique_non_empty_strings(row.name for row in rows), key=normalize_text)
+
+
+def _joined_club_names(club_rows: list) -> list[str]:
+    names = (club.name for club in club_rows if club.is_delegated_admin is not None)
+    return sorted(unique_non_empty_strings(names), key=normalize_text)
 
 
 def user_profile_payload(user: User, db: Session) -> dict:
+    return _profile_payload(user, _user_club_rows(user, db))
+
+
+def _profile_payload(user: User, club_rows: list) -> dict:
     return {
         "id": user.id,
         "email": user.email,
@@ -60,34 +73,19 @@ def user_profile_payload(user: User, db: Session) -> dict:
         "degree": user.degree,
         "register_number": user.register_number,
         "section": user.section,
-        "joined_clubs": _joined_club_names(user, db),
+        "joined_clubs": _joined_club_names(club_rows),
         "interests": safe_json_list(user.interests),
     }
 
 
-def _resolve_managed_clubs(user: User, db: Session) -> list[dict]:
-    head_clubs = db.query(Club).filter(Club.admin_id == user.id).order_by(Club.name, Club.id).all()
-
-    delegated_club_ids = [
-        row.club_id
-        for row in db.query(ClubMember)
-        .filter(ClubMember.user_id == user.id, ClubMember.is_delegated_admin == True)
-        .all()
+def _managed_clubs(user: User, club_rows: list) -> list[dict]:
+    """Clubs the user heads, then clubs where they are a delegated admin."""
+    head_clubs = [(club, True) for club in club_rows if club.admin_id == user.id]
+    delegated_clubs = [(club, False) for club in club_rows if club.is_delegated_admin]
+    return [
+        {"id": club.id, "name": club.name, "logo_url": club.logo_url, "is_head": is_head}
+        for club, is_head in head_clubs + delegated_clubs
     ]
-    delegated_clubs = (
-        db.query(Club).filter(Club.id.in_(delegated_club_ids)).order_by(Club.name, Club.id).all()
-        if delegated_club_ids
-        else []
-    )
-
-    managed = [
-        {"id": club.id, "name": club.name, "logo_url": club.logo_url, "is_head": True}
-        for club in head_clubs
-    ] + [
-        {"id": club.id, "name": club.name, "logo_url": club.logo_url, "is_head": False}
-        for club in delegated_clubs
-    ]
-    return managed
 
 
 def event_payload(event, club, rsvp_count: int, **extra) -> dict:
@@ -115,8 +113,9 @@ def event_payload(event, club, rsvp_count: int, **extra) -> dict:
 
 
 def auth_me_payload(user: User, db: Session) -> dict:
-    payload = user_profile_payload(user, db)
-    managed_clubs = _resolve_managed_clubs(user, db)
+    club_rows = _user_club_rows(user, db)
+    payload = _profile_payload(user, club_rows)
+    managed_clubs = _managed_clubs(user, club_rows)
     payload.update(
         {
             "has_google_calendar_access": GOOGLE_CALENDAR_SCOPE in safe_json_list(user.google_scopes),

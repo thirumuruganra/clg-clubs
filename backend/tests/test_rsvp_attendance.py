@@ -45,7 +45,6 @@ def _build_rsvp(attendance_role, name, department, batch, degree="B.E.", section
         is_paid=False,
         attended_marked_at=datetime(2026, 5, 18, 10, 0, 0),
         created_at=datetime(2026, 5, 18, 9, 0, 0),
-        event=None,
         user=SimpleNamespace(
             id=uuid4(),
             name=name,
@@ -108,16 +107,14 @@ class RSVPAttendanceTests(unittest.TestCase):
         self.assertEqual(resolved, RSVP.ATTENDANCE_ROLE_CLUB_MEMBER)
 
     def test_sorted_rsvp_rows_groups_member_then_volunteer_then_student(self):
-        rows = _sorted_rsvp_rows(
-            [
-                _build_rsvp(RSVP.ATTENDANCE_ROLE_PARTICIPANT, "Amy", "CSE", "2023", section="A"),
-                _build_rsvp(RSVP.ATTENDANCE_ROLE_CLUB_MEMBER, "Zara", "ECE", "2024", section="B"),
-                _build_rsvp(RSVP.ATTENDANCE_ROLE_VOLUNTEER, "Bob", "AI", "2023", section="C"),
-                _build_rsvp(RSVP.ATTENDANCE_ROLE_CLUB_MEMBER, "Carl", "CSE", "2023", section="A"),
-                _build_rsvp(RSVP.ATTENDANCE_ROLE_CLUB_MEMBER, "Ben", "CSE", "2023", section="B"),
-            ],
-            _FakeDb(),
-        )
+        rsvps = [
+            _build_rsvp(RSVP.ATTENDANCE_ROLE_PARTICIPANT, "Amy", "CSE", "2023", section="A"),
+            _build_rsvp(RSVP.ATTENDANCE_ROLE_CLUB_MEMBER, "Zara", "ECE", "2024", section="B"),
+            _build_rsvp(RSVP.ATTENDANCE_ROLE_VOLUNTEER, "Bob", "AI", "2023", section="C"),
+            _build_rsvp(RSVP.ATTENDANCE_ROLE_CLUB_MEMBER, "Carl", "CSE", "2023", section="A"),
+            _build_rsvp(RSVP.ATTENDANCE_ROLE_CLUB_MEMBER, "Ben", "CSE", "2023", section="B"),
+        ]
+        rows = _sorted_rsvp_rows(rsvps, {rsvp.user_id: rsvp.attendance_role for rsvp in rsvps})
 
         self.assertEqual(
             [(row["attendance_role"], row["user"]["name"]) for row in rows],
