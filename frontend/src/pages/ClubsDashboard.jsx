@@ -1554,7 +1554,7 @@ const ClubsDashboard = () => {
                   onClick={() => toggleQrAttendance(false)}
                   disabled={qrModal.loading}
                   variant="secondary"
-                  className="bg-red-600/15 text-red-600 hover:bg-red-600/25 dark:text-red-400"
+                  className="bg-red-600/15 text-danger hover:bg-red-600/20"
                 >
                   <span className="material-symbols-outlined icon-sm">stop</span>
                   Close QR
@@ -1764,7 +1764,7 @@ const ClubsDashboard = () => {
                         ) : (
                           <p className="text-xs text-text-secondary dark:text-text-dark-secondary">Type to search volunteer candidates.</p>
                         )}
-                        {workforceVolunteerError ? <p className="text-xs text-red-500">{workforceVolunteerError}</p> : null}
+                        {workforceVolunteerError ? <p className="text-xs text-danger">{workforceVolunteerError}</p> : null}
                       </div>
                     </div>
 

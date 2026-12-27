@@ -6,10 +6,11 @@
 
 @theme {
   --color-primary: oklch(0.52 0.165 255);
-  /* Blue and green as text: darker than the fill so they read on tints, lighter in dark mode. */
+  /* Blue, green and red as text: darker than the fill so they read on tints, lighter in dark mode. */
   --text-color-primary: oklch(0.48 0.16 255);
   --ring-color-primary: var(--text-color-primary);
   --text-color-success: oklch(0.48 0.115 156);
+  --text-color-danger: oklch(0.49 0.185 25);
   --color-accent: oklch(0.74 0.15 41);
   --color-success: oklch(0.73 0.14 156);
   --color-warning: oklch(0.79 0.16 80);
@@ -141,6 +142,7 @@
   color-scheme: dark;
   --text-color-primary: oklch(0.75 0.13 255);
   --text-color-success: oklch(0.78 0.14 156);
+  --text-color-danger: oklch(0.74 0.14 25);
   --color-surface-canvas: oklch(0.168 0.026 252);
   --color-surface-panel: oklch(0.206 0.028 252);
   --color-surface-elevated: oklch(0.254 0.03 252);

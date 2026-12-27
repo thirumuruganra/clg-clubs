@@ -48,7 +48,7 @@ const FollowersTab = ({ followers, followersLoading, followersError, calculateYe
       </div>
 
       {followersError && (
-        <p className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-500">{followersError}</p>
+        <p className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-danger">{followersError}</p>
       )}
 
       <div className="table-scroll overflow-hidden rounded-xl border border-border-subtle bg-surface-panel shadow-soft-sm dark:border-border-strong dark:bg-surface-elevated">

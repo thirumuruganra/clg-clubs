@@ -62,7 +62,7 @@ const EventManagementTab = ({
   const actionIconBaseClass = 'inline-flex h-8 w-8 items-center justify-center rounded-full border border-transparent bg-transparent transition-all duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 hover:-translate-y-0.5';
   const actionIconNeutralClass = `${actionIconBaseClass} focus-visible:ring-primary/35 text-text-secondary hover:border-border-subtle hover:bg-surface-muted hover:text-primary dark:text-text-dark-secondary dark:hover:border-border-strong dark:hover:bg-border-strong/60`;
   const actionIconActiveClass = `${actionIconBaseClass} focus-visible:ring-primary/35 border-primary/45 bg-primary/18 text-primary hover:border-primary/70 hover:bg-primary/26`;
-  const actionIconDangerClass = `${actionIconBaseClass} focus-visible:ring-red-500 text-text-secondary hover:border-red-500/35 hover:bg-red-500/12 hover:text-red-600 focus-visible:text-red-600 dark:hover:text-red-400 dark:focus-visible:text-red-400`;
+  const actionIconDangerClass = `${actionIconBaseClass} focus-visible:ring-red-500 text-text-secondary hover:border-red-500/35 hover:bg-red-500/12 hover:text-danger focus-visible:text-danger`;
 
   const filteredEvents = useMemo(() => {
     const filtered = events.filter((event) => {

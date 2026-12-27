@@ -103,7 +103,7 @@ const StudentAttendanceCheckin = () => {
   const renderBody = () => {
     if (!eventId || !qrCode) {
       return (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-500">
+        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-danger">
           Invalid attendance QR link. Ask the club to display a valid QR code.
         </div>
       );
@@ -148,7 +148,7 @@ const StudentAttendanceCheckin = () => {
         )}
 
         {checkin.status === 'failed' && (
-          <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-500">
+          <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-danger">
             <p className="text-base font-bold">Attendance NOT marked</p>
             <p>{checkin.error}</p>
           </div>
@@ -187,7 +187,7 @@ const StudentAttendanceCheckin = () => {
               </p>
             </div>
             {feedbackError && (
-              <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-500">
+              <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-danger">
                 {feedbackError}
               </div>
             )}

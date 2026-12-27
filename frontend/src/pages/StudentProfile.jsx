@@ -559,7 +559,7 @@ const StudentProfile = () => {
                     <button
                       type="button"
                       onClick={() => handleUnfollowClub(club.id)}
-                      className="-mr-px flex size-8 shrink-0 items-center justify-center rounded-full hover:bg-red-500/20 hover:text-red-500 transition-colors"
+                      className="-mr-px flex size-8 shrink-0 items-center justify-center rounded-full hover:bg-red-500/20 hover:text-danger transition-colors"
                       aria-label={`Unfollow ${club.name}`}
                     >
                       <span className="material-symbols-outlined icon-xs">close</span>
@@ -711,7 +711,7 @@ const StudentProfile = () => {
                     <button
                       type="button"
                       onClick={() => handleRemoveInterest(interest)}
-                      className="-mr-px flex size-8 shrink-0 items-center justify-center rounded-full hover:bg-red-500/20 hover:text-red-500 transition-colors"
+                      className="-mr-px flex size-8 shrink-0 items-center justify-center rounded-full hover:bg-red-500/20 hover:text-danger transition-colors"
                       aria-label={`Remove ${interest}`}
                     >
                       <span className="material-symbols-outlined icon-xs">close</span>

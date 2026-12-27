@@ -269,7 +269,7 @@ const StudentCalendar = () => {
               onClick={() => setCategoryFilter(category.value)}
               aria-pressed={categoryFilter === category.value}
               className={`flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm transition-colors ${
-                categoryFilter === category.value ? 'bg-border-strong text-white' : 'text-text-secondary hover:bg-border-strong/20'
+                categoryFilter === category.value ? 'bg-border-strong/30 font-semibold text-text-primary' : 'text-text-secondary hover:bg-border-strong/20'
               }`}
             >
               <div className={`h-4 w-4 rounded-full ${category.color} ${categoryFilter === category.value ? 'ring-2 ring-white/50' : 'opacity-50'}`} />
@@ -287,7 +287,7 @@ const StudentCalendar = () => {
             onClick={() => setSelectedClubId(null)}
             aria-pressed={selectedClubId === null}
             className={`flex h-10 w-full shrink-0 items-center gap-2 rounded-lg px-3 text-left text-sm transition-colors ${
-              selectedClubId === null ? 'bg-border-strong text-white' : 'text-text-secondary hover:bg-border-strong/20'
+              selectedClubId === null ? 'bg-border-strong/30 font-semibold text-text-primary' : 'text-text-secondary hover:bg-border-strong/20'
             }`}
           >
             <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary">
@@ -310,7 +310,7 @@ const StudentCalendar = () => {
                 onClick={() => setSelectedClubId(club.id)}
                 aria-pressed={selectedClubId === club.id}
                 className={`flex h-10 w-full shrink-0 items-center gap-2 rounded-lg px-3 text-left text-sm transition-colors ${
-                  selectedClubId === club.id ? 'bg-border-strong text-white' : 'text-text-secondary hover:bg-border-strong/20'
+                  selectedClubId === club.id ? 'bg-border-strong/30 font-semibold text-text-primary' : 'text-text-secondary hover:bg-border-strong/20'
                 }`}
               >
                 <div className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10">
