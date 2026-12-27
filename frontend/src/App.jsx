@@ -82,7 +82,8 @@ function ProtectedRoute({ children, allowRoles }) {
   if (allowRoles?.length && !allowRoles.includes(user.role)) {
     return <Navigate to="/" replace />;
   }
-  if (user.role === 'STUDENT' && !user.section && user.degree !== 'M.Tech Integrated' && location.pathname !== '/student/profile') {
+  // `=== false`: a user cached before this field existed has no value until /me answers.
+  if (user.profile_complete === false && location.pathname !== '/student/profile') {
     return <Navigate to="/student/profile" state={{ from: `${location.pathname}${location.search}` }} replace />;
   }
 

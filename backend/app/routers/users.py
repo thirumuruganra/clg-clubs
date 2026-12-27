@@ -11,7 +11,7 @@ import json
 import re
 from typing import List
 from uuid import UUID
-from app.services.payloads import user_profile_payload
+from app.services.payloads import DEGREE_WITHOUT_SECTIONS, MIN_INTERESTS, user_profile_payload
 from app.utils.common import normalize_compact, normalize_text, unique_non_empty_strings
 from app.utils.academic_year import (
     get_effective_academic_year as _get_effective_academic_year,
@@ -181,25 +181,20 @@ def update_user(
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
-    if user_update.batch is not None:
+    # A saved year stays valid after it leaves the offered range, so graduates can still edit.
+    if user_update.batch != user.batch:
         user.batch = _validate_passout_year(user_update.batch)
-    if user_update.department is not None:
-        user.department = user_update.department
-    if user_update.degree is not None:
-        user.degree = user_update.degree
-    if user_update.register_number is not None:
-        user.register_number = _validate_register_number(user_update.register_number)
-    if user_update.section is not None:
-        effective_degree = user_update.degree if user_update.degree is not None else user.degree
-        if effective_degree == "M.Tech Integrated":
-            user.section = None if not str(user_update.section).strip() else _validate_section(user_update.section)
-        else:
-            user.section = _validate_section(user_update.section)
-    if user_update.interests is not None:
-        normalized_interests = _normalize_interest_values(user_update.interests)
-        if len(normalized_interests) < 3:
-            raise HTTPException(status_code=422, detail="Please select at least 3 interests")
-        user.interests = json.dumps(normalized_interests)
+    user.department = user_update.department
+    user.degree = user_update.degree
+    user.register_number = _validate_register_number(user_update.register_number)
+    if not user_update.section and user_update.degree == DEGREE_WITHOUT_SECTIONS:
+        user.section = None
+    else:
+        user.section = _validate_section(user_update.section)
+    normalized_interests = _normalize_interest_values(user_update.interests)
+    if len(normalized_interests) < MIN_INTERESTS:
+        raise HTTPException(status_code=422, detail=f"Please select at least {MIN_INTERESTS} interests")
+    user.interests = json.dumps(normalized_interests)
 
     db.commit()
     db.refresh(user)

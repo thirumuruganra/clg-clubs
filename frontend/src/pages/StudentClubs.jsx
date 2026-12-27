@@ -51,10 +51,6 @@ const StudentClubs = () => {
       navigate('/login');
       return;
     }
-    if (user && (!user.batch || !user.department || !user.degree)) {
-      navigate('/student/profile');
-      return;
-    }
     if (user) {
       void fetchClubs();
     }

@@ -8,6 +8,7 @@ import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { ClubLogoDropzone } from '../components/ui/club-logo-dropzone';
 import { useLogoUpload } from '../lib/useLogoUpload';
+import { getErrorMessage } from '../lib/utils';
 
 const API = '';
 
@@ -107,7 +108,7 @@ const ClubsProfile = () => {
 
       if (!res.ok) {
         const data = await res.json();
-        setFormError(data.detail || 'Failed to update club profile.');
+        setFormError(getErrorMessage(data, 'Failed to update club profile.'));
         return;
       }
 

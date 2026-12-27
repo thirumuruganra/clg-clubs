@@ -7,6 +7,23 @@ from app.models.user import User
 from app.utils.common import safe_json_list
 
 
+MIN_INTERESTS = 3
+DEGREE_WITHOUT_SECTIONS = "M.Tech Integrated"
+
+
+def is_profile_complete(user: User) -> bool:
+    """The one rule for sending a student to the profile page. Club admins have no student profile to fill in.
+
+    Only checks that values exist, so graduates with an old passout year are not locked out.
+    """
+    if user.role == "CLUB_ADMIN":
+        return True
+    required = [user.batch, user.department, user.degree, user.register_number]
+    if user.degree != DEGREE_WITHOUT_SECTIONS:
+        required.append(user.section)
+    return all((value or "").strip() for value in required) and len(safe_json_list(user.interests)) >= MIN_INTERESTS
+
+
 def user_profile_payload(user: User) -> dict:
     return {
         "id": user.id,
@@ -83,6 +100,7 @@ def auth_me_payload(user: User, db: Session) -> dict:
             "has_google_calendar_access": GOOGLE_CALENDAR_SCOPE in granted_scopes_list,
             "managed_club_id": managed_clubs[0]["id"] if managed_clubs else None,
             "managed_clubs": managed_clubs,
+            "profile_complete": is_profile_complete(user),
         }
     )
     return payload

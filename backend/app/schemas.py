@@ -1,5 +1,5 @@
-from pydantic import BaseModel
-from typing import Optional, List, Literal
+from pydantic import BaseModel, NaiveDatetime, StringConstraints
+from typing import Annotated, Optional, List, Literal
 from datetime import datetime
 from uuid import UUID
 from urllib.parse import urlparse
@@ -12,6 +12,13 @@ except ImportError:  # pragma: no cover
 
 
 INSTAGRAM_HANDLE_PATTERN = re.compile(r"^[A-Za-z0-9._]{1,30}$")
+
+ClubCategory = Literal["TECH", "NON_TECH"]
+
+
+def _text(max_length: Optional[int] = None, min_length: Optional[int] = None):
+    """Trimmed text. Lengths match the database columns, so long text is a 422 instead of a 500."""
+    return Annotated[str, StringConstraints(strip_whitespace=True, min_length=min_length, max_length=max_length)]
 
 
 def _validate_http_url(value: Optional[str], field_name: str) -> Optional[str]:
@@ -49,20 +56,20 @@ def _validate_instagram_handle(value: Optional[str]) -> Optional[str]:
 # ===== USER SCHEMAS =====
 
 class UserUpdate(BaseModel):
-    batch: Optional[str] = None
-    department: Optional[str] = None
-    degree: Optional[str] = None
-    register_number: Optional[str] = None
-    section: Optional[str] = None
-    interests: Optional[List[str]] = None
+    batch: _text(10, min_length=1)
+    department: _text(100, min_length=1)
+    degree: _text(50, min_length=1)
+    register_number: _text(50, min_length=1)
+    section: Optional[_text(20)] = None     # Required by the endpoint unless the degree has no sections
+    interests: List[str]
 
 
 # ===== CLUB SCHEMAS =====
 
 class ClubBase(BaseModel):
-    name: str
-    category: str                          # "TECH" or "NON_TECH"
-    logo_url: Optional[str] = None
+    name: _text(255, min_length=1)
+    category: ClubCategory
+    logo_url: Optional[_text(500)] = None
     instagram_handle: Optional[str] = None
 
     @field_validator("logo_url")
@@ -79,9 +86,9 @@ class ClubCreate(ClubBase):
     pass
 
 class ClubUpdate(BaseModel):
-    name: Optional[str] = None
-    category: Optional[str] = None
-    logo_url: Optional[str] = None
+    name: Optional[_text(255, min_length=1)] = None
+    category: Optional[ClubCategory] = None
+    logo_url: Optional[_text(500)] = None
     instagram_handle: Optional[str] = None
 
     @field_validator("logo_url")
@@ -97,17 +104,17 @@ class ClubUpdate(BaseModel):
 # ===== EVENT SCHEMAS =====
 
 class EventBase(BaseModel):
-    title: str
-    description: Optional[str] = None          # Short description (max 100 words)
-    location: Optional[str] = None
-    start_time: datetime
-    end_time: datetime
-    tag: Optional[str] = None              # "TECH" or "NON_TECH"
-    image_url: Optional[str] = None
-    keywords: Optional[str] = None
-    payment_link: Optional[str] = None
+    title: _text(255, min_length=1)
+    description: Optional[_text()] = None      # Short description (max 100 words)
+    location: Optional[_text(255)] = None
+    start_time: NaiveDatetime              # Campus wall-clock time, stored without a timezone
+    end_time: NaiveDatetime
+    tag: Optional[ClubCategory] = None
+    image_url: Optional[_text(500)] = None
+    keywords: Optional[_text(500)] = None
+    payment_link: Optional[_text(500)] = None
     is_paid: Optional[bool] = False
-    registration_fees: Optional[str] = None
+    registration_fees: Optional[_text(100)] = None
     collect_feedback: Optional[bool] = False
 
     @field_validator("image_url")
@@ -124,17 +131,17 @@ class EventCreate(EventBase):
     club_id: UUID
 
 class EventUpdate(BaseModel):
-    title: Optional[str] = None
-    description: Optional[str] = None
-    location: Optional[str] = None
-    start_time: Optional[datetime] = None
-    end_time: Optional[datetime] = None
-    tag: Optional[str] = None
-    image_url: Optional[str] = None
-    keywords: Optional[str] = None
-    payment_link: Optional[str] = None
+    title: Optional[_text(255, min_length=1)] = None
+    description: Optional[_text()] = None
+    location: Optional[_text(255)] = None
+    start_time: Optional[NaiveDatetime] = None
+    end_time: Optional[NaiveDatetime] = None
+    tag: Optional[ClubCategory] = None
+    image_url: Optional[_text(500)] = None
+    keywords: Optional[_text(500)] = None
+    payment_link: Optional[_text(500)] = None
     is_paid: Optional[bool] = None
-    registration_fees: Optional[str] = None
+    registration_fees: Optional[_text(100)] = None
     collect_feedback: Optional[bool] = None
 
     @field_validator("image_url")

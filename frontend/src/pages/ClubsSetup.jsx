@@ -8,6 +8,7 @@ import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { ClubLogoDropzone } from '../components/ui/club-logo-dropzone';
 import { useLogoUpload } from '../lib/useLogoUpload';
+import { getErrorMessage } from '../lib/utils';
 
 const API = '';
 
@@ -73,7 +74,7 @@ const ClubsSetup = () => {
         navigate('/club/dashboard');
       } else {
         const data = await res.json();
-        setFormError(data.detail || 'Failed to create club.');
+        setFormError(getErrorMessage(data, 'Failed to create club.'));
       }
     } catch {
       setFormError('Error creating club.');

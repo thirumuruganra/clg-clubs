@@ -11,13 +11,9 @@ from app.core.security import (
     get_optional_user,
     build_google_scope,
 )
-from app.services.payloads import auth_me_payload
+from app.services.payloads import auth_me_payload, is_profile_complete
 from app.seed_clubs import CLUBS as SEEDED_CLUBS
-from app.utils.common import is_production_environment, safe_json_list
-from app.utils.academic_year import (
-    get_effective_academic_year as _get_effective_academic_year,
-    PASSOUT_YEAR_MAX_AHEAD,
-)
+from app.utils.common import is_production_environment
 from typing import Any, cast
 import re
 import json
@@ -30,9 +26,6 @@ logger = logging.getLogger(__name__)
 
 # Regex for student emails
 STUDENT_EMAIL_REGEX = re.compile(r'.*[0-9]{4,}@ssn\.edu\.in$')
-
-REGISTER_NUMBER_PATTERN = re.compile(r"^3122\d{9}$")
-PASSOUT_YEAR_PATTERN = re.compile(r"^\d{4}$")
 
 
 def _parse_allowed_testing_emails() -> set[str]:
@@ -76,23 +69,6 @@ def _resolve_new_user_role(email: str) -> str:
     if _is_allowlisted_club_admin_email(email) or _is_dev_allowlisted_email(email):
         return "CLUB_ADMIN"
     return "STUDENT"
-
-
-def _is_valid_register_number(value: str | None) -> bool:
-    normalized = str(value or "").strip()
-    return bool(REGISTER_NUMBER_PATTERN.fullmatch(normalized))
-
-
-def _is_valid_passout_year(value: str | None) -> bool:
-    normalized = str(value or "").strip()
-    if not PASSOUT_YEAR_PATTERN.fullmatch(normalized):
-        return False
-
-    academic_year = _get_effective_academic_year()
-    min_passout_year = academic_year
-    max_passout_year = academic_year + PASSOUT_YEAR_MAX_AHEAD
-    year_value = int(normalized)
-    return min_passout_year <= year_value <= max_passout_year
 
 
 def _parse_origin(origin: str) -> str | None:
@@ -165,7 +141,10 @@ def _resolve_safe_frontend_redirect(raw_redirect: str | None) -> str | None:
     if redirect_value.startswith('/'):
         return f"{FRONTEND_DEFAULT_ORIGIN}{redirect_value}"
 
-    parsed_redirect = urlparse(redirect_value)
+    try:
+        parsed_redirect = urlparse(redirect_value)
+    except ValueError:  # e.g. "http://[x"
+        return None
     parsed_redirect_origin = _parse_origin(redirect_value)
     if (
         parsed_redirect_origin
@@ -309,24 +288,8 @@ async def auth_callback(request: Request, db: Session = Depends(get_db)):
         if user_role == "CLUB_ADMIN":
             redirect_url = f"{FRONTEND_DEFAULT_ORIGIN}/club/dashboard"
         else:
-            user_interests = safe_json_list(user.interests)
-            user_batch = cast(str | None, getattr(user, "batch", None))
-            user_department = cast(str | None, getattr(user, "department", None))
-            user_degree = cast(str | None, getattr(user, "degree", None))
-            user_register_number = cast(str | None, getattr(user, "register_number", None))
-            user_section = cast(str | None, getattr(user, "section", None))
-            redirect_url = f"{FRONTEND_DEFAULT_ORIGIN}/student/dashboard"
-            if (
-                user_batch in (None, "")
-                or user_department in (None, "")
-                or user_degree in (None, "")
-                or user_register_number in (None, "")
-                or (user_section in (None, "") and user_degree != "M.Tech Integrated")
-                or not _is_valid_passout_year(user_batch)
-                or not _is_valid_register_number(user_register_number)
-                or len(user_interests) < 3
-            ):
-                redirect_url = f"{FRONTEND_DEFAULT_ORIGIN}/student/profile"
+            page = "dashboard" if is_profile_complete(user) else "profile"
+            redirect_url = f"{FRONTEND_DEFAULT_ORIGIN}/student/{page}"
 
     # Set JWT as cookie and redirect
     response = RedirectResponse(url=redirect_url, status_code=302)

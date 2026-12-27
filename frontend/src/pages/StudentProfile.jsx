@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth-context';
-import { getClubIconUrl, getClubInitial, getPersonInitial } from '../lib/utils';
+import { getClubIconUrl, getClubInitial, getErrorMessage, getPersonInitial } from '../lib/utils';
 import wavcIcon from '../assets/WAVC-edit.png';
 import { Button } from '../components/ui/button';
 import { FieldMessage } from '../components/ui/field-message';
@@ -71,7 +71,7 @@ const EMPTY_FIELD_ERRORS = {
   interests: '',
 };
 
-function getStudentProfileErrors(formData, minPassoutYear, maxPassoutYear) {
+function getStudentProfileErrors(formData, minPassoutYear, maxPassoutYear, savedPassoutYear) {
   const errors = { ...EMPTY_FIELD_ERRORS };
   const registerNumber = String(formData.register_number || '').trim();
   const passoutYear = String(formData.batch || '').trim();
@@ -88,7 +88,7 @@ function getStudentProfileErrors(formData, minPassoutYear, maxPassoutYear) {
     errors.batch = 'Passout year is required.';
   } else if (!PASSOUT_YEAR_PATTERN.test(passoutYear)) {
     errors.batch = 'Passout year must be a 4-digit year (e.g. 2027).';
-  } else {
+  } else if (passoutYear !== savedPassoutYear) {
     const passoutYearValue = Number(passoutYear);
     if (passoutYearValue < minPassoutYear || passoutYearValue > maxPassoutYear) {
       errors.batch = `Passout year must be between ${minPassoutYear} and ${maxPassoutYear}.`;
@@ -140,7 +140,7 @@ const StudentProfile = () => {
   const minPassoutYear = academicYear;
   const maxPassoutYear = academicYear + PASSOUT_YEAR_MAX_AHEAD;
 
-  const isIncomplete = user && (!user.batch || !user.department || !user.degree || !user.register_number || (!user.section && !DEGREES_WITHOUT_SECTIONS.includes(user.degree)) || (user.interests || []).length < 3);
+  const isIncomplete = user?.profile_complete === false;
 
   // Check if the user has a valid picture URL
   const hasValidPicture = user?.picture && user.picture.trim() !== '' && !pictureError;
@@ -192,7 +192,7 @@ const StudentProfile = () => {
     const { name } = e.target;
     if (!name || !(name in EMPTY_FIELD_ERRORS)) return;
 
-    const nextErrors = getStudentProfileErrors(formData, minPassoutYear, maxPassoutYear);
+    const nextErrors = getStudentProfileErrors(formData, minPassoutYear, maxPassoutYear, user.batch);
     setFieldErrors((prev) => ({ ...prev, [name]: nextErrors[name] }));
   };
 
@@ -201,6 +201,7 @@ const StudentProfile = () => {
       { ...formData, interests: nextInterests },
       minPassoutYear,
       maxPassoutYear,
+      user.batch,
     );
     setFieldErrors((prev) => ({ ...prev, interests: nextErrors.interests }));
   };
@@ -284,7 +285,7 @@ const StudentProfile = () => {
     e.preventDefault();
     setSaveError('');
 
-    const nextErrors = getStudentProfileErrors(formData, minPassoutYear, maxPassoutYear);
+    const nextErrors = getStudentProfileErrors(formData, minPassoutYear, maxPassoutYear, user.batch);
     setFieldErrors(nextErrors);
     if (hasStudentProfileErrors(nextErrors)) {
       setSaveError('Fix the highlighted fields and try again.');
@@ -316,16 +317,7 @@ const StudentProfile = () => {
         navigate(returnTo || '/student/dashboard');
       } else {
         const errorPayload = await res.json().catch(() => null);
-        const errorDetail = errorPayload?.detail;
-
-        if (typeof errorDetail === 'string' && errorDetail.trim()) {
-          setSaveError(errorDetail);
-        } else if (Array.isArray(errorDetail) && errorDetail.length > 0) {
-          const firstMessage = errorDetail[0]?.msg;
-          setSaveError(typeof firstMessage === 'string' ? firstMessage : 'Failed to save profile.');
-        } else {
-          setSaveError('Failed to save profile.');
-        }
+        setSaveError(getErrorMessage(errorPayload, 'Failed to save profile.'));
       }
     } catch {
       setSaveError('An error occurred while saving your profile.');

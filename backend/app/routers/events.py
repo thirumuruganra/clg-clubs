@@ -72,6 +72,11 @@ def _validate_short_description(description: Optional[str]) -> None:
         raise HTTPException(status_code=422, detail="Description must be 100 words or fewer")
 
 
+def _validate_event_times(start_time: datetime, end_time: datetime) -> None:
+    if end_time <= start_time:
+        raise HTTPException(status_code=422, detail="End time must be after start time")
+
+
 def _tokenize_text(raw_text: Optional[str]) -> set[str]:
     if not raw_text:
         return set()
@@ -325,6 +330,7 @@ def get_event(
 def create_event(event: EventCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Create a new event. Only CLUB_ADMIN users who own the club can create events."""
     _validate_short_description(event.description)
+    _validate_event_times(event.start_time, event.end_time)
 
     club = require_club_admin_access(event.club_id, current_user, db)
 
@@ -460,6 +466,12 @@ def update_event(event_id: UUID, event_update: EventUpdate, db: Session = Depend
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
     club = require_club_admin_access(event.club_id, current_user, db)
+
+    # Only when the times change, so an old event with bad times can still be edited.
+    start_time = event_update.start_time or event.start_time
+    end_time = event_update.end_time or event.end_time
+    if (start_time, end_time) != (event.start_time, event.end_time):
+        _validate_event_times(start_time, end_time)
 
     if event_update.title is not None:
         event.title = event_update.title

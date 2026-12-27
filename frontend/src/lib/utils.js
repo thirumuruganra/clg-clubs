@@ -33,6 +33,19 @@ export async function getShortEventLink(eventId) {
   }
 }
 
+// FastAPI sends `detail` as a string, or as a list of field errors when validation fails.
+export function getErrorMessage(data, fallback) {
+  const detail = data?.detail;
+  if (typeof detail === 'string' && detail) return detail;
+
+  const { msg, loc } = (Array.isArray(detail) && detail[0]) || {};
+  if (!msg) return fallback;
+  // Our own validators already name the field.
+  if (msg.startsWith('Value error, ')) return msg.replace('Value error, ', '');
+  const field = String(loc?.at(-1) || 'Error').replaceAll('_', ' ');
+  return `${field.charAt(0).toUpperCase()}${field.slice(1)}: ${msg}`;
+}
+
 export function getClubInitial(club) {
   const name = typeof club?.name === 'string' ? club.name.trim() : '';
   return name ? name.charAt(0).toUpperCase() : 'C';
