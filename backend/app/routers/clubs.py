@@ -304,7 +304,7 @@ def update_club(club_id: UUID, club_update: ClubUpdate, db: Session = Depends(ge
 
 
 @router.post("/{club_id}/logo")
-async def upload_club_logo(
+def upload_club_logo(
     club_id: UUID,
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
@@ -317,7 +317,7 @@ async def upload_club_logo(
     if club.admin_id != current_user.id:
         raise HTTPException(status_code=403, detail="You can only update your own club logo")
 
-    file_bytes = await file.read()
+    file_bytes = file.file.read()
     if not file_bytes:
         raise HTTPException(status_code=400, detail="Logo file is empty")
 

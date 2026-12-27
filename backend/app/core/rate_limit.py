@@ -13,6 +13,8 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from app.core.security import verify_token
+
 logger = logging.getLogger(__name__)
 
 
@@ -117,11 +119,20 @@ class InMemoryRateLimitMiddleware(BaseHTTPMiddleware):
         self._rules = tuple(rules)
         self._backend = _build_backend()
 
-    def _resolve_client_ip(self, request: Request) -> str:
-        # request.client.host is resolved by uvicorn's ProxyHeadersMiddleware
-        # (--proxy-headers --forwarded-allow-ips) from the single trusted hop
-        # (the platform's own router). Re-parsing X-Forwarded-For here would
-        # trust a client-supplied, spoofable header instead.
+    def _resolve_client_key(self, request: Request) -> str:
+        # Campus Wi-Fi can put a whole event behind one IP, so logged-in users
+        # are counted one by one. Only a verified token counts as logged in.
+        token = request.cookies.get("access_token")
+        payload = verify_token(token) if token else None
+        if payload and payload.get("user_id"):
+            return f"user:{payload['user_id']}"
+
+        # Heroku's router appends the real client address, so only the last
+        # entry is trustworthy. request.client.host is the first one, because
+        # the Procfile runs uvicorn with --forwarded-allow-ips='*'.
+        forwarded_for = request.headers.getlist("x-forwarded-for")
+        if forwarded_for:
+            return forwarded_for[-1].split(",")[-1].strip()
         return request.client.host if request.client else "unknown"
 
     def _matching_rule(self, path: str, method: str) -> RateLimitRule | None:
@@ -136,7 +147,7 @@ class InMemoryRateLimitMiddleware(BaseHTTPMiddleware):
         if rule is None:
             return await call_next(request)
 
-        key = f"{rule.path_prefix}:{self._resolve_client_ip(request)}"
+        key = f"{rule.path_prefix}:{self._resolve_client_key(request)}"
         allowed, retry_after_seconds = await self._backend.check(key, rule.limit, rule.window_seconds)
 
         if not allowed:

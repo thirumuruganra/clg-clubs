@@ -23,7 +23,7 @@ import re
 import json
 import os
 import logging
-from urllib.parse import urlparse
+from urllib.parse import urlencode, urlparse
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -248,9 +248,13 @@ async def auth_callback(request: Request, db: Session = Depends(get_db)):
     # Block non-SSN accounts unless they are explicitly listed test club emails.
     if not email.endswith("@ssn.edu.in") and not _is_dev_allowlisted_email(email):
         log_security_event("auth.oauth.email_rejected", email=email)
-        request.session.pop("post_auth_redirect", None)
+        # Keep the destination, so retrying with the right account still gets there.
+        login_params = {"error": "ssn_email_required"}
+        next_redirect = request.session.pop("post_auth_redirect", None)
+        if next_redirect:
+            login_params["next"] = next_redirect
         return RedirectResponse(
-            url=f"{FRONTEND_DEFAULT_ORIGIN}/login?error=ssn_email_required",
+            url=f"{FRONTEND_DEFAULT_ORIGIN}/login?{urlencode(login_params)}",
             status_code=302,
         )
 
@@ -346,13 +350,13 @@ async def auth_callback(request: Request, db: Session = Depends(get_db)):
 
 
 @router.get('/me')
-async def get_me(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def get_me(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Get the currently authenticated user's info."""
     return auth_me_payload(current_user, db)
 
 
 @router.get('/logout')
-async def logout(
+def logout(
     db: Session = Depends(get_db),
     current_user: User | None = Depends(get_optional_user),
 ):

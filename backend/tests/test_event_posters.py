@@ -1,4 +1,3 @@
-import asyncio
 import io
 import os
 import unittest
@@ -130,7 +129,7 @@ class EventPosterRetentionTests(unittest.TestCase):
     def _upload(self, event):
         file = UploadFile(io.BytesIO(b"\x89PNG\r\n\x1a\nrest"), headers=Headers({"content-type": "image/png"}))
         with patch("app.services.event_posters.upload_image", return_value="https://storage.example/poster.png"):
-            return asyncio.run(upload_event_poster(event.id, file, self.db, self.admin))
+            return upload_event_poster(event.id, file, self.db, self.admin)
 
     def test_overflow_removes_only_that_clubs_oldest_poster(self) -> None:
         club, events = self._seed_club(MAX_POSTERS_PER_CLUB + 1)
