@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../auth-context';
+import { ALL_EVENTS_URL, fetchJson, getCached, setCached } from '../../lib/pageCache';
 import { eventMatchesSearch, getShortEventLink, warmPosterCacheForEvents, warmPosterImageCache } from '../../lib/utils';
 import { Button } from '../ui/button';
 import { EmptyState } from '../ui/empty-state';
@@ -20,8 +21,8 @@ const ClubsCalendarTab = ({
 }) => {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [allEvents, setAllEvents] = useState([]);
-  const [loadingEvents, setLoadingEvents] = useState(true);
+  const [allEvents, setAllEvents] = useState(() => getCached(ALL_EVENTS_URL) || []);
+  const [loadingEvents, setLoadingEvents] = useState(() => !getCached(ALL_EVENTS_URL));
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [loadingEventDetail, setLoadingEventDetail] = useState(false);
@@ -36,22 +37,20 @@ const ClubsCalendarTab = ({
 
   const fetchAllEvents = async () => {
     try {
-      const res = await fetch('/api/events/all');
-      if (res.ok) {
-        const eventRows = await res.json();
+      const eventRows = await fetchJson(ALL_EVENTS_URL);
+      if (eventRows) {
         warmPosterCacheForEvents(eventRows);
         setAllEvents(eventRows);
+        setCached(ALL_EVENTS_URL, eventRows);
       }
     } catch (err) { console.error(err); }
     finally { setLoadingEvents(false); }
   };
 
   const openEventDetail = async (eventId) => {
-    if (!user?.id) return;
-
     try {
       setLoadingEventDetail(true);
-      const res = await fetch(`/api/events/${eventId}?user_id=${user.id}`);
+      const res = await fetch(`/api/events/${eventId}`);
       if (res.ok) {
         const eventDetail = await res.json();
         warmPosterImageCache(eventDetail?.image_url);
@@ -135,11 +134,12 @@ const ClubsCalendarTab = ({
 
   return (
     <div className="flex flex-col h-full">
-      <div className="flex h-20 shrink-0 items-center justify-between border-b border-border-subtle px-4 sm:px-6 lg:px-8">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-4 py-4 sm:px-6 md:h-20 md:flex-nowrap lg:px-8">
         <h1 className="truncate text-balance text-xl font-semibold text-text-primary">{monthName}</h1>
 
-        <div className="ml-2 flex min-w-0 flex-1 items-center justify-end gap-2">
-          <div className="w-full max-w-xl">
+        {/* On phones the search goes on its own row, below the month buttons. */}
+        <div className="contents min-w-0 flex-1 items-center justify-end gap-2 md:flex">
+          <div className="order-last w-full md:order-none md:max-w-xl">
             <SearchBar
               value={searchQuery}
               onChange={setSearchQuery}
@@ -149,7 +149,7 @@ const ClubsCalendarTab = ({
             />
           </div>
 
-          <div className="hidden items-center gap-2 md:flex">
+          <div className="flex items-center gap-2">
             <IconButton ariaLabel="Previous month" variant="soft" onClick={prevMonth}>
               <span className="material-symbols-outlined icon-sm" aria-hidden="true">chevron_left</span>
             </IconButton>

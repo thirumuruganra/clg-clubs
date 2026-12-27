@@ -22,8 +22,9 @@ top never reintroduces a per-row loop.
 """
 
 
-def _rsvp_count_subquery(*extra_filters):
-    stmt = select(func.count(RSVP.id)).where(RSVP.event_id == Event.id, *extra_filters)
+def rsvp_count_subquery(*extra_filters):
+    # event_id, not id: Postgres can then count from the event_id index alone.
+    stmt = select(func.count(RSVP.event_id)).where(RSVP.event_id == Event.id, *extra_filters)
     return stmt.correlate(Event).scalar_subquery()
 
 
@@ -40,7 +41,7 @@ def event_rows_query(
     they haven't RSVPed — so `is_rsvped = personal_attended is not None`.
     `attended_count` (used by the club events tab) counts marked-attended RSVPs.
     """
-    columns = [Event, Club, _rsvp_count_subquery().label("rsvp_count")]
+    columns = [Event, Club, rsvp_count_subquery().label("rsvp_count")]
 
     if personalization_user_id is not None:
         personal_attended = (
@@ -53,7 +54,7 @@ def event_rows_query(
         columns.append(personal_attended.label("personal_attended"))
 
     if with_attended:
-        columns.append(_rsvp_count_subquery(RSVP.attended == True).label("attended_count"))
+        columns.append(rsvp_count_subquery(RSVP.attended == True).label("attended_count"))
 
     return db.query(*columns).join(Club, Event.club_id == Club.id)
 

@@ -4,6 +4,9 @@ from datetime import datetime
 from typing import Any, Iterable
 from zoneinfo import ZoneInfo
 
+from fastapi import Response
+from pydantic_core import to_json
+
 NON_PRODUCTION_APP_ENVS = {"development", "dev", "local", "test", "testing"}
 IST_TZ = ZoneInfo("Asia/Kolkata")
 
@@ -11,6 +14,11 @@ IST_TZ = ZoneInfo("Asia/Kolkata")
 def current_ist_datetime() -> datetime:
     """Current time in IST without a timezone, the way event start and end times are stored."""
     return datetime.now(IST_TZ).replace(tzinfo=None)
+
+
+def json_response(payload: Any) -> Response:
+    """For long lists: same JSON as returning the payload, without FastAPI's slow Python walk over it."""
+    return Response(to_json(payload), media_type="application/json")
 
 
 def safe_json_list(raw_value: Any) -> list[Any]:

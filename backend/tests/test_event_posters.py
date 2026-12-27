@@ -142,6 +142,17 @@ class EventPosterRetentionTests(unittest.TestCase):
         self.assertEqual(self._without_poster(events), ["Event 0"])
         self.assertEqual(self._without_poster(other_events), [])
 
+    def test_overflow_never_removes_an_upcoming_events_poster(self) -> None:
+        club, events = self._seed_club(MAX_POSTERS_PER_CLUB + 2)
+        for event in events[:-1]:
+            event.end_time = datetime.utcnow() + timedelta(days=2)
+        self.db.flush()
+
+        cleanup_event_poster_overflow(self.db, club.id)
+
+        # The newest upload goes, because only its event is finished.
+        self.assertEqual(self._without_poster(events), [events[-1].title])
+
     def test_storage_failure_is_logged_and_does_not_stop_other_deletions(self) -> None:
         club, events = self._seed_club(MAX_POSTERS_PER_CLUB + 3)
         self.delete_mock.side_effect = [RuntimeError("storage 500"), httpx.ConnectTimeout("timeout"), True]

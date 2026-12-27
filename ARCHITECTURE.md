@@ -48,6 +48,7 @@ The frontend is a React 19 SPA built with Vite.
 
 - `frontend/src/main.jsx` boots the app and applies system dark mode.
 - `frontend/src/App.jsx` defines route structure, lazy-loads pages, and protects role-based routes.
+- `frontend/src/lib/pageCache.js` keeps each page's last data in memory, so going back to a page shows it at once while it reloads. Call `recordRsvp` or `recordFollow` after saving a change.
 - `AuthProvider` loads the authenticated user and exposes auth state to the app.
 - `frontend/src/pages/` contains the route-level screens for students and club admins.
 - `frontend/src/components/` contains reusable UI and feature-specific components, including shared pieces pulled out of page-level duplication: `components/event/event-payment-info.jsx` and `event-detail-panel.jsx` (event modal body), `components/ui/roster-table.jsx` (member/follower list), and `components/ui/file-dropzone.jsx` / `club-logo-dropzone.jsx` with `lib/useImagePicker.js` (choose, drag-drop, check and preview an image).
@@ -88,7 +89,9 @@ The backend is a FastAPI application organized around routers, models, and servi
 - GZip compression.
 - Baseline security headers (X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy, CSP, HSTS in production) set on every response, including error pages.
 - Rate limiting for sensitive routes, event/club create, and file-upload endpoints. In-memory sliding window per process — correct only as long as production runs a single dyno/worker, since state isn't shared across processes. Logged-in requests are counted per user (only when the JWT verifies), so a crowd behind one campus IP is not throttled. Everyone else is counted by IP, taken from the last `X-Forwarded-For` entry: Heroku's router appends the real address, while clients can fake the earlier entries.
-- Request gate (`RequestGateMiddleware`): at most `DB_POOL_SIZE` (15, `app/database.py`) `/api/` and `/e/` requests run at once and the rest queue. The connection pool has the same size and no overflow, so a request inside the gate always gets a connection. Keep the two equal, and gate any new route that uses the database. The Procfile sets `--workers 1`: Heroku's Python buildpack defaults `WEB_CONCURRENCY` to 2 on a 512 MB dyno, and two pools of 15 would exceed the 20-connection database limit.
+- Request gate (`RequestGateMiddleware`): at most `DB_POOL_SIZE` (15, `app/database.py`) `/api/` and `/e/` requests run at once and the rest queue. The connection pool has the same size and no overflow, so a request inside the gate always gets a connection. Keep the two equal, and gate any new route that uses the database. The Procfile sets `--workers 1`: Heroku's Python buildpack defaults `WEB_CONCURRENCY` to 2 on a 512 MB dyno, and two pools of 15 would exceed the 20-connection database limit. The gate also refuses bodies over 5 MB (413), because it holds them in memory.
+- Keep-alive: the Procfile sets `--timeout-keep-alive 95`. Heroku's router reuses idle connections for 90 seconds; with uvicorn's default of 5 it can send a request on a connection that is just closing, and the user gets an error (H13 or H18).
+- Database sessions: `get_db` gives GET requests an autocommit session, which saves the BEGIN and ROLLBACK round trips. A GET that writes must do it in one statement. Connections idle for more than 5 seconds are pinged before use, which replaces `pool_pre_ping`.
 - SPA fallback routing for the built frontend.
 
 ### Runtime Schema Compatibility
@@ -195,7 +198,7 @@ Core entities:
 
 ### Poster Cleanup Flow
 
-1. After a poster upload is committed, the backend enforces retention for that event's club, keeping the newest `EVENT_POSTER_MAX_PER_CLUB` posters by upload time and deleting older ones.
+1. After a poster upload is committed, the backend enforces retention for that event's club, keeping at most `EVENT_POSTER_MAX_PER_CLUB` posters by deleting the oldest uploads of finished events. Posters of upcoming events are never deleted, so a club with many can go over the limit.
 2. A failed cleanup is logged and does not fail the upload; the next upload for that club retries it.
 3. There is no scheduled sweep, because a club's poster count only grows on upload.
 
@@ -206,6 +209,7 @@ Production uses a single-app deployment model:
 - Vite builds the frontend into `frontend/dist`.
 - Deployment copies that output into `backend/app/static`.
 - FastAPI serves static assets and falls back to `index.html` for SPA routes.
+- The HTML response carries a `Link` header that preloads the page's chunks (from the Vite manifest) and, for logged-in users, its first API calls, so they load together instead of one round trip after another. `PAGE_PRELOADS` in `app/main.py` lists them per route; its URLs must match the page's `fetch()` URLs exactly, or the browser downloads them twice.
 
 This keeps the frontend and backend on the same origin in production, which simplifies cookie auth, routing, and deployment.
 

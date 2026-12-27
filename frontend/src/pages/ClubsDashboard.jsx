@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useState, useEffect, useCallback, useMemo } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth-context';
+import { getCached, setCached } from '../lib/pageCache';
 import { eventMatchesSearch, getClubIconUrl, getClubInitial, getErrorMessage } from '../lib/utils';
 import { calculateYear, YEAR_RANK } from '../lib/academicYear';
 import { getEventFormError, parseApiDateTime, saveEventImages, toEventBody } from '../lib/eventForm';
@@ -267,9 +268,10 @@ const ClubsDashboard = () => {
   const { user, loading, logout } = useAuth();
   const navigate = useNavigate();
   const { clubId: routeClubId } = useParams();
-  const [activeTab, setActiveTab] = useState('dashboard');
-  const [club, setClub] = useState(null);
-  const [events, setEvents] = useState([]);
+  const { state: routeState } = useLocation();
+  const [activeTab, setActiveTab] = useState(routeState?.tab || 'dashboard');
+  const [club, setClub] = useState(() => getCached(`/api/clubs/${routeClubId}`) || null);
+  const [events, setEvents] = useState(() => getCached(`/api/clubs/${routeClubId}/events`) || []);
   const [followers, setFollowers] = useState([]);
   const [followersLoading, setFollowersLoading] = useState(false);
   const [followersError, setFollowersError] = useState('');
@@ -289,7 +291,7 @@ const ClubsDashboard = () => {
   const [studentsTruncated, setStudentsTruncated] = useState(false);
   const [studentsLoading, setStudentsLoading] = useState(false);
   const [studentsError, setStudentsError] = useState('');
-  const [loadingData, setLoadingData] = useState(true);
+  const [loadingData, setLoadingData] = useState(() => !club || !getCached(`/api/clubs/${routeClubId}/events`));
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [createError, setCreateError] = useState('');
@@ -390,6 +392,7 @@ const ClubsDashboard = () => {
         const myClub = await clubRes.json();
 
         setClub(myClub);
+        setCached(`/api/clubs/${targetClubId}`, myClub);
         setFollowers([]);
         setFollowersError('');
         setFollowersLoading(false);
@@ -400,9 +403,10 @@ const ClubsDashboard = () => {
         setMembersLoaded(false);
 
         if (eventsRes.ok) {
-          setEvents(await eventsRes.json());
+          const clubEvents = await eventsRes.json();
+          setEvents(clubEvents);
+          setCached(`/api/clubs/${targetClubId}/events`, clubEvents);
         } else {
-          setEvents([]);
           setTableError('Could not load events right now.');
         }
       }
