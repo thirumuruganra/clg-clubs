@@ -1,9 +1,22 @@
+import asyncio
+import io
+import os
 import unittest
 from datetime import datetime, timedelta
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 from uuid import uuid4
 
+import httpx
+from fastapi import UploadFile
+from sqlalchemy.orm import Session as OrmSession
+from starlette.datastructures import Headers
+
+from app.database import engine
+from app.models.club import Club
+from app.models.event import Event
+from app.models.user import User
+from app.routers.events import upload_event_poster
 from app.services.event_posters import (
     MAX_POSTERS_PER_CLUB,
     cleanup_event_poster_overflow,
@@ -31,40 +44,7 @@ def _build_event(**overrides):
     return SimpleNamespace(**values)
 
 
-def _build_db(events: list) -> SimpleNamespace:
-    query_result = SimpleNamespace(filter=lambda *a, **k: SimpleNamespace(all=lambda: events))
-    return SimpleNamespace(query=lambda *a, **k: query_result, commit=Mock())
-
-
-class EventPosterRetentionTests(unittest.TestCase):
-    def test_cleanup_event_poster_overflow_removes_oldest_posters_per_club(self) -> None:
-        club_id = uuid4()
-        base_time = datetime(2026, 5, 18, 10, 0, 0)
-        events = [
-            _build_event(club_id=club_id, poster_storage_path=f"poster-{i}", poster_uploaded_at=base_time + timedelta(hours=i))
-            for i in range(MAX_POSTERS_PER_CLUB + 1)
-        ]
-        oldest = events[0]
-        db = _build_db(events)
-
-        with patch("app.services.event_posters.clear_event_poster") as clear_event_poster_mock:
-            summary = cleanup_event_poster_overflow(db)
-
-        clear_event_poster_mock.assert_called_once_with(oldest)
-        db.commit.assert_called_once_with()
-        self.assertEqual(summary, {"checked": len(events), "deleted": 1, "failed": 0})
-
-    def test_cleanup_event_poster_overflow_noop_under_the_limit(self) -> None:
-        events = [_build_event(poster_storage_path="only-poster")]
-        db = _build_db(events)
-
-        with patch("app.services.event_posters.clear_event_poster") as clear_event_poster_mock:
-            summary = cleanup_event_poster_overflow(db)
-
-        clear_event_poster_mock.assert_not_called()
-        db.commit.assert_not_called()
-        self.assertEqual(summary, {"checked": 1, "deleted": 0, "failed": 0})
-
+class EventPosterAssetTests(unittest.TestCase):
     def test_replace_event_poster_uploads_and_sets_metadata(self) -> None:
         event = _build_event()
 
@@ -97,6 +77,97 @@ class EventPosterRetentionTests(unittest.TestCase):
         self.assertIsNone(event.image_url)
         self.assertIsNone(event.poster_storage_path)
         self.assertIsNotNone(event.poster_deleted_at)
+
+
+@unittest.skipUnless(os.getenv("DATABASE_URL"), "requires a real database connection")
+class EventPosterRetentionTests(unittest.TestCase):
+    """Runs in a real transaction that tearDown rolls back; storage calls are patched."""
+
+    def setUp(self):
+        self.connection = engine.connect()
+        self.transaction = self.connection.begin()
+        self.db = OrmSession(bind=self.connection)
+
+        self.admin = User(id=uuid4(), email=f"admin-{uuid4().hex}@test.local", role="CLUB_ADMIN")
+        self.db.add(self.admin)
+        self.db.flush()
+
+        patcher = patch("app.services.event_posters.delete_storage_object")
+        self.delete_mock = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def tearDown(self):
+        self.db.close()
+        self.transaction.rollback()
+        self.connection.close()
+
+    def _seed_club(self, poster_count):
+        """Posters are seeded oldest first, all uploaded in the past."""
+        club = Club(id=uuid4(), name="Test Poster Club", category="TECH", admin_id=self.admin.id)
+        self.db.add(club)
+        self.db.flush()
+        uploaded = datetime.utcnow() - timedelta(days=30)
+        events = [
+            Event(
+                id=uuid4(),
+                club_id=club.id,
+                title=f"Event {i}",
+                start_time=uploaded,
+                end_time=uploaded + timedelta(hours=2),
+                poster_storage_path=f"{club.id}/poster-{i}",
+                poster_uploaded_at=uploaded + timedelta(hours=i),
+            )
+            for i in range(poster_count)
+        ]
+        self.db.add_all(events)
+        self.db.flush()
+        return club, events
+
+    def _without_poster(self, events):
+        self.db.expire_all()
+        return [event.title for event in events if event.poster_storage_path is None]
+
+    def _upload(self, event):
+        file = UploadFile(io.BytesIO(b"\x89PNG\r\n\x1a\nrest"), headers=Headers({"content-type": "image/png"}))
+        with patch("app.services.event_posters.upload_image", return_value="https://storage.example/poster.png"):
+            return asyncio.run(upload_event_poster(event.id, file, self.db, self.admin))
+
+    def test_overflow_removes_only_that_clubs_oldest_poster(self) -> None:
+        club, events = self._seed_club(MAX_POSTERS_PER_CLUB + 1)
+        _, other_events = self._seed_club(MAX_POSTERS_PER_CLUB + 1)
+
+        cleanup_event_poster_overflow(self.db, club.id)
+        cleanup_event_poster_overflow(self.db, club.id)  # now at the limit: no-op
+
+        self.delete_mock.assert_called_once_with(f"{club.id}/poster-0")
+        self.assertEqual(self._without_poster(events), ["Event 0"])
+        self.assertEqual(self._without_poster(other_events), [])
+
+    def test_storage_failure_is_logged_and_does_not_stop_other_deletions(self) -> None:
+        club, events = self._seed_club(MAX_POSTERS_PER_CLUB + 3)
+        self.delete_mock.side_effect = [RuntimeError("storage 500"), httpx.ConnectTimeout("timeout"), True]
+
+        with self.assertLogs("app.services.event_posters", "ERROR") as logs:
+            cleanup_event_poster_overflow(self.db, club.id)
+
+        self.assertEqual(len(logs.records), 2)
+        self.assertEqual(self._without_poster(events), ["Event 2"])
+
+    def test_upload_replacing_oldest_poster_keeps_the_new_one(self) -> None:
+        _, events = self._seed_club(MAX_POSTERS_PER_CLUB + 1)
+
+        self._upload(events[0])
+
+        self.assertEqual(self._without_poster(events), ["Event 1"])
+
+    def test_upload_succeeds_when_cleanup_fails(self) -> None:
+        _, events = self._seed_club(1)
+
+        with patch("app.routers.events.cleanup_event_poster_overflow", side_effect=Exception("db down")):
+            with self.assertLogs("app.routers.events", "ERROR"):
+                response = self._upload(events[0])
+
+        self.assertEqual(response["status"], "success")
 
 
 if __name__ == "__main__":

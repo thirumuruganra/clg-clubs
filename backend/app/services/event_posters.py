@@ -1,6 +1,9 @@
+import logging
 import os
 from datetime import datetime
+from uuid import UUID
 
+import httpx
 from sqlalchemy.orm import Session
 
 from app.core.storage import (
@@ -10,6 +13,8 @@ from app.core.storage import (
 from app.models.event import Event
 from app.services.image_assets import ALLOWED_IMAGE_MIME_TYPES, slugify_segment, upload_image, validate_image_bytes
 
+
+logger = logging.getLogger(__name__)
 
 ALLOWED_POSTER_MIME_TYPES = ALLOWED_IMAGE_MIME_TYPES
 MAX_POSTER_BYTES = int(os.getenv("EVENT_POSTER_MAX_BYTES", str(2 * 1024 * 1024)))
@@ -31,39 +36,22 @@ def _event_poster_age_key(event: Event) -> tuple[datetime, datetime, datetime, s
     )
 
 
-def cleanup_event_poster_overflow(db: Session) -> dict[str, int]:
+def cleanup_event_poster_overflow(db: Session, club_id: UUID) -> None:
+    """Keep only the club's newest MAX_POSTERS_PER_CLUB posters."""
     poster_events = (
         db.query(Event)
-        .filter(Event.poster_storage_path.isnot(None))
+        .filter(Event.club_id == club_id, Event.poster_storage_path.isnot(None))
         .all()
     )
+    poster_events.sort(key=_event_poster_age_key)
 
-    club_events: dict[object, list[Event]] = {}
-    for event in poster_events:
-        club_events.setdefault(event.club_id, []).append(event)
+    for event in poster_events[:-MAX_POSTERS_PER_CLUB]:
+        try:
+            clear_event_poster(event)
+        except (RuntimeError, httpx.HTTPError):
+            logger.exception("Failed to delete overflow poster for event %s", event.id)
 
-    checked = len(poster_events)
-    deleted = 0
-    failed = 0
-
-    for events in club_events.values():
-        events.sort(key=_event_poster_age_key)
-        overflow_count = max(0, len(events) - MAX_POSTERS_PER_CLUB)
-        for event in events[:overflow_count]:
-            try:
-                clear_event_poster(event)
-                deleted += 1
-            except RuntimeError:
-                failed += 1
-
-    if deleted > 0:
-        db.commit()
-
-    return {
-        "checked": checked,
-        "deleted": deleted,
-        "failed": failed,
-    }
+    db.commit()
 
 
 def replace_event_poster(event: Event, file_bytes: bytes, content_type: str) -> dict[str, str]:

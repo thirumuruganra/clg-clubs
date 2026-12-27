@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from sqlalchemy.orm import Session
 from sqlalchemy import func
+import logging
 import re
 import os
 import secrets
@@ -21,6 +22,7 @@ from app.services.authz_rules import resolve_personalization_user_id
 from app.services.club_admin_access import require_club_admin_access
 from app.services.event_posters import (
     MAX_POSTER_BYTES,
+    cleanup_event_poster_overflow,
     replace_event_poster,
     clear_event_poster,
 )
@@ -35,6 +37,8 @@ from app.services.payloads import event_payload
 from app.utils.common import safe_json_list
 from datetime import datetime, timedelta
 from typing import Optional, List
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -373,9 +377,15 @@ async def upload_event_poster(
     db.commit()
     db.refresh(event)
 
+    # Runs after the commit so the new poster counts as the club's newest.
+    try:
+        cleanup_event_poster_overflow(db, event.club_id)
+    except Exception:
+        logger.exception("Poster cleanup failed after upload for event %s", event_id)
+
     return {
         "status": "success",
-        "event_id": event.id,
+        "event_id": event_id,
         "image_url": poster_payload["image_url"],
         "poster_storage_path": poster_payload["poster_storage_path"],
         "max_size_bytes": MAX_POSTER_BYTES,
