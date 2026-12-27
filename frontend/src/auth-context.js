@@ -33,7 +33,7 @@ function writeCachedUser(user) {
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => readCachedUser());
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!user);
   const [unreachable, setUnreachable] = useState(false);
 
   const fetchUser = useCallback(() => fetchJsonWithRetry('/api/auth/me').then((result) => {
@@ -42,7 +42,8 @@ export function AuthProvider({ children }) {
     // Without an answer, keep whoever is logged in instead of logging them out.
     if (answered) {
       const payload = loggedOut ? null : result.data;
-      setUser(payload);
+      // Keep the same object when nothing changed, or every page that depends on `user` loads its data twice.
+      setUser((previous) => (JSON.stringify(previous) === JSON.stringify(payload) ? previous : payload));
       writeCachedUser(payload);
     }
     setUnreachable(!answered);
