@@ -88,7 +88,7 @@ The backend is a FastAPI application organized around routers, models, and servi
 - GZip compression.
 - Baseline security headers (X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy, CSP, HSTS in production) set on every response, including error pages.
 - Rate limiting for sensitive routes, event/club create, and file-upload endpoints. In-memory sliding window per process — correct only as long as production runs a single dyno/worker, since state isn't shared across processes. Logged-in requests are counted per user (only when the JWT verifies), so a crowd behind one campus IP is not throttled. Everyone else is counted by IP, taken from the last `X-Forwarded-For` entry: Heroku's router appends the real address, while clients can fake the earlier entries.
-- Request gate (`RequestGateMiddleware`): at most `DB_POOL_SIZE` (15, `app/database.py`) `/api/` and `/e/` requests run at once and the rest queue. The connection pool has the same size and no overflow, so a request inside the gate always gets a connection. Keep the two equal, and gate any new route that uses the database.
+- Request gate (`RequestGateMiddleware`): at most `DB_POOL_SIZE` (15, `app/database.py`) `/api/` and `/e/` requests run at once and the rest queue. The connection pool has the same size and no overflow, so a request inside the gate always gets a connection. Keep the two equal, and gate any new route that uses the database. The Procfile sets `--workers 1`: Heroku's Python buildpack defaults `WEB_CONCURRENCY` to 2 on a 512 MB dyno, and two pools of 15 would exceed the 20-connection database limit.
 - SPA fallback routing for the built frontend.
 
 ### Runtime Schema Compatibility
