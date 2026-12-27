@@ -9,6 +9,7 @@ from app.core.audit import log_security_event
 from app.core.security import get_current_user
 from app.services.authz_rules import require_self_access
 from app.services.club_admin_access import require_club_admin_access
+from app.services.payloads import student_payload
 from uuid import UUID
 
 router = APIRouter()
@@ -109,16 +110,7 @@ def get_club_followers(
     )
 
     followers = [
-        {
-            "id": student.id,
-            "name": student.name,
-            "email": student.email,
-            "picture": student.picture,
-            "department": student.department,
-            "degree": student.degree,
-            "batch": student.batch,
-            "register_number": student.register_number,
-        }
+        {"id": student.id, **student_payload(student)}
         for student in students
     ]
 

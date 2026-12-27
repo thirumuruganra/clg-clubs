@@ -25,6 +25,19 @@ def is_profile_complete(user: User) -> bool:
     return all((value or "").strip() for value in required) and len(safe_json_list(user.interests)) >= MIN_INTERESTS
 
 
+def student_payload(student: User) -> dict:
+    """What club admins see about a student in member, follower and event team lists."""
+    return {
+        "name": student.name,
+        "email": student.email,
+        "picture": student.picture,
+        "department": student.department,
+        "degree": student.degree,
+        "batch": student.batch,
+        "register_number": student.register_number,
+    }
+
+
 def user_profile_payload(user: User) -> dict:
     return {
         "id": user.id,

@@ -34,7 +34,7 @@ from app.services.event_queries import (
     apply_event_sort,
     event_rows_query,
 )
-from app.services.payloads import event_payload
+from app.services.payloads import event_payload, student_payload
 from app.utils.common import current_ist_datetime, safe_json_list
 from datetime import datetime, timedelta
 from typing import Optional, List
@@ -125,13 +125,7 @@ def _serialize_event_worker(assignment: EventWorker, worker: User) -> dict:
         "user_id": assignment.user_id,
         "role": assignment.role,
         "created_at": assignment.created_at.isoformat() if assignment.created_at else None,
-        "name": worker.name,
-        "email": worker.email,
-        "picture": worker.picture,
-        "department": worker.department,
-        "degree": worker.degree,
-        "batch": worker.batch,
-        "register_number": worker.register_number,
+        **student_payload(worker),
         "section": worker.section,
     }
 
