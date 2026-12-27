@@ -64,7 +64,7 @@ const StudentDashboard = () => {
     if (!user?.id) return;
     setLoadingEvents(true);
     try {
-      const params = new URLSearchParams({ type: 'recommended', user_id: user.id, sort: sortMode });
+      const params = new URLSearchParams({ user_id: user.id, sort: sortMode });
       if (debouncedSearchQuery.trim()) params.set('search', debouncedSearchQuery.trim());
       if (activeFilter === 'TECH' || activeFilter === 'NON_TECH') params.set('tag', activeFilter);
       if (activeFilter === 'paid') params.set('is_paid', 'true');

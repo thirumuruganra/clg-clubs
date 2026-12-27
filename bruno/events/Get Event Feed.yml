@@ -8,11 +8,8 @@ info:
 
 http:
   method: GET
-  url: "{{baseUrl}}/api/events/feed?type=recommended&sort=recommended"
+  url: "{{baseUrl}}/api/events/feed?sort=recommended"
   params:
-    - name: type
-      value: recommended
-      type: query
     - name: user_id
       value: ""
       type: query
@@ -60,9 +57,7 @@ settings:
   forwardAuthorizationHeader: false
 
 docs: |-
-  Get event feed.
-  - type=following: events from clubs the user follows
-  - type=discover: events from clubs the user does NOT follow
-  - type=recommended: ranked mixed feed by user interests + recency
+  Get event feed: events that have not ended, ranked by user interests + recency.
+  Anonymous callers get every event, soonest first.
   - sort (soonest/popular) is applied in SQL; the default "recommended"
     sort keeps the current Python scoring pass, unchanged.

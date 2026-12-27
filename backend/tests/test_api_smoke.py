@@ -23,7 +23,6 @@ PUBLIC_ROUTES = {
     ("GET", "/api/events/all"),
     ("GET", "/api/events/feed"),
     ("GET", "/api/events/{event_id}"),
-    ("GET", "/api/events/{event_id}/activity"),
 }
 
 

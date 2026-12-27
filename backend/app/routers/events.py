@@ -168,7 +168,6 @@ def get_all_events(search: Optional[str] = Query(None), db: Session = Depends(ge
 
 @router.get("/feed")
 def get_event_feed(
-    type: str = Query("following", pattern="^(following|discover|recommended)$"),
     user_id: Optional[UUID] = Query(None),
     search: Optional[str] = Query(None),
     tag: Optional[str] = Query(None, pattern="^(TECH|NON_TECH)$"),
@@ -181,10 +180,8 @@ def get_event_feed(
     current_user: User | None = Depends(get_optional_user),
 ):
     """
-    Get event feed.
-    - type=following: events from clubs the user follows
-    - type=discover: events from clubs the user does NOT follow
-    - type=recommended: ranked mixed feed by user interests + recency
+    Get event feed: events that have not ended, ranked by user interests + recency.
+    Anonymous callers get every event, soonest first.
     - sort (soonest/popular) is applied in SQL; the default "recommended"
       sort keeps the current Python scoring pass, unchanged.
     """
@@ -201,36 +198,15 @@ def get_event_feed(
         if user:
             interest_tokens = _normalize_user_interests(safe_json_list(user.interests))
 
-    empty_envelope = {"events": [], "total": 0, "upcoming_week_count": 0, "registered_count": 0}
-
     query = event_rows_query(db, personalization_user_id=personalization_user_id)
-
-    if not personalization_user_id:
-        # If no user_id, return all events chronologically.
-        query = apply_event_search(query, search)
-        query = apply_event_filters(query, tag=tag, is_paid=is_paid, starts_within_days=starts_within_days)
-        effective_sort = "soonest"
+    query = apply_event_search(query, search)
+    query = apply_event_filters(query, tag=tag, is_paid=is_paid, starts_within_days=starts_within_days)
+    if personalization_user_id:
+        query = query.filter(Event.end_time >= current_ist_datetime())
     else:
-        if type == "following":
-            if not followed_club_ids:
-                return empty_envelope
-            query = query.filter(Event.club_id.in_(followed_club_ids))
-            query = apply_event_search(query, search)
-            query = apply_event_filters(query, tag=tag, is_paid=is_paid, starts_within_days=starts_within_days)
-            effective_sort = "soonest"
-        elif type == "discover":
-            if followed_club_ids:
-                query = query.filter(~Event.club_id.in_(followed_club_ids))
-            query = apply_event_search(query, search)
-            query = apply_event_filters(query, tag=tag, is_paid=is_paid, starts_within_days=starts_within_days)
-            effective_sort = "soonest"
-        else:  # recommended
-            query = query.filter(Event.end_time >= current_ist_datetime())
-            query = apply_event_search(query, search)
-            query = apply_event_filters(query, tag=tag, is_paid=is_paid, starts_within_days=starts_within_days)
-            effective_sort = sort
+        sort = "soonest"
 
-    if effective_sort == "recommended":
+    if sort == "recommended":
         # Recommendation scoring only exists in Python, so fetch the full
         # filtered set, score-sort it, then slice for pagination.
         rows = query.all()
@@ -247,7 +223,7 @@ def get_event_feed(
             rows = rows[start: start + limit] if limit is not None else rows[start:]
     else:
         total = query.count()
-        sorted_query = apply_event_sort(query, effective_sort)
+        sorted_query = apply_event_sort(query, sort)
         if offset is not None:
             sorted_query = sorted_query.offset(offset)
         if limit is not None:
@@ -262,8 +238,7 @@ def get_event_feed(
         recommendation_score = 0.0
         if personalization_user_id:
             is_rsvped = row.personal_attended is not None
-            if type == "recommended":
-                recommendation_score = _calculate_recommendation_score(event, interest_tokens, is_from_followed_club)
+            recommendation_score = _calculate_recommendation_score(event, interest_tokens, is_from_followed_club)
 
         result.append(event_payload(
             event, club, rsvp_count,
@@ -764,25 +739,3 @@ def delete_event(event_id: UUID, db: Session = Depends(get_db), current_user: Us
     db.commit()
 
     return {"status": "success", "message": "Event deleted"}
-
-
-@router.get("/{event_id}/activity")
-def get_event_activity(event_id: UUID, db: Session = Depends(get_db)):
-    """Get live activity for an event (RSVP count in the last hour)."""
-    event = db.query(Event).filter(Event.id == event_id).first()
-    if not event:
-        raise HTTPException(status_code=404, detail="Event not found")
-
-    one_hour_ago = datetime.utcnow() - timedelta(hours=1)
-    recent_count = db.query(RSVP).filter(
-        RSVP.event_id == event_id,
-        RSVP.created_at >= one_hour_ago
-    ).count()
-
-    total_count = db.query(RSVP).filter(RSVP.event_id == event_id).count()
-
-    return {
-        "event_id": event_id,
-        "recent_rsvps": recent_count,
-        "total_rsvps": total_count,
-    }
