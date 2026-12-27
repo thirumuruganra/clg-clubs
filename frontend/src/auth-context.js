@@ -1,4 +1,4 @@
-import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, createElement, startTransition, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { fetchJsonWithRetry } from './lib/fetchJsonWithRetry';
 
 export const AuthContext = createContext(null);
@@ -39,15 +39,16 @@ export function AuthProvider({ children }) {
   const fetchUser = useCallback(() => fetchJsonWithRetry('/api/auth/me').then((result) => {
     const loggedOut = result?.status === 401 || result?.status === 403;
     const answered = Boolean(result?.ok || loggedOut);
-    // Without an answer, keep whoever is logged in instead of logging them out.
-    if (answered) {
-      const payload = loggedOut ? null : result.data;
+    const payload = loggedOut ? null : result?.data;
+    if (answered) writeCachedUser(payload);
+    // A transition, so the page's lazy() does not flash the Suspense fallback (see App).
+    startTransition(() => {
+      // Without an answer, keep whoever is logged in instead of logging them out.
       // Keep the same object when nothing changed, or every page that depends on `user` loads its data twice.
-      setUser((previous) => (JSON.stringify(previous) === JSON.stringify(payload) ? previous : payload));
-      writeCachedUser(payload);
-    }
-    setUnreachable(!answered);
-    setLoading(false);
+      if (answered) setUser((previous) => (JSON.stringify(previous) === JSON.stringify(payload) ? previous : payload));
+      setUnreachable(!answered);
+      setLoading(false);
+    });
   }), []);
 
   useEffect(() => {

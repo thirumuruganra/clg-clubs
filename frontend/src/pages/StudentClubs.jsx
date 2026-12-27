@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth-context';
+import { CLUBS_URL, applyFollow, fetchJson, getCached, recordFollow, setCached } from '../lib/pageCache';
 import { getClubIconUrl, getClubInitial, getInstagramUrl } from '../lib/utils';
 import StudentSidebar from '../components/student-dashboard/StudentSidebar';
 import AppShell from '../components/layout/AppShell';
@@ -21,28 +22,26 @@ const categoryFilters = [
 const StudentClubs = () => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
-  const [clubs, setClubs] = useState([]);
-  const [loadingClubs, setLoadingClubs] = useState(true);
+  const [clubs, setClubs] = useState(() => getCached(CLUBS_URL) || []);
+  const [loadingClubs, setLoadingClubs] = useState(() => !getCached(CLUBS_URL));
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [followError, setFollowError] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const fetchClubs = useCallback(async () => {
-    if (!user?.id) return;
-
-    setLoadingClubs(true);
     try {
-      const res = await fetch('/api/clubs/');
-      if (res.ok) {
-        setClubs(await res.json());
+      const data = await fetchJson(CLUBS_URL);
+      if (data) {
+        setClubs(data);
+        setCached(CLUBS_URL, data);
       }
     } catch (err) {
       console.error('Error fetching clubs:', err);
     } finally {
       setLoadingClubs(false);
     }
-  }, [user]);
+  }, []);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -55,11 +54,8 @@ const StudentClubs = () => {
   }, [user, loading, navigate, fetchClubs]);
 
   const setClubFollowState = (clubId, isFollowing) => {
-    setClubs((prev) => prev.map((club) => (
-      club.id === clubId
-        ? { ...club, is_following: isFollowing, follower_count: club.follower_count + (isFollowing ? 1 : -1) }
-        : club
-    )));
+    recordFollow(clubId, isFollowing);
+    setClubs((prev) => prev.map((club) => (club.id === clubId ? applyFollow(club, isFollowing) : club)));
   };
 
   const handleFollow = async (clubId) => {

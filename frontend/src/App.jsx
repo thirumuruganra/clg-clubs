@@ -1,20 +1,43 @@
-import React, { Suspense, lazy, useEffect } from 'react';
-import { BrowserRouter as Router, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import React, { Suspense, lazy, startTransition, useEffect, useState } from 'react';
+import { BrowserRouter as Router, Navigate, Route, Routes, matchPath, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth-context';
 
-const LandingPage = lazy(() => import('./pages/LandingPage'));
-const Login = lazy(() => import('./pages/Login'));
-const StudentDashboard = lazy(() => import('./pages/StudentDashboard'));
-const StudentProfile = lazy(() => import('./pages/StudentProfile'));
-const StudentCalendar = lazy(() => import('./pages/StudentCalendar'));
-const StudentClubs = lazy(() => import('./pages/StudentClubs'));
-const ClubPage = lazy(() => import('./pages/ClubPage'));
-const StudentAttendanceCheckin = lazy(() => import('./pages/StudentAttendanceCheckin'));
-const ClubsDashboard = lazy(() => import('./pages/ClubsDashboard'));
-const ClubsSetup = lazy(() => import('./pages/ClubsSetup'));
-const ClubsProfile = lazy(() => import('./pages/ClubsProfile'));
-const ClubsCalendar = lazy(() => import('./pages/ClubsCalendar'));
-const EventRedirect = lazy(() => import('./pages/EventRedirect'));
+const PAGES = {
+  '/': () => import('./pages/LandingPage'),
+  '/login': () => import('./pages/Login'),
+  '/student/dashboard': () => import('./pages/StudentDashboard'),
+  '/student/profile': () => import('./pages/StudentProfile'),
+  '/student/calendar': () => import('./pages/StudentCalendar'),
+  '/student/clubs': () => import('./pages/StudentClubs'),
+  '/student/clubs/:clubId': () => import('./pages/ClubPage'),
+  '/student/attendance-checkin': () => import('./pages/StudentAttendanceCheckin'),
+  '/club/dashboard/:clubId?': () => import('./pages/ClubsDashboard'),
+  '/club/setup': () => import('./pages/ClubsSetup'),
+  '/club/profile': () => import('./pages/ClubsProfile'),
+  '/club/calendar': () => import('./pages/ClubsCalendar'),
+  '/event': () => import('./pages/EventRedirect'),
+};
+
+const LandingPage = lazy(PAGES['/']);
+const Login = lazy(PAGES['/login']);
+const StudentDashboard = lazy(PAGES['/student/dashboard']);
+const StudentProfile = lazy(PAGES['/student/profile']);
+const StudentCalendar = lazy(PAGES['/student/calendar']);
+const StudentClubs = lazy(PAGES['/student/clubs']);
+const ClubPage = lazy(PAGES['/student/clubs/:clubId']);
+const StudentAttendanceCheckin = lazy(PAGES['/student/attendance-checkin']);
+const ClubsDashboard = lazy(PAGES['/club/dashboard/:clubId?']);
+const ClubsSetup = lazy(PAGES['/club/setup']);
+const ClubsProfile = lazy(PAGES['/club/profile']);
+const ClubsCalendar = lazy(PAGES['/club/calendar']);
+const EventRedirect = lazy(PAGES['/event']);
+
+// A failed early load is ignored here: lazy() asks again and shows the error.
+const loadPage = (path) => PAGES[path]().catch(() => {});
+
+// Start the page's code now; ProtectedRoute only renders it after /me answers.
+const firstPage = Object.keys(PAGES).find((path) => matchPath(path, window.location.pathname));
+const firstPageLoad = firstPage ? loadPage(firstPage) : Promise.resolve();
 
 const ROUTE_TITLES = {
   '/': 'WAVC - Stay in the loop',
@@ -183,6 +206,28 @@ function RouteMetadata() {
   return null;
 }
 
+// Once the first page has settled, load the other pages this user can open, so clicks don't wait for code.
+function PagePrefetch() {
+  const { user } = useAuth();
+  const isStudent = user?.role === 'STUDENT';
+  const managesClub = user?.role === 'CLUB_ADMIN' || Boolean(user?.managed_club_id);
+
+  useEffect(() => {
+    if (navigator.connection?.saveData) return undefined;
+    // A crowd scans attendance QRs at once; leave the server to the check-ins.
+    if (firstPage === '/student/attendance-checkin') return undefined;
+
+    const paths = [
+      ...(isStudent ? ['/student/dashboard', '/student/calendar', '/student/clubs', '/student/clubs/:clubId', '/student/profile'] : []),
+      ...(managesClub ? ['/club/dashboard/:clubId?', '/club/profile'] : []),
+    ];
+    const timer = setTimeout(() => paths.forEach(loadPage), 1000);
+    return () => clearTimeout(timer);
+  }, [isStudent, managesClub]);
+
+  return null;
+}
+
 function AppRoutes() {
   const location = useLocation();
 
@@ -286,13 +331,21 @@ function AppRoutes() {
 }
 
 function App() {
+  // Wait for the first page's code here, not in Suspense: React keeps a Suspense
+  // fallback up for 300 ms even when the code arrives a moment later.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    void firstPageLoad.then(() => startTransition(() => setReady(true)));
+  }, []);
+
   return (
     <AuthProvider>
       <Router>
         <RouteMetadata />
+        <PagePrefetch />
         <AppErrorBoundary>
           <Suspense fallback={<LoadingRouteFallback />}>
-            <AppRoutes />
+            {ready ? <AppRoutes /> : <LoadingRouteFallback />}
           </Suspense>
         </AppErrorBoundary>
       </Router>

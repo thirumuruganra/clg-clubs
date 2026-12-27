@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../auth-context';
+import { ALL_EVENTS_URL, fetchJson, getCached, setCached } from '../../lib/pageCache';
 import { eventMatchesSearch, getShortEventLink, warmPosterCacheForEvents, warmPosterImageCache } from '../../lib/utils';
 import { Button } from '../ui/button';
 import { EmptyState } from '../ui/empty-state';
@@ -20,8 +21,8 @@ const ClubsCalendarTab = ({
 }) => {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [allEvents, setAllEvents] = useState([]);
-  const [loadingEvents, setLoadingEvents] = useState(true);
+  const [allEvents, setAllEvents] = useState(() => getCached(ALL_EVENTS_URL) || []);
+  const [loadingEvents, setLoadingEvents] = useState(() => !getCached(ALL_EVENTS_URL));
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [loadingEventDetail, setLoadingEventDetail] = useState(false);
@@ -36,22 +37,20 @@ const ClubsCalendarTab = ({
 
   const fetchAllEvents = async () => {
     try {
-      const res = await fetch('/api/events/all');
-      if (res.ok) {
-        const eventRows = await res.json();
+      const eventRows = await fetchJson(ALL_EVENTS_URL);
+      if (eventRows) {
         warmPosterCacheForEvents(eventRows);
         setAllEvents(eventRows);
+        setCached(ALL_EVENTS_URL, eventRows);
       }
     } catch (err) { console.error(err); }
     finally { setLoadingEvents(false); }
   };
 
   const openEventDetail = async (eventId) => {
-    if (!user?.id) return;
-
     try {
       setLoadingEventDetail(true);
-      const res = await fetch(`/api/events/${eventId}?user_id=${user.id}`);
+      const res = await fetch(`/api/events/${eventId}`);
       if (res.ok) {
         const eventDetail = await res.json();
         warmPosterImageCache(eventDetail?.image_url);

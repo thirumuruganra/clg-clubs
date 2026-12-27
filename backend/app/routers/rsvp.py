@@ -13,7 +13,7 @@ from app.core.audit import log_security_event
 from app.core.security import get_current_user
 from app.services.club_admin_access import require_club_admin_access
 from app.utils.academic_year import calculate_year_label, calculate_year_rank
-from app.utils.common import current_ist_datetime
+from app.utils.common import current_ist_datetime, json_response
 from typing import Optional, List
 from uuid import UUID
 
@@ -45,7 +45,7 @@ ATTENDANCE_ROLE_PRIORITY = {
 
 
 def _verify_admin_owns_event(event_id: UUID, db: Session, current_user: User) -> Event:
-    event = db.query(Event).filter(Event.id == event_id).first()
+    event = db.query(Event).options(joinedload(Event.club)).filter(Event.id == event_id).first()
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
 
@@ -154,19 +154,11 @@ def _attendance_year_rank(user: dict | None) -> int:
     return calculate_year_rank(calculate_year_label(batch, degree, register_number))
 
 
-def _sorted_rsvp_rows(rsvps: list[RSVP], db: Session) -> list[dict]:
-    # All RSVPs passed in belong to one event (the only caller filters by
-    # event_id), so the roles can be looked up once here.
-    sample_event = next((rsvp.event for rsvp in rsvps if rsvp.event is not None), None)
-    roles = _attendance_roles_by_user(sample_event, db) if sample_event is not None else {}
-
-    rows = []
-    for rsvp in rsvps:
-        if rsvp.event is not None:
-            attendance_role = roles.get(rsvp.user_id, RSVP.ATTENDANCE_ROLE_PARTICIPANT)
-        else:
-            attendance_role = rsvp.attendance_role
-        rows.append(_serialize_rsvp(rsvp, attendance_role))
+def _sorted_rsvp_rows(rsvps: list[RSVP], roles: dict[UUID, str]) -> list[dict]:
+    rows = [
+        _serialize_rsvp(rsvp, roles.get(rsvp.user_id, RSVP.ATTENDANCE_ROLE_PARTICIPANT))
+        for rsvp in rsvps
+    ]
 
     def sort_key(row: dict) -> tuple[int, str, int, str]:
         user = row.get("user") or {}
@@ -231,11 +223,11 @@ def get_event_rsvps(
     current_user: User = Depends(get_current_user),
 ):
     """Get all RSVPs for an event (owning club admin only)."""
-    _verify_admin_owns_event(event_id, db, current_user)
+    event = _verify_admin_owns_event(event_id, db, current_user)
 
     rsvps = (
         db.query(RSVP)
-        .options(joinedload(RSVP.user), joinedload(RSVP.event))
+        .options(joinedload(RSVP.user))
         .filter(RSVP.event_id == event_id)
         .all()
     )
@@ -243,11 +235,11 @@ def get_event_rsvps(
     payload = {
         "event_id": event_id,
         "total": len(rsvps),
-        "rsvps": _sorted_rsvp_rows(rsvps, db),
+        "rsvps": _sorted_rsvp_rows(rsvps, _attendance_roles_by_user(event, db)),
     }
 
     log_security_event("authz.rsvp.read", actor_user_id=current_user.id, event_id=event_id, count=len(rsvps))
-    return payload
+    return json_response(payload)
 
 @router.get("/rsvps/me/activity")
 def get_user_activity(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):

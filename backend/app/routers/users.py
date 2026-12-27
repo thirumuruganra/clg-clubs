@@ -14,7 +14,7 @@ import re
 from typing import List
 from uuid import UUID
 from app.services.payloads import DEGREE_WITHOUT_SECTIONS, MIN_INTERESTS, user_profile_payload
-from app.utils.common import normalize_text, unique_non_empty_strings
+from app.utils.common import json_response, normalize_text, unique_non_empty_strings
 from app.utils.academic_year import (
     get_effective_academic_year as _get_effective_academic_year,
     calculate_year_label as _calculate_year_label,
@@ -135,19 +135,20 @@ def list_registered_students(
         total = len(matches)
         students = matches[:limit]
     else:
-        total = query.order_by(None).count()
-        students = query.limit(limit).all()
+        # Counted in the same scan; a second query would match every student again.
+        students = query.add_columns(func.count().over().label("total")).limit(limit).all()
+        total = students[0].total if students else 0
 
-    return {
+    return json_response({
         "total": total,
         "students": [
             {
-                **student._mapping,
+                **{column: value for column, value in student._mapping.items() if column != "total"},
                 "year": _calculate_year_label(student.batch, student.degree, student.register_number),
             }
             for student in students
         ],
-    }
+    })
 
 @router.get("/{user_id}")
 def read_user(
@@ -156,12 +157,9 @@ def read_user(
     current_user: User = Depends(get_current_user),
 ):
     require_self_access(current_user.id, user_id)
-    user = db.query(User).filter(User.id == user_id).first()
-    if user is None:
-        raise HTTPException(status_code=404, detail="User not found")
 
     log_security_event("authz.user_profile.read", actor_user_id=current_user.id, target_user_id=user_id)
-    return user_profile_payload(user, db)
+    return user_profile_payload(current_user, db)
 
 @router.put("/{user_id}")
 def update_user(

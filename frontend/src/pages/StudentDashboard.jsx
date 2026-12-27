@@ -16,6 +16,7 @@ import StudentDashboardEventCard from '../components/student-dashboard/StudentDa
 import StudentDashboardEventCardSkeleton from '../components/student-dashboard/StudentDashboardEventCardSkeleton';
 import { Reveal } from '../components/ui/reveal';
 import { fetchJsonWithRetry } from '../lib/fetchJsonWithRetry';
+import { FEED_URL, applyRsvpToFeed, fetchFresh, getCached, recordRsvp, setCached } from '../lib/pageCache';
 import { warmPosterCacheForEvents } from '../lib/utils';
 
 const FILTER_OPTIONS = [
@@ -32,23 +33,27 @@ const SORT_OPTIONS = [
   { value: 'popular', label: 'Most Popular' },
 ];
 
+const ACTIVITY_URL = '/api/rsvp/rsvps/me/activity';
+
 const StudentDashboard = () => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState('all');
   const [sortMode, setSortMode] = useState('recommended');
-  const [forYouEvents, setForYouEvents] = useState([]);
-  const [discoverEvents, setDiscoverEvents] = useState([]);
-  const [upcomingWeekCount, setUpcomingWeekCount] = useState(0);
-  const [registeredCount, setRegisteredCount] = useState(0);
-  const [loadingEvents, setLoadingEvents] = useState(true);
+  const [feed, setFeed] = useState(() => getCached(FEED_URL));
+  const [loadingEvents, setLoadingEvents] = useState(!feed);
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [pendingRsvpId, setPendingRsvpId] = useState(null);
-  const [activities, setActivities] = useState([]);
-  const [loadingActivities, setLoadingActivities] = useState(true);
+  const [activities, setActivities] = useState(() => getCached(ACTIVITY_URL) || []);
+  const [loadingActivities, setLoadingActivities] = useState(() => !getCached(ACTIVITY_URL));
   const [actionError, setActionError] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const forYouEvents = feed?.events || [];
+  const discoverEvents = forYouEvents.filter((event) => !event.is_from_followed_club);
+  const upcomingWeekCount = feed?.upcoming_week_count || 0;
+  const registeredCount = feed?.registered_count || 0;
 
   // Debounce the search box so it doesn't refetch on every keystroke; filter
   // chips and sort still refetch immediately since they're discrete clicks.
@@ -58,25 +63,24 @@ const StudentDashboard = () => {
   }, [searchQuery]);
 
   const fetchEvents = useCallback(async (signal) => {
-    if (!user?.id) return;
-    setLoadingEvents(true);
-    try {
-      const params = new URLSearchParams({ user_id: user.id, sort: sortMode });
-      if (debouncedSearchQuery.trim()) params.set('search', debouncedSearchQuery.trim());
-      if (activeFilter === 'TECH' || activeFilter === 'NON_TECH') params.set('tag', activeFilter);
-      if (activeFilter === 'paid') params.set('is_paid', 'true');
-      if (activeFilter === 'week') params.set('starts_within_days', '7');
+    const params = new URLSearchParams({ sort: sortMode });
+    if (debouncedSearchQuery.trim()) params.set('search', debouncedSearchQuery.trim());
+    if (activeFilter === 'TECH' || activeFilter === 'NON_TECH') params.set('tag', activeFilter);
+    if (activeFilter === 'paid') params.set('is_paid', 'true');
+    if (activeFilter === 'week') params.set('starts_within_days', '7');
+    const url = `/api/events/feed?${params.toString()}`;
 
-      const result = await fetchJsonWithRetry(`/api/events/feed?${params.toString()}`, { signal });
+    // Only the unfiltered first view is ever cached.
+    const cachedFeed = getCached(url);
+    if (cachedFeed) setFeed(cachedFeed);
+    setLoadingEvents(!cachedFeed);
+    try {
+      const result = await fetchFresh(() => fetchJsonWithRetry(url, { signal }));
       if (signal?.aborted) return;
       if (result?.ok) {
-        const { data } = result;
-        const recommendedEvents = data.events || [];
-        warmPosterCacheForEvents(recommendedEvents);
-        setForYouEvents(recommendedEvents);
-        setDiscoverEvents(recommendedEvents.filter((event) => !event.is_from_followed_club));
-        setUpcomingWeekCount(data.upcoming_week_count || 0);
-        setRegisteredCount(data.registered_count || 0);
+        warmPosterCacheForEvents(result.data.events);
+        setFeed(result.data);
+        if (url === FEED_URL) setCached(url, result.data);
       }
     } catch (err) {
       console.error('Error fetching events:', err);
@@ -84,14 +88,15 @@ const StudentDashboard = () => {
       // An aborted request was replaced by a newer one, which is still loading.
       if (!signal?.aborted) setLoadingEvents(false);
     }
-  }, [user, sortMode, activeFilter, debouncedSearchQuery]);
+  }, [sortMode, activeFilter, debouncedSearchQuery]);
 
   const fetchActivities = useCallback(async () => {
-    setLoadingActivities(true);
     try {
-      const res = await fetch('/api/rsvp/rsvps/me/activity');
+      const res = await fetch(ACTIVITY_URL);
       if (res.ok) {
-        setActivities(await res.json());
+        const data = await res.json();
+        setActivities(data);
+        setCached(ACTIVITY_URL, data);
       }
     } catch (err) {
       console.error('Error fetching activities:', err);
@@ -120,7 +125,14 @@ const StudentDashboard = () => {
       const method = isRegistered ? 'DELETE' : 'POST';
       const res = await fetch(`/api/rsvp/events/${eventId}/rsvp`, { method });
       if (res.ok) {
-        await fetchEvents();
+        recordRsvp(eventId, !isRegistered);
+        setFeed((previous) => {
+          const next = applyRsvpToFeed(previous, eventId, !isRegistered);
+          // The server sorts this view by the count that just changed.
+          return sortMode === 'popular'
+            ? { ...next, events: [...next.events].sort((a, b) => b.rsvp_count - a.rsvp_count) }
+            : next;
+        });
       } else {
         const data = await res.json();
         setActionError(data.detail || (isRegistered ? 'Failed to unregister.' : 'Already registered for this event.'));

@@ -48,7 +48,8 @@ def require_club_head(club_id: UUID, current_user: User, db: Session) -> Club:
 
 def require_club_admin_access(club_id: UUID, current_user: User, db: Session) -> Club:
     """Permissive: club head OR a member with delegated admin access."""
-    club = db.query(Club).filter(Club.id == club_id).first()
+    # get() reuses a club this request already loaded, e.g. joined to its event.
+    club = db.get(Club, club_id)
     if not club:
         raise HTTPException(status_code=404, detail="Club not found")
 

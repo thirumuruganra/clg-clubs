@@ -7,7 +7,6 @@ from typing import Iterable
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
-from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.core.security import verify_token
 
@@ -20,14 +19,14 @@ class RateLimitRule:
     methods: frozenset[str]
 
 
-class InMemoryRateLimitMiddleware(BaseHTTPMiddleware):
+class InMemoryRateLimitMiddleware:
     """Sliding-window rate limiter for targeted sensitive endpoints."""
 
     # ponytail: one process only. A second dyno or worker would count separately
     # and let through that many times more; move the counts to a shared store then.
 
     def __init__(self, app, rules: Iterable[RateLimitRule]) -> None:
-        super().__init__(app)
+        self.app = app
         self._rules = tuple(rules)
         self._events: dict[str, deque[float]] = defaultdict(deque)
 
@@ -67,19 +66,22 @@ class InMemoryRateLimitMiddleware(BaseHTTPMiddleware):
                 return rule
         return None
 
-    async def dispatch(self, request: Request, call_next):
-        rule = self._matching_rule(request.url.path, request.method)
+    async def __call__(self, scope, receive, send):
+        rule = self._matching_rule(scope["path"], scope["method"]) if scope["type"] == "http" else None
         if rule is None:
-            return await call_next(request)
+            await self.app(scope, receive, send)
+            return
 
-        key = f"{rule.path_prefix}:{self._resolve_client_key(request)}"
+        key = f"{rule.path_prefix}:{self._resolve_client_key(Request(scope))}"
         retry_after_seconds = self._seconds_to_wait(key, rule)
 
         if retry_after_seconds:
-            return JSONResponse(
+            response = JSONResponse(
                 status_code=429,
                 content={"detail": "Too many requests"},
                 headers={"Retry-After": str(retry_after_seconds)},
             )
+            await response(scope, receive, send)
+            return
 
-        return await call_next(request)
+        await self.app(scope, receive, send)

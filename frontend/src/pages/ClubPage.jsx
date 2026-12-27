@@ -10,18 +10,24 @@ import { EmptyState } from '../components/ui/empty-state';
 import { Skeleton } from '../components/ui/skeleton';
 import { Toast } from '../components/ui/toast';
 import { fetchJsonWithRetry } from '../lib/fetchJsonWithRetry';
+import { applyFollow, fetchFresh, getCached, recordFollow, setCached } from '../lib/pageCache';
 import { getClubIconUrl, getClubInitial, getInstagramUrl } from '../lib/utils';
 
 const RECENT_EVENTS = 6;
 
 const toNames = (text) => (text || '').split('\n').map((name) => name.trim()).filter(Boolean);
 
+const cachedResult = (url) => {
+  const data = getCached(url);
+  return data ? { ok: true, data } : null;
+};
+
 const ClubPage = () => {
   const { clubId } = useParams();
   const navigate = useNavigate();
   // Each is null while loading, then { ok, status, data }.
-  const [clubResult, setClubResult] = useState(null);
-  const [eventsResult, setEventsResult] = useState(null);
+  const [clubResult, setClubResult] = useState(() => cachedResult(`/api/clubs/${clubId}`));
+  const [eventsResult, setEventsResult] = useState(() => cachedResult(`/api/clubs/${clubId}/events`));
   const [attempt, setAttempt] = useState(0);
   const [followPending, setFollowPending] = useState(false);
   const [followError, setFollowError] = useState('');
@@ -33,8 +39,12 @@ const ClubPage = () => {
     const controller = new AbortController();
     const { signal } = controller;
     const load = async (path, setResult) => {
-      const result = await fetchJsonWithRetry(`/api/clubs/${clubId}${path}`, { signal });
-      if (!signal.aborted) setResult(result || { ok: false });
+      const url = `/api/clubs/${clubId}${path}`;
+      const result = await fetchFresh(() => fetchJsonWithRetry(url, { signal }));
+      if (signal.aborted) return;
+      if (result) setCached(url, result.ok ? result.data : undefined);
+      // No answer: keep what is already on screen.
+      setResult((previous) => result || previous || { ok: false });
     };
     void load('', setClubResult);
     void load('/events', setEventsResult);
@@ -59,10 +69,8 @@ const ClubPage = () => {
     try {
       const res = await fetch(`/api/follow/clubs/${clubId}/follow`, { method: follow ? 'POST' : 'DELETE' });
       if (!res.ok) throw new Error(`Status ${res.status}`);
-      setClubResult((previous) => ({
-        ...previous,
-        data: { ...previous.data, is_following: follow, follower_count: previous.data.follower_count + (follow ? 1 : -1) },
-      }));
+      recordFollow(club.id, follow);
+      setClubResult((previous) => ({ ...previous, data: applyFollow(previous.data, follow) }));
     } catch (err) {
       console.error(err);
       setFollowError(`Unable to ${follow ? 'follow' : 'unfollow'} this club right now.`);
