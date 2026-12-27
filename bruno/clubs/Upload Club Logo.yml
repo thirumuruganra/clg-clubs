@@ -1,0 +1,37 @@
+info:
+  name: Upload Club Logo
+  type: http
+  seq: 6
+  tags:
+    - clubs
+    - supabase
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/clubs/:club_id/logo"
+  params:
+    - name: club_id
+      value: "{{club_id}}"
+      type: path
+  body:
+    type: multipart-form
+    data:
+      - name: file
+        type: file
+        value: []
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Upload or replace a club logo in Supabase Storage under club_logos/club-<id>/.

@@ -1,0 +1,36 @@
+info:
+  name: Update Club
+  type: http
+  seq: 5
+  tags:
+    - clubs
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/clubs/:club_id"
+  params:
+    - name: club_id
+      value: "{{club_id}}"
+      type: path
+  body:
+    type: json
+    data: |-
+      {
+        "instagram_handle": "bruno_test"
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Update an existing club. Only the owning admin can update.

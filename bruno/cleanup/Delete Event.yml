@@ -1,0 +1,30 @@
+info:
+  name: Delete Event
+  type: http
+  seq: 1
+  tags:
+    - events
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/events/:event_id"
+  params:
+    - name: event_id
+      value: "{{event_id}}"
+      type: path
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Delete an event. Only the club admin who owns the event can delete it.

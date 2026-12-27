@@ -1,0 +1,37 @@
+info:
+  name: Update Event
+  type: http
+  seq: 6
+  tags:
+    - events
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/events/:event_id"
+  params:
+    - name: event_id
+      value: "{{event_id}}"
+      type: path
+  body:
+    type: json
+    data: |-
+      {
+        "title": "Bruno test event (edited)",
+        "end_time": "2030-01-01T13:00:00"
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Update an existing event. Only the club admin who owns the event can update it.

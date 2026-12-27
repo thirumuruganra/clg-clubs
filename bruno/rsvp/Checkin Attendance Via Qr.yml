@@ -1,0 +1,37 @@
+info:
+  name: Checkin Attendance Via Qr
+  type: http
+  seq: 6
+  tags:
+    - rsvp
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/rsvp/events/:event_id/attendance/checkin"
+  params:
+    - name: event_id
+      value: "{{event_id}}"
+      type: path
+  body:
+    type: json
+    data: |-
+      {
+        "qr_code": "{{qr_code}}",
+        "feedback": "Great event"
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Mark attendance by scanning an event QR. Auto-registers if RSVP doesn't exist.

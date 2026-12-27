@@ -1,0 +1,30 @@
+info:
+  name: Get Club Followers
+  type: http
+  seq: 2
+  tags:
+    - follow
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/follow/clubs/:club_id/followers"
+  params:
+    - name: club_id
+      value: "{{club_id}}"
+      type: path
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Get all followers for a club. Accessible by the owning CLUB_ADMIN or a delegated admin member.

@@ -1,0 +1,31 @@
+info:
+  name: Get Club Events
+  type: http
+  seq: 3
+  tags:
+    - clubs
+    - public
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/clubs/:club_id/events"
+  params:
+    - name: club_id
+      value: "{{any_club_id}}"
+      type: path
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Get all events for a specific club.

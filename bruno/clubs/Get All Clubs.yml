@@ -1,0 +1,36 @@
+info:
+  name: Get All Clubs
+  type: http
+  seq: 1
+  tags:
+    - clubs
+    - public
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/clubs/"
+  params:
+    - name: user_id
+      value: ""
+      type: query
+      disabled: true
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("any_club_id", res.body[0].id);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Get all clubs with follower count and follow status for current user.

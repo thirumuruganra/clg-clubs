@@ -1,0 +1,34 @@
+info:
+  name: Get Event Attendance Qr
+  type: http
+  seq: 15
+  tags:
+    - events
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/events/:event_id/attendance-qr"
+  params:
+    - name: event_id
+      value: "{{event_id}}"
+      type: path
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("qr_code", res.body.checkin_url.split("qr=")[1]);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Get attendance QR payload for an event (club admin owner only).

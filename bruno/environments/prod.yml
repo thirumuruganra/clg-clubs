@@ -1,0 +1,6 @@
+name: prod
+variables:
+  - name: baseUrl
+    value: https://wavc-9ffe659998c1.herokuapp.com
+  - secret: true
+    name: access_token

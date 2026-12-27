@@ -1,0 +1,68 @@
+info:
+  name: Get Event Feed
+  type: http
+  seq: 3
+  tags:
+    - events
+    - public
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/events/feed?type=recommended&sort=recommended"
+  params:
+    - name: type
+      value: recommended
+      type: query
+    - name: user_id
+      value: ""
+      type: query
+      disabled: true
+    - name: search
+      value: ""
+      type: query
+      disabled: true
+    - name: tag
+      value: ""
+      type: query
+      disabled: true
+    - name: is_paid
+      value: ""
+      type: query
+      disabled: true
+    - name: starts_within_days
+      value: "0"
+      type: query
+      disabled: true
+    - name: sort
+      value: recommended
+      type: query
+    - name: limit
+      value: "1"
+      type: query
+      disabled: true
+    - name: offset
+      value: "0"
+      type: query
+      disabled: true
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  Get event feed.
+  - type=following: events from clubs the user follows
+  - type=discover: events from clubs the user does NOT follow
+  - type=recommended: ranked mixed feed by user interests + recency
+  - sort (soonest/popular) is applied in SQL; the default "recommended"
+    sort keeps the current Python scoring pass, unchanged.

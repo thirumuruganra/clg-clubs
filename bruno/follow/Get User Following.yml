@@ -1,0 +1,30 @@
+info:
+  name: Get User Following
+  type: http
+  seq: 3
+  tags:
+    - follow
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/follow/users/:user_id/following"
+  params:
+    - name: user_id
+      value: "{{user_id}}"
+      type: path
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Get all clubs a user follows (self only).

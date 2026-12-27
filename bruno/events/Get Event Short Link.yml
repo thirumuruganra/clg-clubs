@@ -1,0 +1,30 @@
+info:
+  name: Get Event Short Link
+  type: http
+  seq: 7
+  tags:
+    - events
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/events/:event_id/short-link"
+  params:
+    - name: event_id
+      value: "{{event_id}}"
+      type: path
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Get (or lazily generate) a short share link for an event.

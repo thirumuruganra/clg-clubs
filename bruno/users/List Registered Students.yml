@@ -1,0 +1,49 @@
+info:
+  name: List Registered Students
+  type: http
+  seq: 1
+  tags:
+    - users
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/users/students?exclude_club_id={{club_id}}&limit=200"
+  params:
+    - name: q
+      value: ""
+      type: query
+      disabled: true
+    - name: department
+      value: ""
+      type: query
+      disabled: true
+    - name: year
+      value: ""
+      type: query
+      disabled: true
+    - name: exclude_club_id
+      value: "{{club_id}}"
+      type: query
+    - name: limit
+      value: "200"
+      type: query
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("student_id", res.body.students[0].id);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: List registered student users for member-add flow with search and filters.

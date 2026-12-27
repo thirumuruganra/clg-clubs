@@ -1,0 +1,30 @@
+info:
+  name: Get Club Members
+  type: http
+  seq: 7
+  tags:
+    - clubs
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/clubs/:club_id/members"
+  params:
+    - name: club_id
+      value: "{{club_id}}"
+      type: path
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Get all club members. Accessible by the owning CLUB_ADMIN or a delegated admin member.

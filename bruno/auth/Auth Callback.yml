@@ -1,0 +1,29 @@
+info:
+  name: Auth Callback
+  type: http
+  seq: 4
+  tags:
+    - auth
+    - google
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/auth/callback"
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "302"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  Handles the callback from Google OAuth2.
+  Sets a JWT cookie and redirects to frontend.

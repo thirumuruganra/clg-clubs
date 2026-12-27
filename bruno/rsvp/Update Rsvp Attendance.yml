@@ -1,0 +1,37 @@
+info:
+  name: Update Rsvp Attendance
+  type: http
+  seq: 3
+  tags:
+    - rsvp
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/rsvp/rsvps/:rsvp_id"
+  params:
+    - name: rsvp_id
+      value: "{{rsvp_id}}"
+      type: path
+  body:
+    type: json
+    data: |-
+      {
+        "attended": false,
+        "is_paid": true
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Update RSVP attendance status. Requires club admin access (head or delegated admin).

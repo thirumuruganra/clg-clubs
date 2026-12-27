@@ -1,0 +1,30 @@
+info:
+  name: Follow Club
+  type: http
+  seq: 1
+  tags:
+    - follow
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/follow/clubs/:club_id/follow"
+  params:
+    - name: club_id
+      value: "{{club_id}}"
+      type: path
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Follow a club. Requires authentication.

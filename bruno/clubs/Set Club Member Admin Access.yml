@@ -1,0 +1,39 @@
+info:
+  name: Set Club Member Admin Access
+  type: http
+  seq: 9
+  tags:
+    - clubs
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/clubs/:club_id/members/:user_id/admin-access"
+  params:
+    - name: club_id
+      value: "{{club_id}}"
+      type: path
+    - name: user_id
+      value: "{{student_id}}"
+      type: path
+  body:
+    type: json
+    data: |-
+      {
+        "is_delegated_admin": false
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Grant or revoke delegated admin access for a club member. Only the owning CLUB_ADMIN can access this.

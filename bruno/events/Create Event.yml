@@ -1,0 +1,44 @@
+info:
+  name: Create Event
+  type: http
+  seq: 1
+  tags:
+    - events
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/events/"
+  body:
+    type: json
+    data: |-
+      {
+        "club_id": "{{club_id}}",
+        "title": "Bruno test event",
+        "description": "Created by the Bruno collection.",
+        "location": "Main Hall",
+        "start_time": "2030-01-01T10:00:00",
+        "end_time": "2030-01-01T12:00:00",
+        "tag": "TECH",
+        "keywords": "test",
+        "collect_feedback": true
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("event_id", res.body.id);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: Create a new event. Only CLUB_ADMIN users who own the club can create events.
