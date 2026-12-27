@@ -7,6 +7,9 @@ on:
     - cron: "0 6 * * *"
   workflow_dispatch: {}
 
+permissions:
+  actions: write
+
 jobs:
   poll-bucket:
     runs-on: ubuntu-latest
@@ -37,3 +40,10 @@ jobs:
             echo "Supabase storage poll failed." >&2
             exit 1
           fi
+
+      # GitHub disables schedules in public repos after 60 days without repo activity; re-enabling is meant to reset that timer.
+      - name: Keep this workflow enabled
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow enable supabase-keepalive.yml --repo "${{ github.repository }}"
