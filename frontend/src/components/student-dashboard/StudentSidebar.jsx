@@ -4,13 +4,43 @@ import { useAuth } from '../../auth-context';
 import wavcIcon from '../../assets/WAVC-edit.png';
 import SidebarProfileFooter from '../layout/SidebarProfileFooter';
 import SideNavShell from '../layout/SideNavShell';
-import { getPersonInitial } from '../../lib/utils';
+import { cn, getPersonInitial } from '../../lib/utils';
 
 const sideNavItems = [
-  { label: 'Event', icon: 'event', path: '/student/calendar' },
   { label: 'Dashboard', icon: 'dashboard', path: '/student/dashboard' },
-  { label: 'Explore All Clubs', icon: 'groups', path: '/student/clubs' },
+  { label: 'Calendar', icon: 'event', path: '/student/calendar' },
+  { label: 'Clubs', icon: 'groups', path: '/student/clubs' },
 ];
+
+// The same pages as a bottom bar below lg. AppShell leaves room for it (data-tab-bar).
+const StudentTabBar = ({ pathname, onSelect }) => (
+  <nav
+    data-tab-bar
+    aria-label="Main pages"
+    className="glass-chrome fixed inset-x-0 bottom-0 z-30 flex h-[calc(4rem+env(safe-area-inset-bottom))] border-t pb-[env(safe-area-inset-bottom)] lg:hidden"
+  >
+    {sideNavItems.map((item) => {
+      const active = pathname.startsWith(item.path);
+      return (
+        <button
+          key={item.path}
+          type="button"
+          onClick={() => onSelect(item.path)}
+          aria-current={active ? 'page' : undefined}
+          className={cn(
+            'flex h-full flex-1 flex-col items-center justify-center gap-1 text-xs focus-visible:-outline-offset-4',
+            active ? 'font-bold text-primary' : 'font-medium text-text-secondary',
+          )}
+        >
+          <span className={cn('flex h-6 w-16 items-center justify-center rounded-full', active && 'bg-primary/15')}>
+            <span className="material-symbols-outlined icon-sm" aria-hidden="true">{item.icon}</span>
+          </span>
+          {item.label}
+        </button>
+      );
+    })}
+  </nav>
+);
 
 const StudentSidebar = ({ mobileMenuOpen, onClose, children }) => {
   const { user, logout } = useAuth();
@@ -64,16 +94,19 @@ const StudentSidebar = ({ mobileMenuOpen, onClose, children }) => {
   );
 
   return (
-    <SideNavShell
-      ariaLabel="Student navigation"
-      mobileMenuOpen={mobileMenuOpen}
-      navItems={mappedNavItems}
-      onNavSelect={(item) => handleNavigate(item.path)}
-      header={sidebarHeader}
-      headerClassName="flex h-20 items-center sm:py-4"
-      bodyContent={children}
-      footer={sidebarFooter}
-    />
+    <>
+      <SideNavShell
+        ariaLabel="Student navigation"
+        mobileMenuOpen={mobileMenuOpen}
+        navItems={mappedNavItems}
+        onNavSelect={(item) => handleNavigate(item.path)}
+        header={sidebarHeader}
+        headerClassName="flex h-20 items-center sm:py-4"
+        bodyContent={children}
+        footer={sidebarFooter}
+      />
+      <StudentTabBar pathname={location.pathname} onSelect={handleNavigate} />
+    </>
   );
 };
 

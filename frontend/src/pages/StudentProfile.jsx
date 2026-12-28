@@ -10,7 +10,9 @@ import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { SearchBar } from '../components/ui/search-bar';
 import { Select } from '../components/ui/select';
+import StudentDashboardActivityTracker from '../components/student-dashboard/StudentDashboardActivityTracker';
 import { getEffectiveAcademicYear } from '../lib/academicYear';
+import { fetchJson, getCached, setCached } from '../lib/pageCache';
 
 const PREDEFINED_INTERESTS = [
   'AI',
@@ -53,6 +55,7 @@ const DEGREE_OPTIONS = [
   'M.Tech',
 ];
 
+const ACTIVITY_URL = '/api/rsvp/rsvps/me/activity';
 const FIELD_ORDER = ['register_number', 'batch', 'department', 'degree', 'section', 'interests'];
 const SECTION_OPTIONS = ['A', 'B', 'C'];
 const DEGREES_WITHOUT_SECTIONS = ['M.Tech Integrated'];
@@ -133,6 +136,7 @@ const StudentProfile = () => {
   const [interestInput, setInterestInput] = useState('');
   const [fieldErrors, setFieldErrors] = useState(EMPTY_FIELD_ERRORS);
   const [saveError, setSaveError] = useState('');
+  const [activities, setActivities] = useState(() => getCached(ACTIVITY_URL)); // undefined while loading
   const fieldRefs = useRef({});
   const academicYear = getEffectiveAcademicYear();
   const minPassoutYear = academicYear;
@@ -159,6 +163,19 @@ const StudentProfile = () => {
       fetch('/api/clubs/').then(r => r.json()).then(setClubs).catch(() => {});
     }
   }, [user, loading, navigate]);
+
+  // Not during first setup: a new student has no history yet.
+  const showActivity = Boolean(user) && !isIncomplete;
+
+  useEffect(() => {
+    if (!showActivity) return;
+    fetchJson(ACTIVITY_URL)
+      .then((data) => {
+        if (data) setCached(ACTIVITY_URL, data);
+        setActivities((previous) => data || previous || []);
+      })
+      .catch(() => setActivities((previous) => previous || []));
+  }, [showActivity]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -394,7 +411,7 @@ const StudentProfile = () => {
                 )}
               </div>
               <div className="flex-1">
-                <h2 className="text-xl font-semibold mb-1">Student Profile Picture</h2>
+                <h2 className="text-xl font-semibold mb-1">Profile picture</h2>
                 <p className="type-body text-text-secondary dark:text-text-dark-secondary">
                   Your Google profile picture is used automatically. It updates when your Google account photo changes.
                 </p>
@@ -553,13 +570,13 @@ const StudentProfile = () => {
                 {followedClubs.map(club => (
                   <span
                     key={club.id}
-                    className="inline-flex h-8 items-center gap-1 pl-3 rounded-full text-sm font-semibold border border-primary/25 bg-primary/12 text-primary transition-colors"
+                    className="inline-flex h-11 items-center gap-1 pl-3 rounded-full text-sm font-semibold border border-primary/25 bg-primary/12 text-primary transition-colors sm:h-8"
                   >
                     <span>{club.name}</span>
                     <button
                       type="button"
                       onClick={() => handleUnfollowClub(club.id)}
-                      className="-mr-px flex size-8 shrink-0 items-center justify-center rounded-full hover:bg-red-500/20 hover:text-danger transition-colors"
+                      className="-mr-px flex size-11 sm:size-8 shrink-0 items-center justify-center rounded-full hover:bg-red-500/20 hover:text-danger transition-colors"
                       aria-label={`Unfollow ${club.name}`}
                     >
                       <span className="material-symbols-outlined icon-xs">close</span>
@@ -665,7 +682,7 @@ const StudentProfile = () => {
                       type="button"
                       aria-pressed={selected}
                       onClick={() => (selected ? handleRemoveInterest(interest) : addInterest(interest))}
-                      className={`h-8 px-3 rounded-full text-sm font-semibold border transition-colors ${selected
+                      className={`h-11 min-w-11 sm:h-8 px-3 rounded-full text-sm font-semibold border transition-colors ${selected
                         ? 'bg-primary/15 text-primary border-primary/40'
                         : 'bg-white dark:bg-[#1a2632] text-text-primary dark:text-white border-border-subtle dark:border-border-strong hover:border-primary/40'
                         }`}
@@ -706,13 +723,13 @@ const StudentProfile = () => {
                 {formData.interests.map((interest) => (
                   <span
                     key={interest}
-                    className="inline-flex h-8 items-center gap-1 pl-3 rounded-full text-sm font-semibold border border-primary/25 bg-primary/12 text-primary"
+                    className="inline-flex h-11 items-center gap-1 pl-3 rounded-full text-sm font-semibold border border-primary/25 bg-primary/12 text-primary sm:h-8"
                   >
                     <span>{interest}</span>
                     <button
                       type="button"
                       onClick={() => handleRemoveInterest(interest)}
-                      className="-mr-px flex size-8 shrink-0 items-center justify-center rounded-full hover:bg-red-500/20 hover:text-danger transition-colors"
+                      className="-mr-px flex size-11 sm:size-8 shrink-0 items-center justify-center rounded-full hover:bg-red-500/20 hover:text-danger transition-colors"
                       aria-label={`Remove ${interest}`}
                     >
                       <span className="material-symbols-outlined icon-xs">close</span>
@@ -737,6 +754,14 @@ const StudentProfile = () => {
               </Button>
             </div>
           </form>
+
+        {showActivity ? (
+          <StudentDashboardActivityTracker
+            loadingActivities={!activities}
+            activities={activities || []}
+            onBrowseEvents={() => navigate('/student/calendar')}
+          />
+        ) : null}
         </div>
     </div>
   );

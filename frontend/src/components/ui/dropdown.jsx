@@ -43,6 +43,8 @@ export function Dropdown({
 
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
+        // Close the menu only, not the modal around it.
+        event.preventDefault();
         setOpen(false);
       }
     };

@@ -162,7 +162,7 @@ app.add_middleware(
         RateLimitRule(path_prefix="/api/follow/users/", limit=80, window_seconds=60, methods=frozenset({"GET"})),
         RateLimitRule(path_prefix="/api/rsvp/events/", limit=100, window_seconds=60, methods=frozenset({"GET", "DELETE"})),
         RateLimitRule(path_prefix="/api/rsvp/events/", limit=60, window_seconds=60, methods=frozenset({"POST"})),
-        RateLimitRule(path_prefix="/api/rsvp/rsvps/", limit=30, window_seconds=60, methods=frozenset({"PATCH"})),
+        RateLimitRule(path_prefix="/api/rsvp/rsvps/", limit=120, window_seconds=60, methods=frozenset({"PATCH"})),
         # Club/event mutation + file-upload endpoints were previously unlimited,
         # allowing an authenticated account to hammer Supabase Storage or spam
         # event/club creation with no throttle.
@@ -225,7 +225,7 @@ PAGE_PRELOADS = {
     "/": (["LandingPage"], []),
     "/login": (["Login"], [ME]),
     "/event": (["EventRedirect"], [ME]),
-    "/student/dashboard": (["StudentDashboard"], [ME, "/api/events/feed?sort=recommended", "/api/rsvp/rsvps/me/activity"]),
+    "/student/dashboard": (["StudentDashboard"], [ME, "/api/events/feed?sort=recommended", "/api/clubs/"]),
     "/student/profile": (["StudentProfile"], [ME]),
     "/student/calendar": (["StudentCalendar"], [ME, "/api/events/all", "/api/clubs/"]),
     "/student/clubs": (["StudentClubs"], [ME, "/api/clubs/"]),

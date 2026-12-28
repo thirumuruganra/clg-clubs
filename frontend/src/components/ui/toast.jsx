@@ -8,11 +8,12 @@ const tones = {
   error: 'border-danger/30 bg-danger/10 text-danger',
 };
 
-export function Toast({ tone = 'neutral', title, description, className }) {
+export function Toast({ tone = 'neutral', title, description, className, role = 'status', children }) {
   return (
-    <div role="status" aria-live="polite" className={cn('w-full rounded-xl border px-4 py-3 shadow-soft-md', tones[tone], className)}>
+    <div role={role} aria-live={role === 'alert' ? 'assertive' : 'polite'} className={cn('w-full rounded-xl border px-4 py-3 shadow-soft-md', tones[tone], className)}>
       {title ? <p className="text-sm font-semibold">{title}</p> : null}
       {description ? <p className="mt-1 text-xs text-pretty">{description}</p> : null}
+      {children}
     </div>
   );
 }

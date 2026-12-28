@@ -17,11 +17,11 @@ export function EventDetailPanel({
 }) {
   return (
     <div className="flex flex-col md:aspect-2/1 md:flex-row">
-      <div className="relative aspect-4/5 w-full overflow-hidden bg-[#0f1720] md:h-full md:w-2/5 md:shrink-0">
+      <div className={`relative w-full overflow-hidden bg-[#0f1720] md:aspect-4/5 md:h-full md:w-2/5 md:shrink-0 ${event.image_url ? 'aspect-4/5' : 'h-40'}`}>
         {event.image_url ? (
           <img src={event.image_url} alt={event.title} loading="lazy" decoding="async" className="h-full w-full object-contain" />
         ) : (
-          <EventPosterFallback title={event.title} />
+          <EventPosterFallback title={event.title} clubId={event.club_id} clubName={event.club_name} />
         )}
       </div>
 
@@ -41,7 +41,7 @@ export function EventDetailPanel({
             </p>
             <h2 className="mt-1 text-2xl font-bold text-text-primary">{event.title}</h2>
           </div>
-          <IconButton ariaLabel="Close event details" variant="soft" size="sm" onClick={onClose} className="shrink-0">
+          <IconButton ariaLabel="Close event details" variant="soft" size="sm" onClick={onClose} className="size-11 shrink-0 lg:size-10">
             <span className="material-symbols-outlined icon-sm" aria-hidden="true">close</span>
           </IconButton>
         </div>

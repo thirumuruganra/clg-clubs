@@ -47,6 +47,14 @@ export const parseApiDateTime = (rawValue) => {
   return Number.isNaN(fallback.getTime()) ? null : fallback;
 };
 
+// Times for an event created from a calendar day: 10 to 11, or from the next full hour if 10 has passed today.
+export const defaultEventTimes = (day, now = new Date()) => {
+  const start = new Date(day);
+  start.setHours(10, 0, 0, 0);
+  if (start.toDateString() === now.toDateString() && start <= now) start.setHours(now.getHours() + 1);
+  return { start_time: start, end_time: new Date(start.getTime() + 60 * 60 * 1000) };
+};
+
 export const getEventFormError = (form) => {
   if (!form.start_time || !form.end_time) return 'Please choose both start and end date/time.';
   if (form.end_time <= form.start_time) return 'End time must be after start time.';

@@ -20,8 +20,8 @@ const StudentDashboardActivityTracker = ({ loadingActivities, activities, onBrow
   return (
     <section className="mt-8 lg:mt-12 enter-rise enter-delay-3">
       <div className="pb-4">
-        <h2 className="section-title">Student Activity Tracker</h2>
-        <p className="mt-1 text-sm text-text-secondary dark:text-text-dark-secondary">Events you attended, organized or volunteered at.</p>
+        <h2 className="section-title">Activity</h2>
+        <p className="mt-1 text-sm text-text-secondary">Events you attended, organized or volunteered at.</p>
       </div>
       <div>
         {loadingActivities ? (
@@ -34,8 +34,8 @@ const StudentDashboardActivityTracker = ({ loadingActivities, activities, onBrow
           <EmptyState
             icon="timeline"
             title="No attended events yet"
-            description="Participate in events to build activity history and points."
-            actionLabel="Browse Events"
+            description="Events you go to show up here."
+            actionLabel="Browse events"
             onAction={onBrowseEvents}
           />
         ) : (
@@ -47,7 +47,7 @@ const StudentDashboardActivityTracker = ({ loadingActivities, activities, onBrow
                   onClick={() => setRoleFilter(role)}
                   variant={roleFilter === role ? 'primary' : 'secondary'}
                   size="sm"
-                  className="h-8 rounded-full px-3 text-xs font-semibold"
+                  className="h-11 px-3 text-xs font-semibold sm:h-8"
                   aria-pressed={roleFilter === role}
                 >
                   {ROLES[role]?.label || 'All'} ({byRole(role).length})
@@ -59,59 +59,25 @@ const StudentDashboardActivityTracker = ({ loadingActivities, activities, onBrow
               <p className="py-6 text-sm text-text-secondary dark:text-text-dark-secondary">No events with this role yet.</p>
             ) : (
               <>
-                <div className="space-y-2 md:hidden">
+                <ul className="bento-card divide-y divide-border-subtle p-0">
                   {visibleActivities.map((activity, index) => {
                     const startDate = new Date(activity.start_time);
-                    const endDate = new Date(activity.end_time);
                     const dateText = startDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-                    const timeText = `${startDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })} - ${endDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+                    const timeText = [startDate, new Date(activity.end_time)]
+                      .map((date) => date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }))
+                      .join(' - ');
                     return (
-                      <article key={`${activity.event_name}-${index}`} className="rounded-xl border border-border-subtle bg-surface-panel p-4 shadow-soft-sm dark:border-border-strong dark:bg-surface-elevated">
+                      <li key={`${activity.event_name}-${index}`} className="p-4 text-xs text-text-secondary">
                         <div className="flex items-start justify-between gap-2">
-                          <h3 className="min-w-0 wrap-break-word text-sm font-bold text-text-primary dark:text-white">{activity.event_name}</h3>
+                          <h3 className="min-w-0 wrap-anywhere text-sm text-text-primary">{activity.event_name}</h3>
                           <RoleBadge role={activity.role} />
                         </div>
-                        <p className="mt-1 text-xs text-text-secondary dark:text-text-dark-secondary">{activity.club_name}</p>
-                        <p className="mt-2 text-xs text-text-secondary dark:text-text-dark-secondary">{dateText}</p>
-                        <p className="text-xs text-text-secondary dark:text-text-dark-secondary">{timeText}</p>
-                      </article>
+                        <p className="mt-1 font-semibold">{activity.club_name}</p>
+                        <p>{dateText} · {timeText}</p>
+                      </li>
                     );
                   })}
-                </div>
-
-                <div className="hidden overflow-x-auto rounded-xl border border-border-subtle bg-surface-panel shadow-soft-sm dark:border-border-strong dark:bg-surface-elevated md:block">
-                  <table className="w-full min-w-160 text-left text-sm text-text-primary dark:text-white">
-                    <thead className="bg-surface-muted text-xs uppercase tracking-label text-text-secondary dark:text-text-dark-secondary">
-                      <tr>
-                        <th className="whitespace-nowrap px-4 py-3 md:px-6">Event Name</th>
-                        <th className="whitespace-nowrap px-4 py-3 md:px-6">Club Name</th>
-                        <th className="whitespace-nowrap px-4 py-3 md:px-6">Role</th>
-                        <th className="whitespace-nowrap px-4 py-3 md:px-6">Date</th>
-                        <th className="whitespace-nowrap px-4 py-3 md:px-6">Start Time</th>
-                        <th className="whitespace-nowrap px-4 py-3 md:px-6">End Time</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border-subtle border-t border-border-subtle dark:divide-border-strong dark:border-border-strong">
-                      {visibleActivities.map((activity, index) => {
-                        const startDate = new Date(activity.start_time);
-                        const endDate = new Date(activity.end_time);
-                        const dateText = startDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-                        const startText = startDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-                        const endText = endDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-                        return (
-                          <tr key={`${activity.event_name}-${index}`} className="transition-colors hover:bg-surface-muted dark:hover:bg-surface-panel">
-                            <td className="px-3 py-4 font-medium md:px-6">{activity.event_name}</td>
-                            <td className="px-4 py-4 md:px-6">{activity.club_name}</td>
-                            <td className="px-4 py-4 md:px-6"><RoleBadge role={activity.role} /></td>
-                            <td className="whitespace-nowrap px-4 py-4 md:px-6">{dateText}</td>
-                            <td className="px-4 py-4 md:px-6">{startText}</td>
-                            <td className="px-4 py-4 md:px-6">{endText}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                </ul>
               </>
             )}
           </>

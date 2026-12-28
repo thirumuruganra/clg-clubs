@@ -1,5 +1,13 @@
-import React from 'react';
+import React, { useSyncExternalStore } from 'react';
 import { cn } from '../../lib/utils';
+
+const WIDE_QUERY = '(min-width: 64rem)'; // Tailwind's lg
+const watchWidth = (onChange) => {
+  const query = window.matchMedia(WIDE_QUERY);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+};
+const isWideScreen = () => window.matchMedia(WIDE_QUERY).matches;
 
 export default function SideNavShell({
   ariaLabel,
@@ -15,12 +23,16 @@ export default function SideNavShell({
   mobileOnly = false,
 }) {
   const navClassName = 'p-4 space-y-1';
+  const isWide = useSyncExternalStore(watchWidth, isWideScreen);
+  // A closed drawer is only moved off screen, so take it out of the Tab order too.
+  const hidden = !mobileMenuOpen && (mobileOnly || !isWide);
 
   return (
     <>
       {showDesktopSpacer ? <div className={cn('hidden lg:block shrink-0', widthClass)} aria-hidden="true" /> : null}
       <aside
         aria-label={ariaLabel}
+        inert={hidden}
         className={cn(
           'glass-chrome fixed inset-y-0 left-0 z-1000 isolate h-dvh max-h-dvh transform border-r flex flex-col overflow-hidden transition-transform duration-300 ease-in-out',
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full',

@@ -19,7 +19,7 @@ const StudentDashboardDiscoverItem = ({ event, onMoreInfo }) => {
             className="h-full w-full object-cover"
           />
         ) : (
-          <EventPosterFallback title={event.title} size="compact" />
+          <EventPosterFallback title={event.title} clubId={event.club_id} clubName={event.club_name} size="compact" />
         )}
       </div>
       <div className="flex w-full flex-col justify-between gap-2 p-4 sm:w-2/3 sm:p-6">
