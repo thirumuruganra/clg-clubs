@@ -17,7 +17,7 @@ const StudentTabBar = ({ pathname, onSelect }) => (
   <nav
     data-tab-bar
     aria-label="Main pages"
-    className="glass-chrome fixed inset-x-0 bottom-0 z-30 flex h-[calc(4rem+env(safe-area-inset-bottom))] border-t pb-[env(safe-area-inset-bottom)] lg:hidden"
+    className="glass-chrome fixed inset-x-(--shell-gap) bottom-[calc(var(--shell-gap)+env(safe-area-inset-bottom))] z-30 flex h-16 overflow-hidden rounded-full border lg:hidden"
   >
     {sideNavItems.map((item) => {
       const active = pathname.startsWith(item.path);
@@ -101,7 +101,7 @@ const StudentSidebar = ({ mobileMenuOpen, onClose, children }) => {
         navItems={mappedNavItems}
         onNavSelect={(item) => handleNavigate(item.path)}
         header={sidebarHeader}
-        headerClassName="flex h-20 items-center sm:py-4"
+        headerClassName="flex h-16 items-center px-5 py-2 sm:px-5 sm:py-2"
         bodyContent={children}
         footer={sidebarFooter}
       />

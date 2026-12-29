@@ -222,9 +222,9 @@ const RosterSection = ({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* A full-width band. The negative top matches the page padding, so it sticks to the very top. */}
-      <div className="sticky -top-4 z-20 -mx-4 flex flex-col gap-2 border-b border-border-subtle bg-surface-canvas px-4 py-2 sm:-top-6 sm:-mx-6 sm:px-6 md:flex-row md:items-center md:justify-between md:gap-4 lg:-top-8 lg:-mx-8 lg:px-8">
-        <p className="shrink-0 text-base tabular-nums" aria-live="polite">
+      {/* A floating bar. The negative top cancels the page padding, so it sticks to the top (lg: below the shell gap, where rows fade out). */}
+      <div className="sticky -top-4 z-20 -mx-2 flex flex-col gap-2 rounded-3xl border border-border-subtle bg-surface-canvas p-2 shadow-soft-sm before:absolute before:inset-x-0 before:bottom-full before:h-3 before:bg-linear-to-b before:from-surface-canvas before:to-transparent max-lg:before:hidden sm:-top-6 md:flex-row md:items-center md:justify-between md:gap-4 lg:-top-5">
+        <p className="shrink-0 px-3 text-base tabular-nums" aria-live="polite">
           <strong className="font-display text-2xl">{tickedCount}</strong> of {rsvps.length} {payments ? 'paid' : 'present'}
         </p>
         <SearchBar value={query} onChange={setQuery} placeholder="Search name or register number" className="md:max-w-sm" />

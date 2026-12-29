@@ -24,7 +24,7 @@ const LandingPage = () => {
         <div className="atmosphere-grid"></div>
       </div>
 
-      <header className="glass-chrome sticky top-0 z-50 flex items-center justify-between border-b px-4 py-4 sm:px-6 lg:px-8">
+      <header className="shell-bar glass-chrome sticky top-(--shell-gap) z-50 justify-between px-3">
         <div className="flex items-center gap-2 text-text-primary sm:gap-4">
           <div className="size-10 overflow-hidden rounded-xl bg-primary/18 p-2 shadow-soft-sm">
             <img src={wavcIcon} alt="WAVC Logo" className="h-full w-full object-contain" />
@@ -47,7 +47,7 @@ const LandingPage = () => {
           </nav>
           <button
             onClick={() => window.location.href = '/login'}
-            className="interactive-press flex h-10 min-w-20 cursor-pointer items-center justify-center overflow-hidden rounded-xl bg-primary px-4 text-sm font-bold text-white shadow-soft-md hover:shadow-soft-lg"
+            className="interactive-press flex h-10 min-w-20 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-primary px-4 text-sm font-bold text-white shadow-soft-md hover:shadow-soft-lg"
           >
             <span className="truncate">Login</span>
           </button>
@@ -55,7 +55,7 @@ const LandingPage = () => {
       </header>
 
       <main className="relative z-10 grow flex flex-col">
-        <section className="relative -mt-[73px] flex min-h-[min(100svh,52rem)] flex-col justify-end px-4 pb-12 pt-[73px] sm:px-6 md:pb-24 lg:px-8">
+        <section className="relative -mt-(--shell-bar) flex min-h-[min(100svh,52rem)] flex-col justify-end px-4 pb-12 pt-(--shell-bar) sm:px-6 md:pb-24 lg:px-8">
           <CampusPhoto alt="Tree-lined campus road" />
           <div className="layout-content-container relative mx-auto w-full max-w-240 pt-8">
             <Reveal className="max-w-160" distance={20}>

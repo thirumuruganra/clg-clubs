@@ -585,7 +585,7 @@ const ClubsDashboard = () => {
           <div className="atmosphere-grid"></div>
         </div>
 
-        <header className="glass-chrome relative z-30 flex h-20 shrink-0 items-center gap-2 border-b px-4 sm:px-6 lg:hidden">
+        <header className="shell-bar glass-chrome relative z-30 gap-2 lg:hidden">
           <IconButton ariaLabel="Open sidebar" className="text-text-primary" onClick={() => setMobileMenuOpen(true)}>
             <span className="material-symbols-outlined" aria-hidden="true">menu</span>
           </IconButton>

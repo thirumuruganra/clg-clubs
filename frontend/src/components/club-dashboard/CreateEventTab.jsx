@@ -21,7 +21,7 @@ const CreateEventTab = ({
 }) => {
   return (
     <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
-      <div className="dashboard-hero hero-bleed hero-bleed-tab mb-8 py-6 sm:py-8 lg:mb-12">
+      <div className="dashboard-hero hero-panel hero-panel-tab mb-8 py-6 sm:py-8 lg:mb-12">
         <div className="enter-rise-settle relative z-10 mx-auto max-w-4xl">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>

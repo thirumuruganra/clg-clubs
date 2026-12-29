@@ -44,7 +44,7 @@ export default function AppTopBar({
 
   return (
     <>
-      <header className="glass-chrome sticky top-0 z-30 flex h-20 shrink-0 items-center justify-between border-b px-4 sm:px-6 lg:px-8">
+      <header className="shell-bar glass-chrome sticky top-(--shell-gap) z-30 justify-between">
         <div className="flex min-w-0 items-center gap-2">
           <IconButton ariaLabel="Open sidebar" className="text-text-primary lg:hidden" onClick={onOpenMenu}>
             <span className="material-symbols-outlined" aria-hidden="true">menu</span>
@@ -89,7 +89,7 @@ export default function AppTopBar({
             onClick={() => setMobileSearchOpen(false)}
             aria-label="Close search panel"
           />
-          <div className="glass-chrome relative border-b p-4 sm:px-6">
+          <div className="shell-bar glass-chrome relative">
             <SearchBar
               inputRef={mobileSearchInputRef}
               id={mobileSearchId}
@@ -97,7 +97,7 @@ export default function AppTopBar({
               onChange={onSearchChange}
               onKeyDown={(event) => onSearchKeyDown(event, true)}
               placeholder={searchPlaceholder}
-              className="rounded-xl [&_button]:size-11"
+              className="[&_button]:size-11"
             />
           </div>
         </div>

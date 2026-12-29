@@ -143,7 +143,7 @@ const ClubsCalendarTab = ({
 
   return (
     <div className="flex flex-col h-full">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-4 py-4 sm:px-6 md:h-20 md:flex-nowrap lg:px-8">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-4 pt-4 sm:px-6 md:shell-bar md:flex-nowrap md:border-border-subtle md:bg-surface-panel md:pt-0">
         <h1 className="truncate text-balance text-xl font-semibold text-text-primary">{monthName}</h1>
 
         {/* On phones the search goes on its own row, below the month buttons. */}
@@ -182,7 +182,7 @@ const ClubsCalendarTab = ({
             ))}
           </div>
 
-          <div className="grid flex-1 grid-cols-7 border-l border-t border-border-subtle">
+          <div className="calendar-grid grid flex-1 grid-cols-7">
             {calendarDays.map((dayItem, index) => {
               const dayEvents = dayItem.current ? (eventsByDate[dayItem.day] || []) : [];
               const DayNumber = dayItem.current ? 'button' : 'div';

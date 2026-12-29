@@ -136,6 +136,11 @@
 
 :root {
   color-scheme: light;
+  /* The sidebar and the bars float: this far from the screen edges and from each other. */
+  --shell-gap: 0.5rem;
+  --shell-radius: 2rem;
+  /* A 4rem bar and the gap above it. */
+  --shell-bar: calc(var(--shell-gap) + 4rem);
   /* Top light catching the edge: the same material at every level. */
   --edge-highlight: inset 0 1px 0 color-mix(in oklab, white 80%, transparent);
   --glass-edge: color-mix(in oklab, var(--color-border-subtle) 80%, transparent);
@@ -148,6 +153,12 @@
   --glass-tile-blur: blur(12px);
   --ambient-cool: 12%;
   --ambient-warm: 7%;
+}
+
+@media (width >= 64rem) {
+  :root {
+    --shell-gap: 0.75rem;
+  }
 }
 
 .dark {
@@ -199,6 +210,38 @@
     --glass-chrome-fill: var(--color-surface-panel);
     --glass-overlay-fill: var(--glass-overlay-solid);
     --glass-tile-fill: oklch(0.2 0.04 252);
+  }
+}
+
+/* A page's top bar. 2rem corners on 4rem: the 3rem search and buttons inside follow the same curve. */
+@utility shell-bar {
+  align-items: center;
+  border-width: 1px;
+  border-radius: var(--shell-radius);
+  display: flex;
+  flex-shrink: 0;
+  height: 4rem;
+  margin: var(--shell-gap) var(--shell-gap) 0;
+  padding-inline: 0.5rem;
+
+  @media (width >= 64rem) {
+    padding-inline: 1.25rem 0.5rem;
+  }
+}
+
+/* Month grid with round corners: the frame draws the outer line, the cells only the lines between them.
+   clip, not hidden: hidden would let the rows shrink below their content. */
+@utility calendar-grid {
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
+  overflow: clip;
+
+  > :nth-child(7n) {
+    border-right-width: 0;
+  }
+
+  > :nth-last-child(-n + 7) {
+    border-bottom-width: 0;
   }
 }
 
@@ -496,6 +539,20 @@
     box-shadow: var(--edge-highlight);
   }
 
+  /* Behind a sticky top bar. Comes in with the scroll, so a page at rest keeps its light; without scroll timelines there is no fade. */
+  .shell-fade {
+    background: linear-gradient(to bottom, var(--color-surface-canvas), transparent);
+    height: var(--shell-bar);
+    mask-image: linear-gradient(to right, transparent, black var(--shell-gap), black calc(100% - var(--shell-gap)), transparent);
+    opacity: 0;
+
+    @supports (animation-timeline: scroll()) {
+      animation: shell-fade-in linear both;
+      animation-range: 0 4rem;
+      animation-timeline: scroll();
+    }
+  }
+
   /* Glass means "this floats above something". After the card classes, so it wins on a card. */
   .glass-chrome {
     background-color: var(--glass-chrome-fill);
@@ -563,44 +620,13 @@
     position: absolute;
   }
 
-  .hero-bleed {
-    border-radius: 0;
-    border-width: 0 0 1px;
-    box-shadow: none;
-    /* Lets the light below show. Without corners there is nothing to clip. */
-    overflow: visible;
-  }
-
-  /* The hero's light spills onto the page, so it fades in instead of stopping at the edge. Behind the content. */
-  .hero-bleed::before {
-    background-image:
-      radial-gradient(
-        55% 100% at 8% 0%,
-        color-mix(in oklab, var(--color-primary) 11%, transparent),
-        color-mix(in oklab, var(--color-primary) 5%, transparent) 45%,
-        transparent
-      ),
-      radial-gradient(
-        45% 100% at 92% 0%,
-        color-mix(in oklab, var(--color-accent) 8%, transparent),
-        color-mix(in oklab, var(--color-accent) 4%, transparent) 45%,
-        transparent
-      );
-    content: "";
-    height: 10rem;
-    inset-inline: 0;
-    pointer-events: none;
-    position: absolute;
-    top: calc(100% + 1px);
-    z-index: -1;
-  }
-
-  /* Cancels a club tab's p-4 sm:p-6 lg:p-8: the hero meets the edges, its text still lines up with the content below. */
-  .hero-bleed-tab {
+  /* The hero is a rounded panel with the same gap to the edges as the bars. Its text still lines up with the
+     content below from sm up; on phones it keeps 1rem from the round corners. */
+  .hero-panel {
     --page-pad: 1rem;
-    margin-top: calc(-1 * var(--page-pad));
-    margin-inline: calc(-1 * var(--page-pad));
-    padding-inline: var(--page-pad);
+    border-radius: var(--shell-radius);
+    margin: var(--shell-gap) var(--shell-gap) 0;
+    padding-inline: max(1rem, calc(var(--page-pad) - var(--shell-gap)));
 
     @media (width >= 40rem) {
       --page-pad: 1.5rem;
@@ -609,6 +635,11 @@
     @media (width >= 64rem) {
       --page-pad: 2rem;
     }
+  }
+
+  /* Inside a club tab's p-4 sm:p-6 lg:p-8, which it cancels. */
+  .hero-panel-tab {
+    margin: calc(var(--shell-gap) - var(--page-pad)) calc(var(--shell-gap) - var(--page-pad)) 0;
   }
 
   /* Over the campus photo, in both themes: heavy where text sits (left and bottom), light on sky, trees and path. */
@@ -705,6 +736,12 @@
   .reveal-block.is-visible {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes shell-fade-in {
+  to {
+    opacity: 1;
   }
 }
 

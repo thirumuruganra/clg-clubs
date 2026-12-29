@@ -96,7 +96,7 @@ const ClubDashboardSidebar = ({
         setMobileMenuOpen(false);
       }}
       header={sidebarHeader}
-      headerClassName="sm:p-4"
+      headerClassName="p-3 sm:p-3"
       bodyContent={sidebarBody}
       footer={sidebarFooter}
       mobileOnly={false}

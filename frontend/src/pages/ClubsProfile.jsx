@@ -159,7 +159,7 @@ const ClubsProfile = () => {
 
   return (
     <div className="ambient-light min-h-dvh font-body text-slate-900 dark:text-white">
-      <header className="flex h-20 items-center justify-between px-4 sm:px-6 lg:px-8 border-b border-border-subtle dark:border-border-strong">
+      <header className="shell-bar glass-chrome justify-between max-lg:pl-4">
         <div className="flex items-center gap-3">
           <div className="size-8"><img src={wavcIcon} alt="WAVC" className="w-full h-full object-contain" /></div>
           <span className="text-xl font-bold">WAVC</span>
