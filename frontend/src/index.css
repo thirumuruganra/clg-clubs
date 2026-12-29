@@ -26,7 +26,7 @@
 
   --color-text-primary: oklch(0.238 0.03 252);
   --color-text-secondary: oklch(0.495 0.03 247);
-  --color-text-tertiary: oklch(0.53 0.03 247);
+  --color-text-tertiary: oklch(0.52 0.03 247);
   --color-text-inverse: oklch(0.99 0.003 247);
   --color-text-dark-secondary: oklch(0.79 0.045 246);
 
@@ -136,6 +136,11 @@
 
 :root {
   color-scheme: light;
+  /* The sidebar and the bars float: this far from the screen edges and from each other. */
+  --shell-gap: 0.5rem;
+  --shell-radius: 2rem;
+  /* A 4rem bar and the gap above it. */
+  --shell-bar: calc(var(--shell-gap) + 4rem);
   /* Top light catching the edge: the same material at every level. */
   --edge-highlight: inset 0 1px 0 color-mix(in oklab, white 80%, transparent);
   --glass-edge: color-mix(in oklab, var(--color-border-subtle) 80%, transparent);
@@ -146,8 +151,19 @@
   --glass-chrome-blur: blur(20px) saturate(150%);
   --glass-overlay-blur: blur(28px) saturate(150%);
   --glass-tile-blur: blur(12px);
+  /* The top bar and the hovering sidebar: they show more of what is behind them. */
+  --glass-float-bar: color-mix(in oklab, var(--color-surface-panel) 62%, transparent);
+  --glass-float-panel: color-mix(in oklab, var(--color-surface-panel) 78%, transparent);
+  --glass-float-blur: blur(24px) saturate(180%);
+  --glass-float-rim: inset 0 1px 0 white, inset 0 0 0 1px color-mix(in oklab, white 45%, transparent);
   --ambient-cool: 12%;
   --ambient-warm: 7%;
+}
+
+@media (width >= 64rem) {
+  :root {
+    --shell-gap: 0.75rem;
+  }
 }
 
 .dark {
@@ -176,6 +192,9 @@
   --glass-chrome-fill: color-mix(in oklab, var(--color-surface-panel) 72%, transparent);
   --glass-overlay-solid: var(--color-surface-elevated);
   --glass-overlay-fill: color-mix(in oklab, var(--glass-overlay-solid) 92%, transparent);
+  --glass-float-bar: color-mix(in oklab, var(--color-surface-panel) 50%, transparent);
+  --glass-float-panel: color-mix(in oklab, var(--color-surface-elevated) 68%, transparent);
+  --glass-float-rim: inset 0 1px 0 color-mix(in oklab, white 22%, transparent), inset 0 0 0 1px color-mix(in oklab, white 4%, transparent);
   --ambient-cool: 19%;
   --ambient-warm: 10%;
 }
@@ -190,6 +209,9 @@
     --glass-chrome-blur: none;
     --glass-overlay-blur: none;
     --glass-tile-blur: none;
+    --glass-float-bar: var(--color-surface-panel);
+    --glass-float-panel: var(--glass-overlay-solid);
+    --glass-float-blur: none;
   }
 }
 
@@ -199,6 +221,62 @@
     --glass-chrome-fill: var(--color-surface-panel);
     --glass-overlay-fill: var(--glass-overlay-solid);
     --glass-tile-fill: oklch(0.2 0.04 252);
+    --glass-float-bar: var(--color-surface-panel);
+    --glass-float-panel: var(--glass-overlay-solid);
+  }
+}
+
+/* A page's top bar. 2rem corners on 4rem: the 3rem search and buttons inside follow the same curve. */
+@utility shell-bar {
+  align-items: center;
+  border-width: 1px;
+  border-radius: var(--shell-radius);
+  display: flex;
+  flex-shrink: 0;
+  height: 4rem;
+  margin: var(--shell-gap) var(--shell-gap) 0;
+  padding-inline: 0.5rem;
+
+  @media (width >= 64rem) {
+    padding-inline: 1.25rem 0.5rem;
+  }
+}
+
+/* A club tab, which scrolls inside itself. With nothing above it, it reaches up behind the glass top bar. */
+@utility tab-scroll {
+  --page-pad: 1rem;
+  flex: 1 1 0%;
+  overflow-y: auto;
+  padding: var(--page-pad);
+
+  @media (width >= 40rem) {
+    --page-pad: 1.5rem;
+  }
+
+  @media (width >= 64rem) {
+    --page-pad: 2rem;
+  }
+
+  &:first-child {
+    margin-top: calc(-1 * var(--shell-bar));
+    padding-top: calc(var(--shell-bar) + var(--page-pad));
+    scroll-padding-top: calc(var(--shell-bar) + 1rem);
+  }
+}
+
+/* Month grid with round corners: the frame draws the outer line, the cells only the lines between them.
+   clip, not hidden: hidden would let the rows shrink below their content. */
+@utility calendar-grid {
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
+  overflow: clip;
+
+  > :nth-child(7n) {
+    border-right-width: 0;
+  }
+
+  > :nth-last-child(-n + 7) {
+    border-bottom-width: 0;
   }
 }
 
@@ -496,6 +574,11 @@
     box-shadow: var(--edge-highlight);
   }
 
+  /* Cut to the top bar's own outline: scrolled content shows through its glass, but not above it or around its top corners. */
+  .shell-page {
+    clip-path: inset(var(--shell-gap) var(--shell-gap) 0 calc(var(--sidebar) + var(--shell-gap)) round var(--shell-radius) var(--shell-radius) 0 0);
+  }
+
   /* Glass means "this floats above something". After the card classes, so it wins on a card. */
   .glass-chrome {
     background-color: var(--glass-chrome-fill);
@@ -505,10 +588,36 @@
     backdrop-filter: var(--glass-chrome-blur);
   }
 
+  header.glass-chrome {
+    background-color: var(--glass-float-bar);
+    box-shadow: var(--glass-float-rim), var(--shadow-soft-sm);
+    -webkit-backdrop-filter: var(--glass-float-blur);
+    backdrop-filter: var(--glass-float-blur);
+  }
+
   /* The sidebar is a drawer over the page below lg: fill it more (about 90% in light) so its secondary text holds. */
   @media (width < 64rem) {
     aside.glass-chrome {
       background-color: color-mix(in oklab, var(--color-surface-panel) 40%, var(--glass-chrome-fill));
+    }
+  }
+
+  /* From lg: locked, the sidebar is part of the page, so the light and grid run through it. Peeking, it lies over content. */
+  @media (width >= 64rem) {
+    aside.glass-chrome {
+      /* Stronger secondary text: a dark banner can be behind it. */
+      --color-text-secondary: color-mix(in oklab, var(--color-text-primary) 75%, var(--color-text-tertiary));
+      background-color: var(--glass-float-panel);
+      box-shadow: var(--glass-float-rim), var(--shadow-soft-lg);
+      -webkit-backdrop-filter: var(--glass-float-blur);
+      backdrop-filter: var(--glass-float-blur);
+    }
+
+    aside.glass-chrome[data-locked] {
+      background-color: transparent;
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
   }
 
@@ -563,44 +672,13 @@
     position: absolute;
   }
 
-  .hero-bleed {
-    border-radius: 0;
-    border-width: 0 0 1px;
-    box-shadow: none;
-    /* Lets the light below show. Without corners there is nothing to clip. */
-    overflow: visible;
-  }
-
-  /* The hero's light spills onto the page, so it fades in instead of stopping at the edge. Behind the content. */
-  .hero-bleed::before {
-    background-image:
-      radial-gradient(
-        55% 100% at 8% 0%,
-        color-mix(in oklab, var(--color-primary) 11%, transparent),
-        color-mix(in oklab, var(--color-primary) 5%, transparent) 45%,
-        transparent
-      ),
-      radial-gradient(
-        45% 100% at 92% 0%,
-        color-mix(in oklab, var(--color-accent) 8%, transparent),
-        color-mix(in oklab, var(--color-accent) 4%, transparent) 45%,
-        transparent
-      );
-    content: "";
-    height: 10rem;
-    inset-inline: 0;
-    pointer-events: none;
-    position: absolute;
-    top: calc(100% + 1px);
-    z-index: -1;
-  }
-
-  /* Cancels a club tab's p-4 sm:p-6 lg:p-8: the hero meets the edges, its text still lines up with the content below. */
-  .hero-bleed-tab {
+  /* The hero is a rounded panel with the same gap to the edges as the bars. Its text still lines up with the
+     content below from sm up; on phones it keeps 1rem from the round corners. */
+  .hero-panel {
     --page-pad: 1rem;
-    margin-top: calc(-1 * var(--page-pad));
-    margin-inline: calc(-1 * var(--page-pad));
-    padding-inline: var(--page-pad);
+    border-radius: var(--shell-radius);
+    margin: var(--shell-gap) var(--shell-gap) 0;
+    padding-inline: max(1rem, calc(var(--page-pad) - var(--shell-gap)));
 
     @media (width >= 40rem) {
       --page-pad: 1.5rem;
@@ -609,6 +687,11 @@
     @media (width >= 64rem) {
       --page-pad: 2rem;
     }
+  }
+
+  /* Inside a tab-scroll, whose padding it cancels. */
+  .hero-panel-tab {
+    margin: calc(var(--shell-gap) - var(--page-pad)) calc(var(--shell-gap) - var(--page-pad)) 0;
   }
 
   /* Over the campus photo, in both themes: heavy where text sits (left and bottom), light on sky, trees and path. */
@@ -687,8 +770,10 @@
     transform: translateY(-1px);
   }
 
-  .route-transition {
-    /* backwards, no will-change: once in, the wrapper has no transform, so position: fixed means the viewport. */
+  /* In the app shell only the page moves: the top bar and sidebar stay in place. */
+  .route-transition:not(:has(#main-content)),
+  .route-transition #main-content {
+    /* backwards, no will-change: once in, the element has no transform, so position: fixed means the viewport. */
     animation: route-enter var(--motion-route-enter) var(--ease-out-quint) backwards;
   }
 

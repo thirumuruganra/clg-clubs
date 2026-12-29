@@ -161,12 +161,8 @@ const StudentDashboard = () => {
   return (
     <AppShell sidebar={sidebarNode} topbar={topbarNode} mobileMenuOpen={mobileMenuOpen} onCloseMenu={() => setMobileMenuOpen(false)}>
       <div className="relative isolate flex w-full flex-col font-body text-text-primary dark:text-white">
-        <div className="pointer-events-none absolute inset-0 -z-10 opacity-55">
-          <div className="atmosphere-grid"></div>
-        </div>
-
         <div className="layout-container relative z-10 flex min-w-0 flex-col">
-          <div className="dashboard-hero hero-bleed px-4 py-4 sm:px-6 sm:py-8 lg:px-8">
+          <div className="dashboard-hero hero-panel py-4 sm:py-8">
             <div className="relative z-10 mx-auto max-w-240">
               <h2 className="type-page-title truncate text-white">Hi, {firstName}</h2>
               <p className="mt-1 text-sm text-white/84 sm:text-base">Here is what is coming up.</p>
@@ -284,7 +280,7 @@ const StudentDashboard = () => {
       </div>
 
       <div role={notice.tone === 'error' ? 'alert' : 'status'}>
-        <ActionToast message={notice.message} tone={notice.tone} className="bottom-20 sm:bottom-20 lg:bottom-6" />
+        <ActionToast message={notice.message} tone={notice.tone} className="bottom-[calc(var(--tab-bar,0px)_+_1rem)] sm:bottom-[calc(var(--tab-bar,0px)_+_1rem)]" />
       </div>
     </AppShell>
   );

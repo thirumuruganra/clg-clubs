@@ -30,21 +30,18 @@ const ClubDashboardSidebar = ({
   }));
 
   const sidebarHeader = (
-    <div className="space-y-4">
-      <div className="aura-panel flex items-center gap-2 rounded-xl border border-border-subtle px-2 py-3 shadow-soft-sm dark:border-border-strong">
+    <div className="space-y-3">
+      <div className="flex items-center gap-3 px-3 pt-1">
         {clubIconUrl ? (
-          <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-primary/30 bg-primary/10">
-            <img src={clubIconUrl} alt={club?.name || 'Club'} className="h-full w-full object-cover" referrerPolicy="no-referrer" />
-          </div>
+          <img src={clubIconUrl} alt="" className="size-8 shrink-0 rounded-full object-cover" referrerPolicy="no-referrer" />
         ) : (
-          <div className="size-8"><img src={wavcIcon} alt="WAVC" className="h-full w-full object-contain" /></div>
+          <img src={wavcIcon} alt="" className="size-8 shrink-0 object-contain" />
         )}
         <div className="min-w-0 flex-1">
-          <p className="type-label mb-1 whitespace-nowrap text-text-secondary">Club Admin Portal</p>
-          <span className="block truncate font-display text-xl font-bold" title={club?.name || 'WAVC'}>
-            {club?.name || 'WAVC'}
+          <span className="block truncate text-sm font-semibold" title={club?.name || 'Your club'}>
+            {club?.name || 'Your club'}
           </span>
-          <p className="text-xs text-text-secondary">Operations and events</p>
+          <p className="text-xs text-text-secondary">Club Admin</p>
         </div>
       </div>
 
@@ -67,7 +64,7 @@ const ClubDashboardSidebar = ({
         navigate('/student/dashboard');
         setMobileMenuOpen(false);
       }}
-      className="interactive-press touch-target flex w-full items-center gap-2 rounded-full border border-border-subtle px-4 py-2 text-left text-sm font-medium text-text-secondary transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:border-border-strong dark:text-text-dark-secondary dark:hover:bg-border-strong"
+      className="interactive-press touch-target flex w-full items-center gap-2 rounded-md border border-border-subtle px-4 py-2 text-left text-sm font-medium text-text-secondary transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:border-border-strong dark:text-text-dark-secondary dark:hover:bg-border-strong"
     >
       <span className="material-symbols-outlined icon-sm" aria-hidden="true">arrow_back</span>
       Back to Student Dashboard
@@ -96,10 +93,8 @@ const ClubDashboardSidebar = ({
         setMobileMenuOpen(false);
       }}
       header={sidebarHeader}
-      headerClassName="sm:p-4"
       bodyContent={sidebarBody}
       footer={sidebarFooter}
-      mobileOnly={false}
     />
   );
 };

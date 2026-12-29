@@ -244,10 +244,6 @@ const ClubPage = () => {
       onCloseMenu={() => setMobileMenuOpen(false)}
     >
       <div className="relative isolate flex w-full flex-col font-body text-text-primary dark:text-white">
-        <div className="pointer-events-none absolute inset-0 -z-10 opacity-55">
-          <div className="atmosphere-grid"></div>
-        </div>
-
         <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-6 pb-10 sm:px-6 sm:pb-12 lg:gap-12 lg:px-8 lg:py-8">
           <Link to="/student/clubs" className="-mb-4 inline-flex items-center gap-1 self-start rounded-lg lg:-mb-8 text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
             <span className="material-symbols-outlined icon-sm" aria-hidden="true">arrow_back</span>

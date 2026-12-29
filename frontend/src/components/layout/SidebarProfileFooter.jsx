@@ -20,22 +20,22 @@ const SidebarProfileFooter = ({
   const showAvatarImage = Boolean(normalizedAvatarUrl) && !avatarFailed;
 
   return (
-    <div className="flex items-center gap-2 rounded-xl border border-border-subtle p-1 transition-colors hover:bg-surface-muted dark:border-border-strong">
+    <div className="flex items-center gap-1 border-t border-border-subtle pt-2">
       <button
         type="button"
         onClick={onProfileClick}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-md p-2 text-left transition-colors hover:bg-text-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
       >
         {showAvatarImage ? (
           <img
             src={normalizedAvatarUrl}
             alt={avatarAlt}
-            className="size-10 rounded-full object-cover"
+            className="size-8 rounded-full object-cover"
             onError={() => setAvatarFailed(true)}
             referrerPolicy="no-referrer"
           />
         ) : (
-          <div className="flex size-10 items-center justify-center rounded-full bg-primary font-bold text-white">
+          <div className="flex size-8 items-center justify-center rounded-full bg-primary font-bold text-white">
             {fallbackInitial}
           </div>
         )}
@@ -44,7 +44,7 @@ const SidebarProfileFooter = ({
           <p className="text-xs text-text-secondary">{subtitle}</p>
         </div>
       </button>
-      <IconButton ariaLabel="Sign out" onClick={onLogout}>
+      <IconButton ariaLabel="Sign out" className="lg:size-10 lg:rounded-md" onClick={onLogout}>
         <span className="material-symbols-outlined icon-sm" aria-hidden="true">logout</span>
       </IconButton>
     </div>
