@@ -136,10 +136,6 @@ const StudentClubs = () => {
       onCloseMenu={() => setMobileMenuOpen(false)}
     >
       <div className="relative isolate flex w-full flex-col font-body text-text-primary dark:text-white">
-        <div className="pointer-events-none absolute inset-0 -z-10 opacity-55">
-          <div className="atmosphere-grid"></div>
-        </div>
-
         <section className="relative z-10 mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 pb-10 sm:px-6 sm:pb-12 lg:px-8 lg:py-8">
         <header className="space-y-2">
           <h2 className="section-title text-text-primary">Discover clubs</h2>

@@ -1,9 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import wavcIcon from '../../assets/WAVC-edit.png';
 import { IconButton } from '../ui/icon-button';
 import { SearchBar } from '../ui/search-bar';
+import { useSidebar } from './sidebar-context';
 
 export default function AppTopBar({
   title,
+  titleTag = 'h1',
   onOpenMenu,
   showSearch = false,
   searchQuery = '',
@@ -17,6 +21,9 @@ export default function AppTopBar({
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const mobileSearchInputRef = useRef(null);
   const isMobileSearchVisible = showSearch && mobileSearchOpen;
+  const { locked, peeking, isWide, toggleLocked, openPeek, closePeek } = useSidebar();
+  const Title = titleTag;
+  const lockLabel = locked ? 'Close sidebar' : 'Lock sidebar open';
 
   useEffect(() => {
     if (isMobileSearchVisible) {
@@ -46,10 +53,25 @@ export default function AppTopBar({
     <>
       <header className="shell-bar glass-chrome sticky top-(--shell-gap) z-30 justify-between">
         <div className="flex min-w-0 items-center gap-2">
-          <IconButton ariaLabel="Open sidebar" className="text-text-primary lg:hidden" onClick={onOpenMenu}>
-            <span className="material-symbols-outlined" aria-hidden="true">menu</span>
+          <IconButton
+            ariaLabel={isWide ? lockLabel : 'Open sidebar'}
+            title={isWide ? `${lockLabel} (Ctrl+\\)` : undefined}
+            aria-expanded={isWide ? locked || peeking : undefined}
+            aria-keyshortcuts={isWide ? 'Control+\\' : undefined}
+            className="shrink-0 text-text-primary lg:size-10 lg:rounded-md"
+            onClick={isWide ? toggleLocked : onOpenMenu}
+            onPointerEnter={openPeek}
+            onPointerLeave={closePeek}
+          >
+            <svg viewBox="0 0 20 20" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+              <rect x="2.75" y="3.75" width="14.5" height="12.5" rx="3" />
+              <path d="M6.25 7v6" />
+            </svg>
           </IconButton>
-          <h1 className="truncate text-balance text-xl font-semibold text-text-primary">{title}</h1>
+          <Link to="/student/dashboard" aria-label="WAVC dashboard" className="flex size-11 shrink-0 items-center justify-center rounded-md">
+            <img src={wavcIcon} alt="" className="size-8 object-contain" />
+          </Link>
+          <Title className="truncate text-balance font-heading text-xl font-semibold tracking-tight text-text-primary">{title}</Title>
         </div>
 
         <div className="ml-2 flex min-w-0 flex-1 items-center justify-end gap-2">

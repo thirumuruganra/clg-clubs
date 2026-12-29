@@ -9,6 +9,7 @@ import { useImagePicker } from '../lib/useImagePicker';
 import ClubDashboardSidebar from '../components/club-dashboard/ClubDashboardSidebar';
 import EditEventModal from '../components/club-dashboard/EditEventModal';
 import AppShell from '../components/layout/AppShell';
+import AppTopBar from '../components/layout/AppTopBar';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -579,19 +580,13 @@ const ClubsDashboard = () => {
   );
 
   return (
-    <AppShell sidebar={sidebarNode} mobileMenuOpen={mobileMenuOpen} onCloseMenu={() => setMobileMenuOpen(false)}>
-      <div className="relative isolate flex h-full w-full flex-col overflow-hidden font-body text-text-primary dark:text-white">
-        <div className="pointer-events-none absolute inset-0 -z-10 opacity-55">
-          <div className="atmosphere-grid"></div>
-        </div>
-
-        <header className="shell-bar glass-chrome relative z-30 gap-2 lg:hidden">
-          <IconButton ariaLabel="Open sidebar" className="text-text-primary" onClick={() => setMobileMenuOpen(true)}>
-            <span className="material-symbols-outlined" aria-hidden="true">menu</span>
-          </IconButton>
-          <p className="truncate font-display text-base font-semibold">{activeTabLabel}</p>
-        </header>
-
+    <AppShell
+      sidebar={sidebarNode}
+      topbar={<AppTopBar title={activeTabLabel} titleTag="p" onOpenMenu={() => setMobileMenuOpen(true)} />}
+      mobileMenuOpen={mobileMenuOpen}
+      onCloseMenu={() => setMobileMenuOpen(false)}
+    >
+      <div className="relative isolate flex h-[calc(100dvh-var(--shell-bar))] w-full flex-col overflow-hidden font-body text-text-primary dark:text-white">
         {published ? (
           <div className="relative mx-4 mt-4 sm:mx-6 lg:mx-8">
             <Toast tone="success" title="Event published" description={published.url ? `Could not copy. The link is ${published.url}` : ''} className="pr-16">

@@ -26,7 +26,7 @@
 
   --color-text-primary: oklch(0.238 0.03 252);
   --color-text-secondary: oklch(0.495 0.03 247);
-  --color-text-tertiary: oklch(0.53 0.03 247);
+  --color-text-tertiary: oklch(0.52 0.03 247);
   --color-text-inverse: oklch(0.99 0.003 247);
   --color-text-dark-secondary: oklch(0.79 0.045 246);
 
@@ -543,7 +543,6 @@
   .shell-fade {
     background: linear-gradient(to bottom, var(--color-surface-canvas), transparent);
     height: var(--shell-bar);
-    mask-image: linear-gradient(to right, transparent, black var(--shell-gap), black calc(100% - var(--shell-gap)), transparent);
     opacity: 0;
 
     @supports (animation-timeline: scroll()) {
@@ -566,6 +565,23 @@
   @media (width < 64rem) {
     aside.glass-chrome {
       background-color: color-mix(in oklab, var(--color-surface-panel) 40%, var(--glass-chrome-fill));
+    }
+  }
+
+  /* From lg: locked, the sidebar is part of the page, so the light and grid run through it. Peeking, it lies over content. */
+  @media (width >= 64rem) {
+    aside.glass-chrome {
+      background-color: var(--glass-overlay-fill);
+      box-shadow: var(--edge-highlight), var(--shadow-soft-lg);
+      -webkit-backdrop-filter: var(--glass-overlay-blur);
+      backdrop-filter: var(--glass-overlay-blur);
+    }
+
+    aside.glass-chrome[data-locked] {
+      background-color: transparent;
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
   }
 

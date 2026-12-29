@@ -362,10 +362,7 @@ const StudentProfile = () => {
   return (
     <div className="ambient-light min-h-dvh font-body text-slate-900 dark:text-white">
       <header className="shell-bar glass-chrome justify-between max-lg:pl-4">
-        <div className="flex items-center gap-3">
-          <div className="size-8"><img src={wavcIcon} alt="WAVC" className="w-full h-full object-contain" /></div>
-          <span className="text-xl font-bold">WAVC</span>
-        </div>
+        <div className="size-8"><img src={wavcIcon} alt="WAVC" className="w-full h-full object-contain" /></div>
         <div className="flex items-center gap-2">
           {/* An incomplete profile gets sent straight back here, losing the page to return to (a scanned QR). */}
           {!isIncomplete && (

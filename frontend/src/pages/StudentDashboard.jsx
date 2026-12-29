@@ -161,10 +161,6 @@ const StudentDashboard = () => {
   return (
     <AppShell sidebar={sidebarNode} topbar={topbarNode} mobileMenuOpen={mobileMenuOpen} onCloseMenu={() => setMobileMenuOpen(false)}>
       <div className="relative isolate flex w-full flex-col font-body text-text-primary dark:text-white">
-        <div className="pointer-events-none absolute inset-0 -z-10 opacity-55">
-          <div className="atmosphere-grid"></div>
-        </div>
-
         <div className="layout-container relative z-10 flex min-w-0 flex-col">
           <div className="dashboard-hero hero-panel py-4 sm:py-8">
             <div className="relative z-10 mx-auto max-w-240">

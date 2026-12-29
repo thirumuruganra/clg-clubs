@@ -417,10 +417,6 @@ const StudentCalendar = () => {
       onCloseMenu={() => setMobileMenuOpen(false)}
     >
       <div className="relative isolate flex w-full flex-col font-body md:h-[calc(100dvh-var(--shell-bar)-var(--tab-bar,0px))] md:overflow-hidden text-text-primary dark:text-white">
-        <div className="pointer-events-none absolute inset-0 -z-10 opacity-55">
-          <div className="atmosphere-grid"></div>
-        </div>
-
         <section className="flex min-h-0 flex-1 flex-col p-4 sm:p-6 md:overflow-y-auto lg:p-8">
         <div className="mb-4 flex items-center gap-2 md:hidden">
           <IconButton ariaLabel="Previous month" variant="soft" onClick={prevMonth}>

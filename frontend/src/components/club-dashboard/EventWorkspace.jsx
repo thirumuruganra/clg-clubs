@@ -265,7 +265,7 @@ const EventWorkspace = ({
 
       {/* Fixed, so it is seen from any row. */}
       {error ? (
-        <div className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-lg rounded-xl bg-surface-panel lg:left-72">
+        <div className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-lg rounded-xl bg-surface-panel lg:left-[calc(var(--sidebar)_+_1rem)]">
           <Toast role="alert" tone="error" title={error.title} description={error.description} className="pr-16" />
           <IconButton ariaLabel="Dismiss message" size="sm" className="absolute right-2 top-2" onClick={() => setError(null)}>
             <span className="material-symbols-outlined icon-sm" aria-hidden="true">close</span>

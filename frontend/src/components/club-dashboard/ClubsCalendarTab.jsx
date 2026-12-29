@@ -143,7 +143,7 @@ const ClubsCalendarTab = ({
 
   return (
     <div className="flex flex-col h-full">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-4 pt-4 sm:px-6 md:shell-bar md:flex-nowrap md:border-border-subtle md:bg-surface-panel md:pt-0">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-4 pt-4 sm:px-6 md:flex-nowrap lg:px-8">
         <h1 className="truncate text-balance text-xl font-semibold text-text-primary">{monthName}</h1>
 
         {/* On phones the search goes on its own row, below the month buttons. */}
