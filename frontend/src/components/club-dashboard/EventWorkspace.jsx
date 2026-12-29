@@ -209,7 +209,7 @@ const EventWorkspace = ({
   };
 
   return (
-    <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+    <div className="tab-scroll">
       <div className="mx-auto flex max-w-6xl flex-col gap-4">
         <div className="flex items-center justify-between gap-2">
           <Button variant="ghost" size="sm" onClick={onBack} className="-ml-2 px-2">

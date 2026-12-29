@@ -106,11 +106,11 @@ export default function AppShell({ sidebar, topbar, mobileMenuOpen = false, onCl
           />
         ) : null}
         {/* --tab-bar: the room a floating bottom tab bar needs at the end of the page. */}
-        <div className="flex h-full min-h-0 flex-col max-lg:has-data-tab-bar:[--tab-bar:calc(var(--shell-bar)_+_env(safe-area-inset-bottom))]">
+        <div className="relative h-full max-lg:has-data-tab-bar:[--tab-bar:calc(var(--shell-bar)_+_env(safe-area-inset-bottom))]">
           {sidebar}
           {topbar}
-          {/* Starts below the top bar and fades out in the gap: page content behind a rounded bar would stick out around its corners. */}
-          <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden pb-(--tab-bar) scroll-pt-4 scroll-pb-(--tab-bar) mask-t-from-[calc(100%-var(--shell-gap))]">
+          {/* Scrolls behind the glass top bar, which stays in place. */}
+          <div className="shell-page h-full overflow-y-auto overflow-x-hidden pt-(--shell-bar) pb-(--tab-bar) scroll-pt-24 scroll-pb-(--tab-bar)">
             <main id="main-content" className="min-h-full lg:pl-(--sidebar)">
               {children}
             </main>

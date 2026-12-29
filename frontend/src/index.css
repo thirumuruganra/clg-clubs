@@ -242,6 +242,28 @@
   }
 }
 
+/* A club tab, which scrolls inside itself. With nothing above it, it reaches up behind the glass top bar. */
+@utility tab-scroll {
+  --page-pad: 1rem;
+  flex: 1 1 0%;
+  overflow-y: auto;
+  padding: var(--page-pad);
+
+  @media (width >= 40rem) {
+    --page-pad: 1.5rem;
+  }
+
+  @media (width >= 64rem) {
+    --page-pad: 2rem;
+  }
+
+  &:first-child {
+    margin-top: calc(-1 * var(--shell-bar));
+    padding-top: calc(var(--shell-bar) + var(--page-pad));
+    scroll-padding-top: calc(var(--shell-bar) + 1rem);
+  }
+}
+
 /* Month grid with round corners: the frame draws the outer line, the cells only the lines between them.
    clip, not hidden: hidden would let the rows shrink below their content. */
 @utility calendar-grid {
@@ -552,6 +574,11 @@
     box-shadow: var(--edge-highlight);
   }
 
+  /* Cut to the top bar's own outline: scrolled content shows through its glass, but not above it or around its top corners. */
+  .shell-page {
+    clip-path: inset(var(--shell-gap) var(--shell-gap) 0 calc(var(--sidebar) + var(--shell-gap)) round var(--shell-radius) var(--shell-radius) 0 0);
+  }
+
   /* Glass means "this floats above something". After the card classes, so it wins on a card. */
   .glass-chrome {
     background-color: var(--glass-chrome-fill);
@@ -662,7 +689,7 @@
     }
   }
 
-  /* Inside a club tab's p-4 sm:p-6 lg:p-8, which it cancels. */
+  /* Inside a tab-scroll, whose padding it cancels. */
   .hero-panel-tab {
     margin: calc(var(--shell-gap) - var(--page-pad)) calc(var(--shell-gap) - var(--page-pad)) 0;
   }
@@ -743,8 +770,10 @@
     transform: translateY(-1px);
   }
 
-  .route-transition {
-    /* backwards, no will-change: once in, the wrapper has no transform, so position: fixed means the viewport. */
+  /* In the app shell only the page moves: the top bar and sidebar stay in place. */
+  .route-transition:not(:has(#main-content)),
+  .route-transition #main-content {
+    /* backwards, no will-change: once in, the element has no transform, so position: fixed means the viewport. */
     animation: route-enter var(--motion-route-enter) var(--ease-out-quint) backwards;
   }
 

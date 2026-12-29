@@ -67,7 +67,7 @@ const STUDENT_DEPARTMENT_OPTIONS = [
 const STUDENT_YEAR_OPTIONS = ['I', 'II', 'III', 'IV', 'V', 'Alumni'];
 
 const DashboardTabFallback = ({ className = '' }) => (
-  <div className={`flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 ${className}`.trim()}>
+  <div className={`tab-scroll ${className}`.trim()}>
     <div className="mx-auto flex max-w-5xl flex-col gap-4">
       <Skeleton className="h-28 w-full rounded-3xl" />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -586,7 +586,7 @@ const ClubsDashboard = () => {
       mobileMenuOpen={mobileMenuOpen}
       onCloseMenu={() => setMobileMenuOpen(false)}
     >
-      <div className="relative isolate flex h-[calc(100dvh-var(--shell-bar))] w-full flex-col overflow-hidden font-body text-text-primary dark:text-white">
+      <div className="relative isolate flex h-[calc(100dvh-var(--shell-bar))] w-full flex-col font-body text-text-primary dark:text-white">
         {published ? (
           <div className="relative mx-4 mt-4 sm:mx-6 lg:mx-8">
             <Toast tone="success" title="Event published" description={published.url ? `Could not copy. The link is ${published.url}` : ''} className="pr-16">
@@ -633,7 +633,7 @@ const ClubsDashboard = () => {
               />
             </Suspense>
           ) : (
-            <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+            <div className="tab-scroll">
               <EmptyState
                 icon={tableError ? 'refresh' : 'event_busy'}
                 title={tableError ? tableError.title : 'Event not found'}

@@ -51,7 +51,7 @@ export default function AppTopBar({
 
   return (
     <>
-      <header className="shell-bar glass-chrome relative z-30 justify-between">
+      <header className="shell-bar glass-chrome absolute inset-x-0 top-0 z-30 justify-between">
         <div className="flex min-w-0 items-center gap-2">
           <IconButton
             ariaLabel={isWide ? lockLabel : 'Open sidebar'}

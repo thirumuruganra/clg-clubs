@@ -233,7 +233,7 @@ const EventManagementTab = ({
   const listProps = { todayIds, onOpenEvent, onEdit, onCopyLink, onDelete };
 
   return (
-    <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+    <div className="tab-scroll">
       <div className="dashboard-hero hero-panel hero-panel-tab mb-6 py-4 sm:py-6">
         <div className="enter-rise relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <h1 className="min-w-0 font-display text-2xl font-bold text-white wrap-break-word sm:text-3xl">{clubName}</h1>

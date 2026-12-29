@@ -68,7 +68,7 @@ const ClubMembersTab = ({
   const actionTone = memberActionError ? 'error' : 'success';
 
   return (
-    <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+    <div className="tab-scroll">
       <div className="dashboard-hero hero-panel hero-panel-tab mb-8 py-6 sm:py-8 lg:mb-12">
         <div className="enter-rise-settle relative z-10">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
