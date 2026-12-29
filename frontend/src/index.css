@@ -151,6 +151,11 @@
   --glass-chrome-blur: blur(20px) saturate(150%);
   --glass-overlay-blur: blur(28px) saturate(150%);
   --glass-tile-blur: blur(12px);
+  /* The top bar and the hovering sidebar: they show more of what is behind them. */
+  --glass-float-bar: color-mix(in oklab, var(--color-surface-panel) 62%, transparent);
+  --glass-float-panel: color-mix(in oklab, var(--color-surface-panel) 78%, transparent);
+  --glass-float-blur: blur(24px) saturate(180%);
+  --glass-float-rim: inset 0 1px 0 white, inset 0 0 0 1px color-mix(in oklab, white 45%, transparent);
   --ambient-cool: 12%;
   --ambient-warm: 7%;
 }
@@ -187,6 +192,9 @@
   --glass-chrome-fill: color-mix(in oklab, var(--color-surface-panel) 72%, transparent);
   --glass-overlay-solid: var(--color-surface-elevated);
   --glass-overlay-fill: color-mix(in oklab, var(--glass-overlay-solid) 92%, transparent);
+  --glass-float-bar: color-mix(in oklab, var(--color-surface-panel) 50%, transparent);
+  --glass-float-panel: color-mix(in oklab, var(--color-surface-elevated) 68%, transparent);
+  --glass-float-rim: inset 0 1px 0 color-mix(in oklab, white 22%, transparent), inset 0 0 0 1px color-mix(in oklab, white 4%, transparent);
   --ambient-cool: 19%;
   --ambient-warm: 10%;
 }
@@ -201,6 +209,9 @@
     --glass-chrome-blur: none;
     --glass-overlay-blur: none;
     --glass-tile-blur: none;
+    --glass-float-bar: var(--color-surface-panel);
+    --glass-float-panel: var(--glass-overlay-solid);
+    --glass-float-blur: none;
   }
 }
 
@@ -210,6 +221,8 @@
     --glass-chrome-fill: var(--color-surface-panel);
     --glass-overlay-fill: var(--glass-overlay-solid);
     --glass-tile-fill: oklch(0.2 0.04 252);
+    --glass-float-bar: var(--color-surface-panel);
+    --glass-float-panel: var(--glass-overlay-solid);
   }
 }
 
@@ -539,19 +552,6 @@
     box-shadow: var(--edge-highlight);
   }
 
-  /* Behind a sticky top bar. Comes in with the scroll, so a page at rest keeps its light; without scroll timelines there is no fade. */
-  .shell-fade {
-    background: linear-gradient(to bottom, var(--color-surface-canvas), transparent);
-    height: var(--shell-bar);
-    opacity: 0;
-
-    @supports (animation-timeline: scroll()) {
-      animation: shell-fade-in linear both;
-      animation-range: 0 4rem;
-      animation-timeline: scroll();
-    }
-  }
-
   /* Glass means "this floats above something". After the card classes, so it wins on a card. */
   .glass-chrome {
     background-color: var(--glass-chrome-fill);
@@ -559,6 +559,13 @@
     box-shadow: var(--edge-highlight), var(--shadow-soft-sm);
     -webkit-backdrop-filter: var(--glass-chrome-blur);
     backdrop-filter: var(--glass-chrome-blur);
+  }
+
+  header.glass-chrome {
+    background-color: var(--glass-float-bar);
+    box-shadow: var(--glass-float-rim), var(--shadow-soft-sm);
+    -webkit-backdrop-filter: var(--glass-float-blur);
+    backdrop-filter: var(--glass-float-blur);
   }
 
   /* The sidebar is a drawer over the page below lg: fill it more (about 90% in light) so its secondary text holds. */
@@ -571,10 +578,12 @@
   /* From lg: locked, the sidebar is part of the page, so the light and grid run through it. Peeking, it lies over content. */
   @media (width >= 64rem) {
     aside.glass-chrome {
-      background-color: var(--glass-overlay-fill);
-      box-shadow: var(--edge-highlight), var(--shadow-soft-lg);
-      -webkit-backdrop-filter: var(--glass-overlay-blur);
-      backdrop-filter: var(--glass-overlay-blur);
+      /* Stronger secondary text: a dark banner can be behind it. */
+      --color-text-secondary: color-mix(in oklab, var(--color-text-primary) 75%, var(--color-text-tertiary));
+      background-color: var(--glass-float-panel);
+      box-shadow: var(--glass-float-rim), var(--shadow-soft-lg);
+      -webkit-backdrop-filter: var(--glass-float-blur);
+      backdrop-filter: var(--glass-float-blur);
     }
 
     aside.glass-chrome[data-locked] {
@@ -752,12 +761,6 @@
   .reveal-block.is-visible {
     opacity: 1;
     transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes shell-fade-in {
-  to {
-    opacity: 1;
   }
 }
 

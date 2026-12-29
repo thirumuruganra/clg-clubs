@@ -293,7 +293,7 @@ const ClubMembersTab = ({
         </Modal>
       )}
 
-      <ActionToast message={actionMessage} tone={actionTone} className="lg:left-64 lg:px-0" />
+      <ActionToast message={actionMessage} tone={actionTone} className="lg:left-(--sidebar)" />
     </div>
   );
 };

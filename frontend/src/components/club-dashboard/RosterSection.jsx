@@ -222,8 +222,8 @@ const RosterSection = ({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* A floating bar. The negative top cancels the page padding, so it sticks to the top (lg: a shell gap below the bar, level with the sidebar, where rows fade out). */}
-      <div className="sticky -top-4 z-20 -mx-2 flex flex-col gap-2 rounded-3xl border border-border-subtle bg-surface-canvas p-2 shadow-soft-sm before:absolute before:inset-x-0 before:bottom-full before:h-3 before:bg-linear-to-b before:from-surface-canvas before:to-transparent max-lg:before:hidden sm:-top-6 md:flex-row md:items-center md:justify-between md:gap-4 lg:-top-5">
+      {/* A floating bar. The negative top cancels the page padding, less the shell gap, where rows fade out below the top bar. */}
+      <div className="sticky -top-2 z-20 -mx-2 flex flex-col gap-2 rounded-3xl border border-border-subtle bg-surface-canvas p-2 shadow-soft-sm before:absolute before:inset-x-0 before:bottom-full before:h-3 before:bg-linear-to-b before:from-surface-canvas before:to-transparent sm:-top-4 md:flex-row md:items-center md:justify-between md:gap-4 lg:-top-5">
         <p className="shrink-0 px-3 text-base tabular-nums" aria-live="polite">
           <strong className="font-display text-2xl">{tickedCount}</strong> of {rsvps.length} {payments ? 'paid' : 'present'}
         </p>

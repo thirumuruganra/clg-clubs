@@ -280,7 +280,7 @@ const StudentDashboard = () => {
       </div>
 
       <div role={notice.tone === 'error' ? 'alert' : 'status'}>
-        <ActionToast message={notice.message} tone={notice.tone} className="bottom-20 sm:bottom-20 lg:bottom-6" />
+        <ActionToast message={notice.message} tone={notice.tone} className="bottom-[calc(var(--tab-bar,0px)_+_1rem)] sm:bottom-[calc(var(--tab-bar,0px)_+_1rem)]" />
       </div>
     </AppShell>
   );
